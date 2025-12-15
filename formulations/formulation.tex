@@ -1,0 +1,510 @@
+\documentclass{article}
+
+\usepackage[a4paper, total={6in, 8in}]{geometry}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amsthm}
+\usepackage{indentfirst}
+\usepackage{hyperref}
+
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\newcommand{\Div}[0]{\nabla\cdot}
+\newcommand{\Curl}[0]{\nabla\times}
+\newcommand{\pDiv}[0]{\nabla'\cdot}
+\newcommand{\pCurl}[0]{\nabla'\times}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}{Corollary}[theorem]
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{plain}
+\newtheorem*{remark}{Remark}
+
+\title{Electromagnetic Scattering}
+\author{Ian Holloway}
+\date{September 2024}
+
+\begin{document}
+\maketitle
+
+
+\section{Derivation of Integral Equations from Maxwell's Equations}
+
+Maxwell's Equations are
+\begin{equation}
+	\Div\mathbf{E} = \frac{\rho_e}{\epsilon_0}
+\end{equation}
+\begin{equation}
+	\Div\mathbf{H} = \frac{\rho_m}{\mu_0}
+\end{equation}
+\begin{equation}
+	\Curl\mathbf{E} = -\mathbf{M} -\mu_0\frac{d\mathbf{H}}{dt}
+\end{equation}
+\begin{equation}
+	\Curl\mathbf{H} = \mathbf{J} + \epsilon_0\frac{d\mathbf{E}}{dt}
+\end{equation}
+\begin{equation}
+	\frac{d\rho_e}{dt} + \Div\mathbf{J} = 0.
+\end{equation}
+\begin{equation}
+	\frac{d\rho_m}{dt} + \Div\mathbf{M} = 0.
+\end{equation}
+We are assuming that the permeability and permittivity are constant.
+We also will assume time-harmonic solutions, e.g. $\mathbf{E}(x,t)=\mathbf{E}(x)e^{i\omega t}$, which gives
+\begin{equation}
+	\Div\mathbf{E} = \frac{\rho_e}{\epsilon_0}
+\end{equation}
+\begin{equation}
+	\Div\mathbf{H} = \frac{\rho_m}{\mu_0}
+\end{equation}
+\begin{equation}
+	\Curl\mathbf{E} = -\mathbf{M} -i\omega\mu_0\mathbf{H}
+\end{equation}
+\begin{equation}
+	\Curl\mathbf{H} = \mathbf{J} + i\omega\epsilon_0\mathbf{E}
+\end{equation}
+\begin{equation}
+	i\omega\rho_e + \Div\mathbf{J} = 0.
+\end{equation}
+\begin{equation}
+	i\omega\rho_m + \Div\mathbf{M} = 0.
+\end{equation}
+
+
+To establish an integral representation of the equation, we first let
+\begin{equation}
+	\mathbf{E} = \mathbf{A} + \nabla\phi,
+\end{equation}
+where $\mathbf{A}$ is some vector function and $\phi$ some scalar function.
+We then plug this into the curl-E equation to get
+\begin{equation}
+	\mathbf{H} = -\frac{1}{i\omega\mu_0}\left( \Curl\mathbf{A} + \mathbf{M} \right).
+\end{equation}
+Upon plugging this into the divergence-H equation we get
+\begin{equation}
+	-\frac{1}{i\omega\mu_0}\Div\mathbf{M} = \frac{\rho_m}{\mu_0},
+\end{equation}
+which satisfies the magnetic charge continuity equation.
+
+We now plug the equations for $\mathbf{E}$ and $\mathbf{H}$ into the curl-H equation which gives
+\begin{equation}
+	-\frac{1}{i\omega\mu_0}\Curl\Curl\mathbf{A}
+	-\frac{1}{i\omega\mu_0}\Curl\mathbf{M}
+	=
+	\mathbf{J}
+	+ i\omega\epsilon_0\mathbf{A}
+	+ i\omega\epsilon_0\nabla\phi,
+\end{equation}
+\begin{equation}
+	\nabla(\Div\mathbf{A}) - \nabla^2\mathbf{A}
+	+ \Curl\mathbf{M}
+	=
+	-i\omega\mu_0\mathbf{J}
+	+ \omega^2\mu_0\epsilon_0\mathbf{A}
+	+ \omega^2\mu_0\epsilon_0\nabla\phi,
+\end{equation}
+\begin{equation}
+	\nabla^2\mathbf{A}
+	+ \omega^2\mu_0\epsilon_0\mathbf{A}
+	=
+	i\omega\mu_0\mathbf{J}
+	+ \Curl\mathbf{M}
+	+ \nabla(\Div\mathbf{A} - \omega^2\mu_0\epsilon_0\phi).
+\end{equation}
+If we set,
+\begin{equation}
+	\phi = \frac{1}{\omega^2\mu_0\epsilon_0}\Div\mathbf{A},
+\end{equation}
+then we have
+\begin{equation}
+	\nabla^2\mathbf{A}
+	+ \omega^2\mu_0\epsilon_0\mathbf{A}
+	=
+	i\omega\mu_0\mathbf{J}
+	+ \Curl\mathbf{M}
+\end{equation}
+which is the Helmholtz Equation.
+Before solving this, we plug the expression for $\mathbf{E}$ and the electric charge continuity equation
+into the divergence-E equation to get
+\begin{equation}
+	\Div\mathbf{A} + \nabla^2\phi = -\frac{1}{i\omega\epsilon_0}\Div\mathbf{J}
+\end{equation}
+\begin{equation}
+	\nabla^2\phi + \omega^2\mu_0\epsilon_0\phi = -\frac{1}{i\omega\epsilon_0}\Div\mathbf{J}
+\end{equation}
+which is also a Helmholtz Equation.
+
+The solution to the Helmholtz Equation can be computed via Green's function.
+That is
+\begin{equation}
+	\nabla^2u + k^2u = f
+	\Leftrightarrow
+	u(x) = \int G(x,x')f(x') \,dx'.
+\end{equation}
+So, we can now write
+\begin{equation}
+	\mathbf{A} = \int G\left( i\omega\mu_0\mathbf{J} + \pCurl\mathbf{M} \right) \,dx'
+\end{equation}
+and also
+\begin{equation}
+	\phi = -\frac{1}{i\omega\epsilon_0} \int G \pDiv\mathbf{J} \,dx'
+\end{equation}
+We now can write down the integral equations for $\mathbf{E}$ and $\mathbf{H}$.
+\begin{equation}
+	\mathbf{E} =
+	\left(1 + \frac{1}{\omega^2\mu_0\epsilon_0}\nabla\Div\right)
+	\int G\left( i\omega\mu_0\mathbf{J} + \pCurl\mathbf{M} \right) \,dx'
+\end{equation}
+or
+\begin{equation}
+	\mathbf{E} =
+	\int G\left( i\omega\mu_0\mathbf{J} + \pCurl\mathbf{M} \right)
+	- \frac{1}{i\omega\epsilon_0} \nabla G \pDiv\mathbf{J} \,dx'
+\end{equation}
+and
+\begin{equation}
+	\mathbf{H} = 
+	\int  \left( \mathbf{J} + \frac{1}{i\omega\mu_0}\pCurl\mathbf{M} \right) \times \nabla G \,dx'
+	-\frac{1}{i\omega\mu_0}\mathbf{M}.
+\end{equation}
+
+
+
+\section{Derivation of Helmholtz Green's Function}
+
+In order to evaluate the integrals in the integral equations for $\mathbf{E}$ and $\mathbf{H}$,
+we need an explicit formula for the Green's function, $G$.
+To do so we seek a function which satisfies
+\begin{equation}
+	\left( \nabla^2 + k^2 \right)G(x,x') = \delta^3(x-x'),
+\end{equation}
+which implies
+\begin{equation*}
+	\left( \nabla^2 + k^2 \right)
+	\int G(x,x')f(x') \,dx'
+\end{equation*}
+\begin{equation*}
+	= \int \left( \nabla^2G(x,x') + k^2G(x,x') \right)
+	f(x') \,dx'
+\end{equation*}
+\begin{equation*}
+	= \int \delta^3(x-x')f(x') \,dx'
+\end{equation*}
+\begin{equation}
+	= f(x).
+\end{equation}
+
+We start by assuming spherical symmetry and so put the equation in spherical coordinates with $r=\norm{x-x'}$,
+and keep only terms involving derivatives w.r.t $r$.
+\begin{equation}
+	\frac{1}{r}\frac{d^2}{dr^2}\left( r G \right) + k^2G
+	= \delta^3(r).
+\end{equation}
+Now consider $r\neq 0$.
+\begin{equation}
+	\frac{d^2}{dr^2}\left( r G \right) + k^2rG
+	= 0 \Rightarrow
+	rG = C_1e^{-ikr} + C_2e^{ikr}.
+\end{equation}
+We keep only the outgoing wave by setting $C_2=0$ and thus get
+\begin{equation}
+	G = C_1 \frac{e^{-ikr}}{r}.
+\end{equation}
+We now need to determine the leading coefficient.
+To that end we integrate the delta-driven Helmholtz equation
+over a ball of radius $R$ centered at $r=0$
+\begin{equation*}
+	\int_\Omega \left( \nabla^2 + k^2 \right)G \,dV
+	= \int_\Omega \delta^3(r) \,dV
+\end{equation*}
+\begin{equation}
+	\int_{\partial\Omega} \nabla G\cdot dS
+	+ \int_\Omega k^2G \,dV
+	= 1.
+\end{equation}
+The first term is
+\begin{equation*}
+	\int_{\partial\Omega} \nabla G\cdot dS
+	= \int_{\partial\Omega} \frac{dG}{dr} \hat{r}\cdot dS
+	= 4\pi R^2 \frac{dG}{dr}
+\end{equation*}
+\begin{equation}
+	= -4\pi e^{-ikR} \left( 1+ikR \right) C_1.
+\end{equation}
+The second term is
+\begin{equation*}
+	\int_\Omega k^2G \,dV
+	= k^2 C_1 \int_0^{2\pi}\int_0^\pi\int_0^R \frac{e^{-ikr}}{r} \, r^2drd\theta d\phi
+	= 4\pi k^2 C_1 \int_0^R re^{-ikr} \, dr
+\end{equation*}
+\begin{equation*}
+	= 4\pi k^2 C_1 \left[ \frac{Re^{ikR}}{-ik} + \frac{1}{k^2}\left(e^{-ikR}-1\right) \right]
+\end{equation*}
+\begin{equation}
+	= 4\pi \left[ \left( ikR+1 \right) e^{-ikR}-1\right] C_1.
+\end{equation}
+The total integral is therefore
+\begin{equation*}
+	-4\pi e^{-ikR} \left( 1+ikR \right) C_1
+	+ 4\pi \left[ \left( ikR+1 \right) e^{-ikR}-1\right] C_1
+	= 1
+\end{equation*}
+\begin{equation}
+	-4\pi C_1 = 1.
+\end{equation}
+So finally we have
+\begin{equation}
+	G(x,x') = -\frac{e^{-ik\norm{x-x'}}}{4\pi\norm{x-x'}}
+\end{equation}
+and
+\begin{equation}
+	\nabla G(x,x') = \frac{e^{-ikR}}{4\pi R} \left( ik + \frac{1}{R} \right) \hat{R}
+	\quad R = \norm{x-x'}.
+\end{equation}
+
+
+% TODO gradient of Green's function
+
+
+\section{Derivation of Boundary Conditions}
+
+WIP.
+
+
+
+\section{Derivation of PO-SBR from MFIE}
+
+We start with the MFIE problem defined by
+\begin{equation}
+	2\hat{n}\times\mathbf{H}_i(x)
+	= \mathbf{J}(x)
+	- 2\hat{n}\times\int \mathbf{J}(x') \times \nabla G(x,x') \,dS'.
+\end{equation}
+We then break the domain of integration into pieces
+\begin{equation}
+	2\hat{n}\times\mathbf{H}_i(x)
+	= \mathbf{J}(x)
+	- \sum_n 2\hat{n}\times\int_{\Omega_n} \mathbf{J}(x') \times \nabla G(x,x') \,dS'.
+\end{equation}
+We assume flat subdomains, which are excited by plane waves of the form
+\begin{equation}
+	\mathbf{H}(x) = \mathbf{H}e^{-ik \hat{p} \cdot x}.
+\end{equation}
+The induced currents are therefore also plane waves of the form
+\begin{equation}
+	\mathbf{J}(x') = \mathbf{J}e^{-ik \mathbf{v} \cdot x'},
+	\quad \mathbf{J} = 2\hat{n}\times\mathbf{H},
+	\quad \mathbf{v} = \hat{p} - \left( \hat{n}\cdot\hat{p} \right)\hat{n}.
+\end{equation}
+The integral over the subdomain of one of these currents is
+\begin{equation}
+	\int_{\Omega_n}
+	\mathbf{J} \times \hat{R}
+	\left( ik + \frac{1}{R} \right)
+	\frac{e^{-ik\left(R + \mathbf{v} \cdot x'\right)}}{4\pi R} \,dS',
+	\quad R = \norm{x-x'}
+\end{equation}
+
+
+
+At high frequencies the integral can be approximated by the stationary phase approximation,
+which in two dimensions is given by
+\begin{equation}
+	\int g(x) e^{ikf(x)}
+	\approx \frac{2\pi}{k} g(x^*)
+	\abs{\det \nabla^2 f(x^*)}^{-1/2}
+	e^{ikf(x^*) + \frac{i\pi}{4}\text{sign}\nabla^2 f(x^*)}
+\end{equation}
+for
+\begin{equation}
+	\nabla f(x^*) = 0.
+\end{equation}
+To apply this, we set
+\begin{equation}
+	g(x') = 
+	\mathbf{J} \times \hat{R}
+	\left( ik + \frac{1}{R} \right)
+	\frac{1}{4\pi R}
+\end{equation}
+and
+\begin{equation}
+	f(x') = -\norm{x-x'} - \mathbf{v}\cdot x'.
+\end{equation}
+
+To find the stationary point of the phase function we first parameterize the phase function
+in terms of variables on the surface of the subdomain. This parameterization is of the form
+\begin{equation}
+	x' = Jy' + x - h\hat{n},
+\end{equation}
+where $J$ is a unitary matrix of two vectors on the surface of the subdomain
+and $h$ is the height of $x$ above the surface.
+The parameterized phase function is
+\begin{equation}
+	f(y') = -\norm{-Jy' + h\hat{n}} - \mathbf{v}^T Jy' - \mathbf{v}^T x
+	= - \sqrt{ y'^Ty' + h^2 } - \mathbf{v}^T Jy' - \mathbf{v}^T x.
+\end{equation}
+The gradient is
+\begin{equation}
+	\nabla_{y'} f(y') = 
+	\begin{bmatrix}
+		\frac{-y_1'}{\sqrt{y_1'^{2} + y_2'^{2} + h^2}} - (\mathbf{v}^TJ)_1 \\
+		\frac{-y_2'}{\sqrt{y_1'^{2} + y_2'^{2} + h^2}} - (\mathbf{v}^TJ)_2
+	\end{bmatrix}.
+\end{equation} % note <y_1',y_2'> = c * v^TJ, then solve for c
+The stationary point is therefore
+\begin{equation}
+	y'^{*} = \left( \frac{-h(\mathbf{v}^TJ)_1}{\sqrt{ 1 - \norm{\mathbf{v}}^2 }}, \frac{-h(\mathbf{v}^TJ)_2}{\sqrt{ 1 - \norm{\mathbf{v}}^2 }} \right)
+	\quad\Rightarrow\quad x'^{*} = x - \frac{h}{\sqrt{ 1 - \norm{\mathbf{v}}^2 }}\mathbf{v} - h\hat{n},
+\end{equation}
+so
+\begin{equation}
+	R^* = \frac{h}{\sqrt{1-\norm{v}^2}},
+	\quad \hat{R}^* - \left( \hat{n}\cdot\hat{R}^* \right)\hat{n} = \mathbf{v}
+	\quad\Rightarrow\quad \hat{R}^* =  \hat{p}\text{, } \hat{p} - 2\left( \hat{n}\cdot\hat{p} \right)\hat{n},
+\end{equation}
+which is consistent with Snell's law.
+
+The Hessian of the phase function is
+\begin{equation}
+	\nabla^2_{y'} f(y') =
+	\frac{1}{ \left( y_1'^{2} + y_2'^{2} + h^2 \right)^{3/2}}
+	\begin{bmatrix}
+		-y_2'^{2} - h^2 & y_1'y_2' \\
+		y_1'y_2' & -y_1'^{2} - h^2 
+	\end{bmatrix}
+\end{equation}
+and at the stationary point
+\begin{equation}
+	\nabla^2_{y'} f(y'^{*}) =
+	\frac{\sqrt{1-\norm{v}^2}}{h}
+	\begin{bmatrix}
+		(\mathbf{v}^TJ)_1^2 - 1 & (\mathbf{v}^TJ)_1(\mathbf{v}^TJ)_2 \\
+		(\mathbf{v}^TJ)_1(\mathbf{v}^TJ)_2 & (\mathbf{v}^TJ)_2^2 - 1
+	\end{bmatrix}
+\end{equation}
+with determinant
+\begin{equation}
+	\det \nabla^2 f(y'^{*})
+	= \frac{1-\norm{\mathbf{v}}^2}{R^{*2}}
+	= \frac{\left(\hat{n}\cdot\hat{R}^*\right)^2}{R^{*2}}
+\end{equation}
+and eigenvalues
+\begin{equation}
+	\lambda\left( \nabla^2 f(y'^{*}) \right) = 
+	-1, -\left( 1-\norm{\mathbf{v}}^2 \right)
+	\quad\Rightarrow\quad \text{sign}\nabla^2 f(y'^{*}) = -2.
+\end{equation}
+
+
+
+The approximated radiation integral is now 
+\begin{equation}
+	\mathbf{H}(x) \approx
+	\frac{2\pi}{k}
+	\mathbf{J} \times \hat{R}^*
+	\left( ik + \frac{1}{R^*} \right)
+	\frac{1}{4\pi R^*}
+	\left( \frac{\left(\hat{n}\cdot\hat{R}^*\right)^2}{R^{*2}} \right)^{-1/2}
+	e^{-ikR^*}
+	e^{-ik\mathbf{v}\cdot x'^{*}}
+	e^{\frac{-i\pi}{2}}
+\end{equation}
+\begin{equation}
+	=
+	\frac{1}{2\abs{\hat{n}\cdot\hat{R}^*}}
+	\left( 1 + \frac{1}{ikR^*} \right)
+	\mathbf{J}(x'^{*}) \times \hat{R}^*
+	e^{-ik\hat{R}^*\cdot (R^*\hat{R}^*)}
+\end{equation}
+\begin{equation}
+	\approx
+	\frac{1}{2\abs{\hat{n}\cdot\hat{R}^*}}
+	\mathbf{J}(x'^{*}) \times \hat{R}^*
+	e^{-ik\hat{R}^*\cdot (R^*\hat{R}^*)}
+\end{equation}
+\begin{equation}
+	=
+	\frac{1}{\abs{\hat{n}\cdot\hat{R}^*}}
+	\left( \hat{n} \times \mathbf{H}_i(x'^{*}) \right) \times \hat{R}^*
+	e^{-ik\hat{R}^*\cdot (R^*\hat{R}^*)}
+\end{equation}
+Note that there is no leading factor of $1/R$,
+making this behave more like a plane wave than a spherical wave.
+Furthermore, when we plug in the incident wave direction for the scattered direction, 
+$\hat{R}=\hat{p}$, 
+and keep in mind that the amplitude of the incident wave is perpendicular to its propagation direction,
+we get the scattered amplitude
+\begin{equation}
+	\frac{1}{\abs{\hat{n}\cdot\hat{R}^*}}
+	\left( \hat{n} \times \mathbf{H}_i(x'^{*}) \right) \times \hat{R}^*
+	=
+	\frac{1}{\abs{\hat{n}\cdot\hat{p}}}
+	\left( \left(\hat{n}\cdot\hat{p}\right)\mathbf{H}_i(x'^{*}) - \left( \hat{p}\cdot\mathbf{H}_i(x'^{*}) \right)\hat{n} \right)
+	= -\mathbf{H}_i(x'^{*})
+\end{equation}
+which perfectly cancels the incident wave.
+The surface therefore can be treated as impenetrable.
+
+
+With this result we can simplify the integral equations.
+First by inserting the approximated form of the integral over each subdomain,
+then by restricting the summation to only be over terms for which there is an
+unobstructed path $\hat{R}$ from the subdomain to the test location.
+\begin{equation}
+	2\hat{n}\times\mathbf{H}_i(x)
+	= \mathbf{J}(x)
+	- \sum_{n\in V_x} 2\hat{n}\times
+	\frac{1}{2\left(\hat{n}\cdot\hat{R}^*_n\right)}
+	\mathbf{J}(x'^{*}_n) \times \hat{R}^*_n
+	e^{-ik\hat{R}^*_n\cdot (R^*_n\hat{R}^*_n)}
+\end{equation}
+
+An iterative algorithm naturally follows to compute the total current $\mathbf{J}(x)$ that solves this system of equations.
+It begins by decomposing the incident excitation into rays.
+These rays are traced to see if and where they strike the surface of the scatterer.
+Whenever rays strike the surface, currents are computed via $\mathbf{J}=2\hat{n}\times \mathbf{H}_i$
+and stored for radiating later.
+Then the reflected direction is computed via $\hat{R} = \hat{p} - 2(\hat{n}\cdot\hat{p})\hat{n}$
+and a reflected amplitude is computed via $\mathbf{H} = \frac{1}{2\left(\hat{n}\cdot\hat{R}^*\right)}\mathbf{J} \times \hat{R}$.
+A reflected ray is computed with these values and is saved in a queue to be the input of this procedure again.
+The procedure is performed repeatedly until no new rays are created or the currents are sufficiently converged.
+The currents can then be radiated to the farfield. This algorithm is pseudocoded in Algorithm \ref{alg:posbr}.
+\begin{algorithm}
+\caption{PO-SBR}\label{alg:posbr}
+\begin{algorithmic}[1]
+\State $currents \gets \emptyset$
+\State $rayBuffer \gets \emptyset$
+\State $rayBuffer.push( excitation.rays )$
+\While{$rayBuffer.size > 0$}
+\State $ray \gets rayBuffer.pop()$
+\State $facet \gets trace(ray)$
+\If{$facet$ is not None}
+    \State $J \gets 2*facet.normal \times ray.amplitude(facet)$
+    \State $currents.push(J)$
+    \State $newRay.direction \gets ray.direction - 2*(ray.direction \cdot facet.normal)*facet.normal$
+    \State $newRay.amplitude \gets \frac{0.5}{\left(facet.normal\cdot newRay.direction\right)} J \times newRay.direction$
+    \State $rayBuffer.push( newRay )$
+\EndIf
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+
+
+
+
+\section{Hybrid Methods}
+
+Equation in MOM regions:
+\begin{equation}
+	2\hat{n}\times\mathbf{H}_i(x)
+	= \left( \mathbf{J}(x)
+	- 2\hat{n}\times\int_{\Omega_m} \mathbf{J}(x') \times \nabla G(x,x') \,dS'\right)
+	- \sum_n 2\hat{n}\times\int_{\Omega_n} \mathbf{J}(x') \times \nabla G(x,x') \,dS'.
+\end{equation}
+
+
+\end{document}
