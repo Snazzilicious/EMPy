@@ -92,8 +92,58 @@ def planewave( k, prop, pol, pts ):
 	return np.outer( np.exp( -1j * k * pts.dot(prop) ), pol )
 
 
+
+
 """Green's function
 """
+
+
+def Helmholtz_G( x, y, k, compute_dG=False, compute_ddG=False ):
+	"""Helmholtz Green's function and optionally its first and second gradients w.r.t. x.
+	
+	Arguments
+		x : array-like of floats, shape ( N, 3 )
+			The field or observation point.
+		y : array-like of floats, shape ( N, 3 )
+			The source point.
+		k : float
+			The wave number in radians per meter.
+		compute_dG : bool, optional [False]
+			Whether or not to return the gradient of G w.r.t. x.
+		compute_ddG : bool, optional [False]
+			Whether or not to return the hessian of G w.r.t. x.
+	
+	Returns
+		G : array-like of floats
+			The value of the Helmholtz Green's function evaluted at all pairs of points passed in.
+		dG : array-like of floats, shape ( N, 3 )
+			The gradient of the Helmholtz Green's function evaluted at all pairs of points passed in.
+			Only returned if compute_dG or compute_ddG.
+		ddG : array-like of floats, shape ( N, 3, 3 )
+			The hessian of the Helmholtz Green's function evaluted at all pairs of points passed in.
+			Only returned if compute_ddG.
+	"""
+	r = x - y
+	R = np.linalg.norm( r, axis=-1 )
+	G = -np.exp( -1j*k*R ) / ( 4*np.pi * R )
+	
+	if not compute_dG and compute_ddG :
+		return G
+	
+	R_inv = R**(-1)
+	dR = R_inv * r.T
+	P = -1j*k - R_inv
+	dG = G * P * dR
+	
+	if not compute_ddG :
+		return G, dG.T
+	
+	dRdR = np.matmul( dR.T.reshape((-1,3,1)), dR.T.reshape((-1,1,3)) ).T
+	ddR = ( -dRdR.T + np.eye(3) ).T / R
+	ddG = G * ( ( P**2 + R_inv**2 ) * dRdR + P * ddR )
+	
+	return G, dG.T, ddG.T
+
 
 def G( x, y, k ):
 	"""Helmholtz Green's function.
@@ -132,6 +182,9 @@ def gradx_G( x, y, k ):
 	R = np.linalg.norm( r, axis=1 )
 	return ( r.T * ( 1j*k*R + 1 ) * np.exp( -1j*k*R ) / ( 4*np.pi * np.maximum( R**3, 1e-15 ) ) ).T
 
+
+	
+	
 
 def G_ff( p, y, k ):
 	# TODO use this in farfield functions - need v&v tests before updating
