@@ -1,8 +1,17 @@
 
+gradxgradxG
+ACA
+cluster
+generic filler
+
 
 * Input file
-	* xml format like aurora
-		* scene w/ mesh, units, frequency
+	* Use JSON
+		* casename
+		* scene w/
+			* mesh
+			* units
+			* frequency
 		* excitation
 			* plane
 				* polarization
@@ -36,9 +45,8 @@
 * MPI support
 	* Distributed Objects and RPCs
 		* Pyro and Ray
-* Get mutual import paths sorted out
-	* nanortlib
-	* pytests
+* EFIE
+	* test against `mfie_main`
 
 
 #### Modules
@@ -49,15 +57,13 @@
 	* job recipes
 * Mesh - done
 * EM
-	* omega
-	* G, \grad G
+	* gradxgradxG
 	* get farfield
-	* plane waves
 	* spherical waves
 	* doc strings not all complete
 * Results
 	* write observation arrays
-	* read various results files, including Stars and Aurora
+	* read various results files
 	* Handle multiple frequencies in output files
 * Geometry - needs complete docstrings
 * Logging - done
@@ -81,19 +87,17 @@
 * ReWrite Stars
 	* hMath
 		* OOChMatrix
+			* how to construct
+			* how to slice
 		* OOC routines
 			* GEMM
 			* TRSM
 			* GETRF
-	* Error throwing
 	* Parallelism mechanism
 		* Keep in mind, no branching in algorithms - maybe
 		* Note pickling functions & classes just saves the name, not the whole definition
 		* Matmul: parallelize over entries in C
 			* Note: Result isn't guaranteed to fit in original allocation
-			* Note: General add to LR matrix is the hang up
-				* Particularly when is a subdivision of a LR matrix 
-		* Add: parallelize over entries in C - may not need this
 		* LU Factor
 		* LU Solve
 	* IO mechanism (mainly for OOC matrix)
@@ -108,6 +112,7 @@
 		* ACA
 			* OOC ACA
 		* Integrals
+		* Filler object interface
 
 
 #### Verification
