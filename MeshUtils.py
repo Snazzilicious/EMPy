@@ -488,7 +488,7 @@ def local_basis_areas( vertices, faces ):
 	normals = ( normals.T / (2*areas) ).T
 	v1 = ( v1.T / np.linalg.norm(v1,axis=1) ).T
 	# and orthogonalize
-	v2 = v2.T - np.sum( v1*v2, axis=1 ) * v1.T
+	v2 = v2.T - np.vecdot( v1, v2 ) * v1.T
 	v2 = ( v2 / np.linalg.norm(v2,axis=0) ).T
 
 	return normals, v1, v2, areas

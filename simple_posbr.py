@@ -80,10 +80,10 @@ while bounce_cnt < max_bounce_cnt and n_rays > 0:
 	
 	# gather normals
 	struck_normals = normals[struck_face_inds,:]
-	dir_dot_normal = np.sum( ray_dirs*struck_normals, axis=1 )
+	dir_dot_normal = np.vecdot( ray_dirs, struck_normals )
 	
 	# compute strike locations
-	t_fars = np.sum( (centroids[struck_face_inds] - ray_orgs) * struck_normals, axis=1 ) / dir_dot_normal
+	t_fars = np.vecdot( (centroids[struck_face_inds] - ray_orgs), struck_normals ) / dir_dot_normal
 	ray_orgs = np.transpose( ray_orgs.T + t_fars * ray_dirs.T )
 	
 	# compute reflected direction

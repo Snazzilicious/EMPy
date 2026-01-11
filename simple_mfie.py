@@ -38,9 +38,14 @@ incident = EM_Utils.planewave( k, p, H, centroids )
 # construct impedance matrix
 M = np.identity( 2*n_faces, dtype=np.complex128 )
 for i in range(n_faces):
-	g = EM_Utils.gradx_G( centroids[i], centroids, k )
-	cross1 = np.cross( normals[i], np.cross( v1s, g ) )
-	cross2 = np.cross( normals[i], np.cross( v2s, g ) )
+	test_centroid = centroids[i].copy()
+	centroids[i] += 1 # to avoid divide by zero
+	_, dG = EM.Helmholtz_G( test_centroid, centroids, k, compute_dG=True )
+	centroids[i,:] = test_centroid[:]
+	dG[i,:] = 0.0
+	
+	cross1 = np.cross( normals[i], np.cross( v1s, dG ) )
+	cross2 = np.cross( normals[i], np.cross( v2s, dG ) )
 	
 	row11 = 2 * cross1.dot( v1s[i] ) * areas
 	row12 = 2 * cross2.dot( v1s[i] ) * areas
@@ -57,8 +62,8 @@ b = np.zeros( (2*n_faces,nrhs), dtype=np.complex128 )
 for j in range(nrhs):
 	n_cross_H = np.cross( normals, incident[:, 3*j:3*j+3] )
 	
-	b[:n_faces,j] = 2 * np.sum( v1s * n_cross_H, axis=1 )
-	b[n_faces:,j] = 2 * np.sum( v2s * n_cross_H, axis=1 )
+	b[:n_faces,j] = 2 * np.vecdot( v1s, n_cross_H )
+	b[n_faces:,j] = 2 * np.vecdot( v2s, n_cross_H )
 
 Logging.stdout("Impedance matrix and RHS constructed")
 

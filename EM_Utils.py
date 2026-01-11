@@ -188,7 +188,7 @@ def gradx_G( x, y, k ):
 
 def G_ff( p, y, k ):
 	# TODO use this in farfield functions - need v&v tests before updating
-	return np.exp( 1j * k * np.sum( pts * p, axis=1 ) ) / (4*np.pi)
+	return np.exp( 1j * k * np.vecdot( pts, p ) ) / (4*np.pi)
 
 
 def G_extracted( x, y, k ):
@@ -307,8 +307,8 @@ def projected_farfield( x_z_angles, ffs ):
 	"""
 	ref_vecs_z = z_angle_hat( x_z_angles[:,0], x_z_angles[:,1] )
 	ref_vecs_x = x_angle_hat( x_z_angles[:,0], x_z_angles[:,1] )
-	coefs_z_angle = np.sum( ffs * ref_vecs_z, axis=1 )
-	coefs_x_angle = np.sum( ffs * ref_vecs_x, axis=1 )
+	coefs_z_angle = np.vecdot( ffs, ref_vecs_z )
+	coefs_x_angle = np.vecdot( ffs, ref_vecs_x )
 
 	return coefs_x_angle, coefs_z_angle
 

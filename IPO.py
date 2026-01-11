@@ -5,7 +5,7 @@ import numpy as np
 from . import POSBR
 
 def is_illuminated_pw( prop_dir, normals, tol=1e-1 ):
-	return np.sum( normals * prop_dir, axis=1 ) <= -tol
+	return np.vecdot( normals, prop_dir ) <= -tol
 
 
 def IPO_current_from_H( prop_dir, H_pol, normals, tol=1e-1 ):
@@ -156,7 +156,7 @@ def get_recieve_map_optimized( centroids, normals, tol=1e-1 ):
 				v = v[outside]
 				norm_v = norm_v[outside]
 				
-				nTv = np.sum( normals[check_inds] * v, axis=1 )
+				nTv = np.vecdot( normals[check_inds], v )
 				tTv = np.sqrt( norm_v**2 - nTv**2 )
 				a_p = ( child.R / norm_v**2 ) * ( -child.R*nTv + tTv*np.sqrt( norm_v**2 - child.R**2 ) )
 				a_m = ( child.R / norm_v**2 ) * ( -child.R*nTv - tTv*np.sqrt( norm_v**2 - child.R**2 ) )

@@ -88,8 +88,8 @@ b = np.zeros( (2*n_faces,nrhs), dtype=np.complex128 )
 for j in range(nrhs):
 	n_cross_H = np.cross( normals, incident[:, 3*j:3*j+3] )
 	
-	b[:n_faces,j] = 2 * np.sum( v1s * n_cross_H, axis=1 )
-	b[n_faces:,j] = 2 * np.sum( v2s * n_cross_H, axis=1 )
+	b[:n_faces,j] = 2 * np.vecdot( v1s, n_cross_H )
+	b[n_faces:,j] = 2 * np.vecdot( v2s, n_cross_H )
 
 
 Logging.stdout("Impedance matrix and RHS constructed")

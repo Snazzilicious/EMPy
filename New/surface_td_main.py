@@ -41,8 +41,8 @@ class F:
 		B = ...
 		
 		J_t = ( e / m_e ) * ( rho*E + np.cross( J, B ) ) # TODO - Div( J * J/rho )
-		J1_t = np.sum( v1s * J_t, axis=1 )
-		J2_t = np.sum( v2s * J_t, axis=1 )
+		J1_t = np.vecdot( v1s, J_t )
+		J2_t = np.vecdot( v2s, J_t )
 		
 		return rho_t, J1_t, J2_t
 
