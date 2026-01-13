@@ -13,7 +13,7 @@ import h5py
 ep.Logging.stdout("Beginning PO-SBR")
 
 
-cmdline = ep.Logging.get_standard_arg_parser()
+cmdline = ep.Inputs.get_standard_arg_parser()
 cmdline.add_argument('--max_bounce', type=int, help='Maximum number of ray bounces')
 cmdline.add_argument('--ray_spacing', type=float, help='Distance between rays')
 args = cmdline.parse_args()
@@ -21,7 +21,7 @@ args = cmdline.parse_args()
 
 # load mesh
 mesh_filename = args.mesh
-vertices, faces, groups, gnames = ep.Mesh.load_obj( mesh_filename )
+vertices, faces, groups, gnames = ep.Mesh.load_by_extension( mesh_filename )
 normals, v1s,v2s, areas = ep.Mesh.local_basis_areas( vertices, faces )
 centroids = ep.Mesh.get_centroids( vertices, faces )
 mesh_center = ( np.max(vertices,axis=0) + np.min(vertices,axis=0) )/2
@@ -68,7 +68,7 @@ ep.Logging.stdout("Initial rays constructed")
 n_rays = len(ray_dirs)
 max_bounce_cnt = args.max_bounce if args.max_bounce is not None else 24
 bounce_cnt = 0
-tracer = POSBR.RayTracer( vertices, faces )
+tracer = ep.POSBR.RayTracer( vertices, faces )
 currents=[]
 current_pts=[]
 current_wts=[]
