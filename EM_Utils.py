@@ -255,13 +255,14 @@ def E_farfield_at_pos( origin, pos, k, currents, pts, wts ):
 
 """Working with H field
 """
+from .Geometry import r_hat
 
 def bistatic_H_field( x_z_angles, k, currents, pts, wts ):
 	
 	ffs=np.zeros([len(x_z_angles),3],dtype=np.complex128)
 	
 	for i,(x_angle,z_angle) in enumerate(x_z_angles):
-		obs_dir = x_angle_z_angle_to_dir( x_angle, z_angle )
+		obs_dir = r_hat( x_angle, z_angle )
 		V = np.cross( currents, obs_dir )
 		ffs[i] = ( -1j * k / (4*np.pi) ) * np.sum( wts * np.exp( 1j*k*pts.dot(obs_dir) ) * V.T, axis=1 )
 	
@@ -272,14 +273,16 @@ def bistatic_H_field_contribution( x_z_angles, k, currents, pts, wts ):
 	contribs=[]
 	
 	for i,(x_angle,z_angle) in enumerate(x_z_angles):
-		obs_dir = x_angle_z_angle_to_dir( x_angle, z_angle )
+		obs_dir = r_hat( x_angle, z_angle )
 		V = np.cross( currents, obs_dir )
 		contribs.append( ( -1j * k / (4*np.pi) ) * wts * np.exp( 1j*k*pts.dot(obs_dir) ) * V.T )
 	
 	return contribs
 
 
-""" For presenting farfield """
+""" For presenting farfield
+"""
+from .Geometry import z_angle_hat, x_angle_hat
 
 def projected_farfield( x_z_angles, ffs ):
 	"""Project farfield onto spherical surface basis vectors.

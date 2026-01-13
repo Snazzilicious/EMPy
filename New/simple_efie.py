@@ -1,37 +1,44 @@
 
 import numpy as np
 
-import Inputs
-import Logging
-import MeshUtils
-import EM_Utils
+import os
+import sys
+empy_dir = os.path.sep.join( os.path.abspath(__file__).split(os.path.sep)[:-2] )
+sys.path.insert( 0, empy_dir )
 
-Logging.stdout("Beginning MOM-EFIE")
+import EMPy as ep
+import h5py
 
-cmdline = Inputs.get_standard_arg_parser()
+
+ep.Logging.stdout("Beginning MOM-EFIE")
+
+
+cmdline = ep.Inputs.get_standard_arg_parser()
 args = cmdline.parse_args()
 
 
 # load mesh
 mesh_filename = args.mesh
-vertices, faces, groups, gnames = MeshUtils.load_obj( mesh_filename )
-normals, v1s,v2s, areas = MeshUtils.local_basis_areas( vertices, faces )
+vertices, faces, groups, gnames = MeshUtils.load_by_extension( mesh_filename )
+normals, v1s,v2s, areas = ep.Mesh.local_basis_areas( vertices, faces )
 centroids = MeshUtils.get_centroids( vertices, faces )
 n_faces = len(faces)
-Logging.stdout("Mesh Loaded")
+
+
+ep.Logging.stdout("Mesh Loaded")
 
 
 # Excitation params
 freq = args.frequency
-w = EM_Utils.omega_from_Hz( freq )
-k = EM_Utils.k_from_omega( w )
+w = ep.EM.omega_from_Hz( freq )
+k = ep.EM.k_from_omega( w )
 
 nrhs=1
 z_ang = np.radians( 90.0 )
 x_ang = np.radians( 0.0 )
-p = -EM_Utils.x_angle_z_angle_to_dir( x_ang, z_ang )
-E = -EM_Utils.x_angle_z_angle_to_dir( x_ang+np.pi, (np.pi/2) - z_ang )
-incident = EM_Utils.planewave( k, p, H, centroids )
+p = -ep.Geometry.x_angle_z_angle_to_dir( x_ang, z_ang )
+E = -ep.Geometry.x_angle_z_angle_to_dir( x_ang+np.pi, (np.pi/2) - z_ang )
+incident = ep.EM.planewave( k, p, H, centroids )
 
 
 
@@ -44,7 +51,7 @@ for i in range(n_faces):
 	
 	test_centroid = centroids[i].copy()
 	centroids[i] += 1 # to avoid divide by zero
-	G, _, ddG = EM.Helmholtz_G( test_centroid, centroids, k, compute_ddG=True )
+	G, _, ddG = ep.EM.Helmholtz_G( test_centroid, centroids, k, compute_ddG=True )
 	centroids[i,:] = test_centroid[:]
 	G[i,:] = 0.0
 	ddG[i,:,:] = 0.0
@@ -71,7 +78,7 @@ for i in range(n_faces):
 	M[i+n_faces,n_faces:] = row22
 
 
-# Fix diagonal term
+# Fix diagonal terms
 G_diag = ( ( -1.0 + 1.0j*k ) / ( 4*np.pi ) ) * areas
 
 n_cross_v1s = np.cross( normals, v1s )
@@ -96,35 +103,42 @@ for j in range(nrhs):
 	b[:n_faces,j] = -np.vecdot( v1s, n_cross_E )
 	b[n_faces:,j] = -np.vecdot( v2s, n_cross_E )
 
-Logging.stdout("Impedance matrix and RHS constructed")
+
+ep.Logging.stdout("Impedance matrix and RHS constructed")
+
 
 sol = np.linalg.solve( M, b )
 J = ( v1s.T * sol[:n_faces,0] + v2s.T * sol[n_faces:,0] ).T
 
 from pathlib import Path
 casename = args.output if args.output is not None else "efie_{0:s}_{1:.0f}Hz".format( Path(mesh_filename).stem, freq )
-np.save(casename+"_current.npy", J)
 
-Logging.stdout("Solution computed")
+f = h5py.File( casename+".h5", 'w' )
+f.create_dataset( "currents", data=J )
+
+
+ep.Logging.stdout("Solution computed")
+
 
 # compute farfield
 obs_x_angs = np.linspace( np.radians(-180), np.radians(180), 361 )
 obs_z_angs = np.radians(90) * np.ones( 361 )
 obs_angs = np.column_stack( (obs_x_angs,obs_z_angs) )
-ff = EM_Utils.bistatic_E_field( obs_angs, k, J, centroids, areas )
+ff = ep.EM.bistatic_E_field( obs_angs, k, J, centroids, areas )
 
-ff_x, ff_z = EM_Utils.projected_farfield( obs_angs, ff )
-
-Logging.stdout("Farfield computed")
+ff_x, ff_z = ep.EM.projected_farfield( obs_angs, ff )
 
 
-cell_results = { "E_inc_real" : np.real(incident), "E_inc_imag" : np.imag(incident) }
-cell_results["J_real"] = np.real(J)
-cell_results["J_imag"] = np.imag(J)
-cell_results["areas"] = areas
-cell_results["1/R"] = 1.0 / (np.linalg.norm( centroids[250]-centroids, axis=1 )+1e-15)
+ep.Logging.stdout("Farfield computed")
 
-MeshUtils.write_vtk( casename+"_results.vtk", vertices, faces, cell_values=cell_results )
+
+face_results = { "E_inc_real" : np.real(incident), "E_inc_imag" : np.imag(incident) }
+face_results["J_real"] = np.real(J)
+face_results["J_imag"] = np.imag(J)
+face_results["areas"] = areas
+face_results["1/R"] = 1.0 / (np.linalg.norm( centroids[250]-centroids, axis=1 )+1e-15)
+
+ep.Mesh.write_vtk( casename+"_results.vtk", vertices, faces, face_values=face_results )
 
 
 

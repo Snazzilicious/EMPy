@@ -452,6 +452,31 @@ def write_obj( filename, vertices, faces, groups, groupnames ):
 	f.close()
 
 
+from pathlib import Path
+
+def load_by_extension( meshfilename ):
+	ext = Path(meshfilename).suffix[1:]
+	
+	if ext == "vtk":
+		vertices, faces = load_legacy_vtk( meshfilename )
+		groups = [np.arange(len(faces))]
+		groupnames = ["default"]
+	
+	elif ext == "pat":
+		vertices, faces, groups, groupnames = load_pat( meshfilename )
+		
+	elif ext == "geo":
+		vertices, faces, groups, groupnames = load_geo( meshfilename )
+		
+	elif ext == "obj":
+		vertices, faces, groups, groupnames = load_obj( meshfilename )
+	
+	else:
+		raise ValueError(f"Unknown mesh file extension '.{ext}'")
+	
+	return vertices, faces, groups, groupnames
+
+
 
 """ Geometry Calculations
 """

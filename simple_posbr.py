@@ -1,15 +1,19 @@
 
 import numpy as np
+
+import os
 import sys
-import Inputs
-import Logging
-import MeshUtils
-import EM_Utils
-import POSBR
+empy_dir = os.path.sep.join( os.path.abspath(__file__).split(os.path.sep)[:-2] )
+sys.path.insert( 0, empy_dir )
 
-Logging.stdout("Beginning PO-SBR")
+import EMPy as ep
+import h5py
 
-cmdline = Logging.get_standard_arg_parser()
+
+ep.Logging.stdout("Beginning PO-SBR")
+
+
+cmdline = ep.Logging.get_standard_arg_parser()
 cmdline.add_argument('--max_bounce', type=int, help='Maximum number of ray bounces')
 cmdline.add_argument('--ray_spacing', type=float, help='Distance between rays')
 args = cmdline.parse_args()
@@ -17,23 +21,25 @@ args = cmdline.parse_args()
 
 # load mesh
 mesh_filename = args.mesh
-vertices, faces, groups, gnames = MeshUtils.load_obj( mesh_filename )
-normals, v1s,v2s, areas = MeshUtils.local_basis_areas( vertices, faces )
-centroids = MeshUtils.get_centroids( vertices, faces )
+vertices, faces, groups, gnames = ep.Mesh.load_obj( mesh_filename )
+normals, v1s,v2s, areas = ep.Mesh.local_basis_areas( vertices, faces )
+centroids = ep.Mesh.get_centroids( vertices, faces )
 mesh_center = ( np.max(vertices,axis=0) + np.min(vertices,axis=0) )/2
 mesh_diam = np.linalg.norm( np.max(vertices,axis=0) - np.min(vertices,axis=0) )
-Logging.stdout("Mesh Loaded")
+
+
+ep.Logging.stdout("Mesh Loaded")
 
 
 # Excitation params
 freq = args.frequency if args.frequency is not None else 1e9
-w = EM_Utils.omega_from_Hz( freq )
-k = EM_Utils.k_from_omega( w )
+w = ep.EM.omega_from_Hz( freq )
+k = ep.EM.k_from_omega( w )
 
 z_ang = np.radians( 90.0 )
 x_ang = np.radians( 0.0 )
-p = -EM_Utils.x_angle_z_angle_to_dir( x_ang, z_ang )
-H = -EM_Utils.x_angle_z_angle_to_dir( x_ang+np.pi, (np.pi/2) - z_ang )
+p = -ep.Geometry.x_angle_z_angle_to_dir( x_ang, z_ang )
+H = -ep.Geometry.x_angle_z_angle_to_dir( x_ang+np.pi, (np.pi/2) - z_ang )
 
 
 # Create initial rays
@@ -55,7 +61,7 @@ for ind,org in enumerate(ray_orgs): # TODO vectorize
 ray_pols = np.tile( H, (n_init_rays,1) )
 
 
-Logging.stdout("Initial rays constructed")
+ep.Logging.stdout("Initial rays constructed")
 
 
 # Shoot and bounce rays
@@ -111,17 +117,19 @@ J_final = np.vstack(currents)
 J_final_pts = np.vstack(current_pts)
 J_final_wts = np.concatenate(current_wts)
 
-Logging.stdout("Solution computed")
+
+ep.Logging.stdout("Solution computed")
 
 
 # compute farfield
 obs_x_angs = np.linspace( np.radians(-180), np.radians(180), 361 )
 obs_z_angs = np.radians(90) * np.ones( 361 )
 obs_angs = np.column_stack( (obs_x_angs,obs_z_angs) )
-ff = EM_Utils.bistatic_H_field( obs_angs, k, J_final, J_final_pts, J_final_wts )
+ff = ep.EM.bistatic_H_field( obs_angs, k, J_final, J_final_pts, J_final_wts )
 
-ff_x, ff_z = EM_Utils.projected_farfield( obs_angs, ff )
+ff_x, ff_z = ep.EM.projected_farfield( obs_angs, ff )
 #plt.plot( np.degrees(obs_x_angs), EM_Utils.to_dBsm(ff_z) )
 
-Logging.stdout("Farfield computed")
+
+ep.Logging.stdout("Farfield computed")
 	
