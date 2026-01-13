@@ -195,6 +195,7 @@ def G_extracted( x, y, k ):
 	"""Helmholtz Green's function with the singularity removed for numerical integration.
 	A complete calculation of the integral must be supplemented by analytical integration of -1 / ( 4 \\pi R )
 	over the same domain.
+	The calculation is accomplished via Taylor series, so is only valid out to about k*R = 0.1.
 	
 	Arguments
 		x : array-like of floats
@@ -209,16 +210,7 @@ def G_extracted( x, y, k ):
 			The value of the Helmholtz Green's function evaluted at all pairs of points passed in.
 	"""
 	R = np.linalg.norm( x-y, axis=-1 )
-	
-	inds_near_zero = R < 1e-5
-	R_near_zero = R[ inds_near_zero ]
-	R_other = R[ np.logical_not(inds_near_zero) ]
-	
-	G = np.zeros( R.shape, dtype=R.dtype )
-	G[ inds_near_zero ] = -k**2 * R_near_zero / ( 8*np.pi )
-	G[ np.logical_not(inds_near_zero) ] = ( -np.exp( -1j*k*R_other ) + 1 ) / ( 4*np.pi * R_other )
-	
-	return G
+	return ( 1j*k / ( 4*np.pi ) ) + ( k**2 * R / ( 8*np.pi ) ) - ( 1j * k**3 * R**2 / ( 24*np.pi ) )
 
 
 def G_extracted_correction( tri_area ):

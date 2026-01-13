@@ -1,5 +1,4 @@
 
-gradxgradxG
 ACA
 cluster
 generic filler
@@ -46,7 +45,8 @@ generic filler
 	* Distributed Objects and RPCs
 		* Pyro and Ray
 * EFIE
-	* test against `mfie_main`
+	* get constant on scalar term right
+	* test against `mfie`
 
 
 #### Modules
@@ -57,7 +57,6 @@ generic filler
 	* job recipes
 * Mesh - done
 * EM
-	* gradxgradxG
 	* get farfield
 	* spherical waves
 	* doc strings not all complete
