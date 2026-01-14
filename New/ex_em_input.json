@@ -1,22 +1,28 @@
 {
 	"mesh_filename" : "/some/file/path.obj",
-	"frequency" : 1e9,
-	"excitations" : [
+	"frequency" : 400e6,
+	"observations" : [
 		{
-			"type" : "planewave",
-			"x_angle" : 0.0,
-			"z_angle" : 90.0,
+			"type" : "bistatic_farfield",
+			"x_angles" : [0.0, 45.0, 90.0, 135.0, 180.0],
+			"z_angles" : [90.0, 90.0, 90.0, 90.0, 90.0],
 			"angle_units" : "degrees",
-			"polarization" : "x",
-			"observations" : [
+			"excitations" : [
 				{
-					"type" : "farfield",
-					"x_angles" : [0.0, 45.0, 90.0, 135.0, 180.0],
-					"z_angles" : [90.0, 90.0, 90.0, 90.0, 90.0],
-					"angle_units" : "degrees"
+					"type" : "planewave",
+					"x_angle" : 0.0,
+					"z_angle" : 90.0,
+					"angle_units" : "degrees",
+					"polarization" : "x",
 				}
-			]
-		}
+			],
+		},
+		{
+			"type" : "monostatic_farfield",
+			"x_angles" : [0.0, 45.0, 90.0, 135.0, 180.0],
+			"z_angles" : [90.0, 90.0, 90.0, 90.0, 90.0],
+			"angle_units" : "degrees"
+		},
 	],
 	"output" : "example"
 }
