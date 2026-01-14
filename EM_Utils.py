@@ -127,7 +127,7 @@ def Helmholtz_G( x, y, k, compute_dG=False, compute_ddG=False ):
 	R = np.linalg.norm( r, axis=-1 )
 	G = -np.exp( -1j*k*R ) / ( 4*np.pi * R )
 	
-	if not compute_dG and compute_ddG :
+	if not (compute_dG or compute_ddG) :
 		return G
 	
 	R_inv = R**(-1)
@@ -222,6 +222,7 @@ def G_extracted_correction( tri_area ):
 
 """Working with E field
 """
+from .Geometry import r_hat
 
 def E_farfield( obs_dir, k, currents, pts, wts ):
 	w = omega_from_k(k)
@@ -235,7 +236,7 @@ def bistatic_E_field( x_z_angles, k, currents, pts, wts ):
 	ffs=np.zeros([len(x_z_angles),3],dtype=np.complex128)
 	
 	for i,(x_angle,z_angle) in enumerate(x_z_angles):
-		obs_dir = x_angle_z_angle_to_dir( x_angle, z_angle )
+		obs_dir = r_hat( x_angle, z_angle )
 		ffs[i] = E_farfield( obs_dir, k, currents, pts, wts )
 	
 	return ffs
@@ -255,7 +256,6 @@ def E_farfield_at_pos( origin, pos, k, currents, pts, wts ):
 
 """Working with H field
 """
-from .Geometry import r_hat
 
 def bistatic_H_field( x_z_angles, k, currents, pts, wts ):
 	

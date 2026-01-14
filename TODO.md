@@ -72,11 +72,7 @@ generic filler
 	* RHS construction
 * IPO
 	* all pairs visibility
-	* plane wave visibility
-	* sparse solver
 	* Iterative solver
-	* IPO initial currents
-		* remove from EM
 * POSBR
 	* construct initial rays
 	* `const` iterators

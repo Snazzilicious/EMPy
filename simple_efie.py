@@ -19,9 +19,9 @@ args = cmdline.parse_args()
 
 # load mesh
 mesh_filename = args.mesh
-vertices, faces, groups, gnames = MeshUtils.load_by_extension( mesh_filename )
+vertices, faces, groups, gnames = ep.Mesh.load_by_extension( mesh_filename )
 normals, v1s,v2s, areas = ep.Mesh.local_basis_areas( vertices, faces )
-centroids = MeshUtils.get_centroids( vertices, faces )
+centroids = ep.Mesh.get_centroids( vertices, faces )
 n_faces = len(faces)
 
 
@@ -38,29 +38,25 @@ z_ang = np.radians( 90.0 )
 x_ang = np.radians( 0.0 )
 p = -ep.Geometry.x_angle_z_angle_to_dir( x_ang, z_ang )
 E = -ep.Geometry.x_angle_z_angle_to_dir( x_ang+np.pi, (np.pi/2) - z_ang )
-incident = ep.EM.planewave( k, p, H, centroids )
+incident = ep.EM.planewave( k, p, E, centroids )
 
 
 
 # construct impedance matrix
-M = np.zeros( 2*n_faces, dtype=np.complex128 )
+M = np.zeros( (2*n_faces,2*n_faces), dtype=np.complex128 )
 for i in range(n_faces):
-	# TODO
-	# TODO check constants, e.g. \mu\omega j
-	# XXX Do not multiply by areas on the left XXX
-	
 	test_centroid = centroids[i].copy()
 	centroids[i] += 1 # to avoid divide by zero
 	G, _, ddG = ep.EM.Helmholtz_G( test_centroid, centroids, k, compute_ddG=True )
 	centroids[i,:] = test_centroid[:]
-	G[i,:] = 0.0
+	G[i] = 0.0
 	ddG[i,:,:] = 0.0
 	
 	# Scalar term
-	E1 = np.matvec( ddG, v1 )
-	E2 = np.matvec( ddG, v2 )
+	E1 = ( 1.0 / k**2 ) * np.matvec( ddG, v1s )
+	E2 = ( 1.0 / k**2 ) * np.matvec( ddG, v2s )
 	
-	# Vector term TODO verify constants
+	# Vector term
 	E1 += ( G * v1s.T ).T
 	E2 += ( G * v2s.T ).T
 	
@@ -93,7 +89,9 @@ np.fill_diagonal( M[:n_faces,:n_faces], d11 )
 np.fill_diagonal( M[:n_faces,n_faces:], d12 )
 np.fill_diagonal( M[n_faces:,:n_faces], d21 )
 np.fill_diagonal( M[n_faces:,n_faces:], d22 )
-	
+
+M *= 1j * w * ep.EM.mu
+
 
 # construct RHS
 b = np.zeros( (2*n_faces,nrhs), dtype=np.complex128 )
@@ -141,7 +139,7 @@ face_results["1/R"] = 1.0 / (np.linalg.norm( centroids[250]-centroids, axis=1 )+
 ep.Mesh.write_vtk( casename+"_results.vtk", vertices, faces, face_values=face_results )
 
 
-
+f.close()
 
 
 
