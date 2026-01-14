@@ -41,6 +41,10 @@ p = -ep.Geometry.x_angle_z_angle_to_dir( x_ang, z_ang )
 H = -ep.Geometry.x_angle_z_angle_to_dir( x_ang+np.pi, (np.pi/2) - z_ang )
 incident = ep.EM.planewave( k, p, H, centroids )
 
+# TODO
+excitations = ep.Inputs.get_excitations( input_file )
+nrhs = len(excitations)
+
 
 
 # construct impedance matrix
@@ -65,10 +69,10 @@ for i in range(n_faces):
 	M[i+n_faces,:n_faces] -= row21
 	M[i+n_faces,n_faces:] -= row22
 
-# construct RHS
+# TODO construct RHS
 b = np.zeros( (2*n_faces,nrhs), dtype=np.complex128 )
 for j in range(nrhs):
-	n_cross_H = np.cross( normals, incident[:, 3*j:3*j+3] )
+	n_cross_H = np.cross( normals, excitations[i]( centroids ) )
 	
 	b[:n_faces,j] = 2 * np.vecdot( v1s, n_cross_H )
 	b[n_faces:,j] = 2 * np.vecdot( v2s, n_cross_H )
@@ -78,16 +82,24 @@ ep.Logging.stdout("Impedance matrix and RHS constructed")
 
 
 sol = np.linalg.solve( M, b )
-J = ( v1s.T * sol[:n_faces,0] + v2s.T * sol[n_faces:,0] ).T
+
+
+ep.Logging.stdout("Solution computed")
+
 
 from pathlib import Path
 casename = args.output if args.output is not None else "mfie_{0:s}_{1:.0f}Hz".format( Path(mesh_filename).stem, freq )
 
 f = h5py.File( casename+".h5", 'w' )
-f.create_dataset( "currents", data=J )
+
+current_group = f.create_group( "currents" )
+
+for j in range(nrhs):
+	J = ( v1s.T * sol[:n_faces,j] + v2s.T * sol[n_faces:,j] ).T
+	current_group.create_dataset( excitations[i].name, data=J )
 
 
-ep.Logging.stdout("Solution computed")
+ep.Logging.stdout("Solution saved")
 
 
 # compute farfield
@@ -98,6 +110,9 @@ ff = ep.EM.bistatic_H_field( obs_angs, k, J, centroids, areas )
 
 ff_x, ff_z = ep.EM.projected_farfield( obs_angs, ff )
 #plt.plot( np.degrees(obs_x_angs), ep.EM.to_dBsm(ff_z) )
+
+for i_exc, obs_x_ang, obs_z_ang in observations:
+	# TODO ???
 
 
 ep.Logging.stdout("Farfield computed")
