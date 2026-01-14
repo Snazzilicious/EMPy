@@ -46,6 +46,9 @@ excitations = ep.Inputs.get_excitations( input_file )
 nrhs = len(excitations)
 
 
+ep.Logging.stdout("Observations and Excitations Parsed")
+
+
 
 # construct impedance matrix
 M = np.identity( 2*n_faces, dtype=np.complex128 )
@@ -81,12 +84,14 @@ for j in range(nrhs):
 ep.Logging.stdout("Impedance matrix and RHS constructed")
 
 
+# Solve
 sol = np.linalg.solve( M, b )
 
 
 ep.Logging.stdout("Solution computed")
 
 
+# Save currents to file
 from pathlib import Path
 casename = args.output if args.output is not None else "mfie_{0:s}_{1:.0f}Hz".format( Path(mesh_filename).stem, freq )
 
@@ -102,19 +107,50 @@ for j in range(nrhs):
 ep.Logging.stdout("Solution saved")
 
 
-# compute farfield
-obs_x_angs = np.linspace( np.radians(-180), np.radians(180), 361 )
-obs_z_angs = np.radians(90) * np.ones( 361 )
-obs_angs = np.column_stack( (obs_x_angs,obs_z_angs) )
-ff = ep.EM.bistatic_H_field( obs_angs, k, J, centroids, areas )
+# Compute observables
+# TODO Monostatic sweep
+monostatic_group = f.create_group( "monostatic" )
+n_angles = len(monostatics)
+angles = monostatic_group.create_dataset( "angles", (n_angles,2), dtype=np.float64 )
+ffs = monostatic_group.create_dataset( "farfield", (n_angles,4), dtype=np.complex128 )
+angles.attrs["labels"] = np.bytes_("(x_angle, z_angle) in radians")
+ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
 
-ff_x, ff_z = ep.EM.projected_farfield( obs_angs, ff )
-#plt.plot( np.degrees(obs_x_angs), ep.EM.to_dBsm(ff_z) )
-
-for i_exc, obs_x_ang, obs_z_ang in observations:
-	# TODO ???
-
-
+for i, (exc_x, exc_z, obs_x_ang, obs_z_ang) in enumerate(monostatics):
+	angles[i,:] = np.array([obs_x_ang, obs_z_ang])
+	obs_dir = ep.EM.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
+	
+	J = current_group[excitation[exc_x].name][:,:]
+	ff_x = H_farfield( obs_dir, k, J, centroids, areas )
+	ff_xx, ff_xz = ep.EM.projected_farfield( obs_dir.reshape((1,3)), ff_x.reshape((1,3)) )
+	
+	J = current_group[excitation[exc_z].name][:,:]
+	ff_z = H_farfield( obs_dir, k, J, centroids, areas )
+	ff_zx, ff_zz = ep.EM.projected_farfield( obs_dir.reshape((1,3)), ff_z.reshape((1,3)) )
+	
+	ffs[i,:] = np.array([ff_xx, ff_xz, ff_zx, ff_zz])
+	
+	
+# TODO Bistatic sweeps
+bistatic_group = f.create_group( "bistatic" )
+for bistatic in bistatics:
+	n_angles = len(bistatic.angles)
+	this_group = bistatic_group.create_group( bistatic.name )
+	angles = this_group.create_dataset( "angles", (n_angles,2), dtype=np.complex128 )
+	ffs = this_group.create_dataset( "farfield", (n_angles,2), dtype=np.complex128 )
+	
+	exc_i = bistatic.excitation_index
+	
+	for obs_x_ang, obs_z_ang in bistatic.angles:
+		angles[i,:] = np.array([obs_x_ang, obs_z_ang])
+		obs_dir = ep.EM.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
+	
+		J = current_group[excitation[exc_i].name][:,:]
+		ff = H_farfield( obs_dir, k, J, centroids, areas )
+		ff_x, ff_z = ep.EM.projected_farfield( obs_dir.reshape((1,3)), ff.reshape((1,3)) )
+		ffs[i,:] = np.array([ff_x, ff_z])
+		
+		
 ep.Logging.stdout("Farfield computed")
 
 
