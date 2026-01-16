@@ -7,22 +7,19 @@
 			"x_angles" : [0.0, 45.0, 90.0, 135.0, 180.0],
 			"z_angles" : [90.0, 90.0, 90.0, 90.0, 90.0],
 			"angle_units" : "degrees",
-			"excitations" : [
-				{
-					"type" : "planewave",
-					"x_angle" : 0.0,
-					"z_angle" : 90.0,
-					"angle_units" : "degrees",
-					"polarization" : "x",
-				}
-			],
+			"excitation" : {
+				"type" : "planewave",
+				"x_angle" : 0.0,
+				"z_angle" : 90.0,
+				"angle_units" : "degrees"
+			}
 		},
 		{
 			"type" : "monostatic_farfield",
 			"x_angles" : [0.0, 45.0, 90.0, 135.0, 180.0],
 			"z_angles" : [90.0, 90.0, 90.0, 90.0, 90.0],
 			"angle_units" : "degrees"
-		},
+		}
 	],
 	"output" : "example"
 }

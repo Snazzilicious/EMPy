@@ -32,18 +32,168 @@ def get_standard_arg_parser():
 
 
 
-import xmltodict
+import json
 
 def read_input_file( fname ):
 	"""Parses input file.
 	
 	Returns
 		content : dict
-			Content of the input file organized by xmltodict.
+			Content of the input file organized by the json module.
 			Keywords are keys and input values are the mapped values.
 	"""
-	f = open( fname, "rb" )
-	content = xmltodict.parse( f )
+	f = open( fname, "r" )
+	content = json.load( f )
 	f.close()
 	
+	# TODO validate content
+	
 	return content
+
+
+class PlanewaveDescriptor :
+	type_string = "planewave"
+
+	def __init__( self, x_angle, z_angle, x_component, z_component ):
+		self._x_angle = x_angle
+		self._z_angle = z_angle
+		self._x_component = x_component
+		self._z_component = z_component
+	
+	@property
+	def direction(self):
+		return Geometry.x_angle_z_angle_to_dir( self.x_angle, self.z_angle )
+	
+	@property
+	def polarization(self):
+		x_hat = Geometry.x_angle_hat( self.x_angle, self.z_angle )
+		z_hat = Geometry.z_angle_hat( self.x_angle, self.z_angle )
+		return self.x_component*x_hat + self.z_component*z_hat
+	
+	def __eval__( self, pts, k ):
+		return ep.EM.planewave( k, self.direction, self.polarization, pts )
+	
+	def __str__(self):
+		return f"{self.type_string}:{self.x_angle}:{self.z_angle}:{self.x_component}:{self.z_component}"
+		
+		
+
+class MonostaticDescriptor :
+	type_string = "monostatic_farfield"
+	
+	def from_dict( d ):
+		
+		xz_angles = []
+		for x,z in zip(d["x_angles"],d["z_angles"]):
+			xz_angles.append([x,z])
+		xz_angles = np.vstack( xz_angles )
+		
+		units = d.get( "angle_units", "radians" )
+		if not units in ["radians","degrees"]:
+			raise ValueError(f"Invalid angle units {units}.")
+		
+		if units == "degrees":
+			xz_angles = np.deg2rad( xz_angles, out=xz_angles )
+		
+		return MonostaticDescriptor( xz_angles )
+	
+	
+	def __init__( self, xz_angles ):
+		self.angles=xz_angles
+	
+	
+	def get_excitations( self ):
+		excs=[]
+		
+		for x,z in self.xz_angles:
+			x_ang = x + np.pi
+			z_ang = np.pi - z
+			
+			excs.append( PlanewaveDescriptor( x_ang, z_ang, 1.0, 0.0 ) )
+			excs.append( PlanewaveDescriptor( x_ang, z_ang, 0.0, 1.0 ) )
+		
+		return excs
+		
+
+
+class BistaticDescriptor :
+	type_string = "bistatic_farfield"
+	
+	def from_dict( d ):
+		xz_angles = []
+		for x,z in zip(d["x_angles"],d["z_angles"]):
+			xz_angles.append([x,z])
+		xz_angles = np.vstack( xz_angles )
+		
+		units = d.get( "angle_units", "radians" )
+		if not units in ["radians","degrees"]:
+			raise ValueError(f"Invalid angle units {units}.")
+		
+		if units == "degrees":
+			xz_angles = np.deg2rad( xz_angles, out=xz_angles )
+		
+		
+		# get x and z excitations
+		exc_type = d["excitation"]["type"]
+		if exc_type == "planewave":
+			
+			x_ang = d["excitation"]["x_angle"]
+			z_ang = d["excitation"]["z_angle"]
+		
+			units = d.get( "angle_units", "radians" )
+			if not units in ["radians","degrees"]:
+				raise ValueError(f"Invalid angle units {units}.")
+		
+			if units == "degrees":
+				(x_ang,z_ang) = np.deg2rad(( x_ang, z_ang ))
+			
+			x_ang = x_ang + np.pi
+			z_ang = np.pi - z_ang
+			
+			excitations = [ PlanewaveDescriptor( x_ang, z_ang, 1.0, 0.0), PlanewaveDescriptor( x_ang, z_ang, 0.0, 1.0) ]
+		
+		else:
+			raise ValueError(f"Bistatic farfield incompatible with excitation type {exc_type}.")
+		
+		return BistaticDescriptor( xz_angles, excitations )
+	
+	
+	def __init__( self, xz_angles, excitations ):
+		self.angles=xz_angles
+		self.excitations = excitations
+
+	
+	def get_excitations( self ):
+		return self.excitations
+
+
+# TODO
+class SuperpositionDescriptor :
+	type_string = "superposition_farfield"
+	
+	def __init__( self, xz_angles, excitation_indices ):
+		self.angles=xz_angles.copy()
+		self.excitation_list=excitation_indices.copy()
+		
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
