@@ -1,9 +1,10 @@
 {
-	"mesh_filename" : "/some/file/path.obj",
+	"mesh_filename" : "/home/ian/EMPy/Cylinder.vtk",
 	"frequency" : 400e6,
 	"observations" : [
 		{
 			"type" : "bistatic_farfield",
+			"label" : "bf1",
 			"x_angles" : [0.0, 45.0, 90.0, 135.0, 180.0],
 			"z_angles" : [90.0, 90.0, 90.0, 90.0, 90.0],
 			"angle_units" : "degrees",

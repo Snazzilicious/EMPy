@@ -256,6 +256,12 @@ def E_farfield_at_pos( origin, pos, k, currents, pts, wts ):
 
 """Working with H field
 """
+def H_farfield( obs_dir, k, currents, pts, wts ):
+	V = np.cross( currents, obs_dir )
+	ff = ( -1j * k / (4*np.pi) ) * np.sum( wts * np.exp( 1j*k*pts.dot(obs_dir) ) * V.T, axis=1 )
+	
+	return ff
+	
 
 def bistatic_H_field( x_z_angles, k, currents, pts, wts ):
 	
@@ -263,8 +269,7 @@ def bistatic_H_field( x_z_angles, k, currents, pts, wts ):
 	
 	for i,(x_angle,z_angle) in enumerate(x_z_angles):
 		obs_dir = r_hat( x_angle, z_angle )
-		V = np.cross( currents, obs_dir )
-		ffs[i] = ( -1j * k / (4*np.pi) ) * np.sum( wts * np.exp( 1j*k*pts.dot(obs_dir) ) * V.T, axis=1 )
+		ffs[i] = H_farfield( obs_dir, k, currents, pts, wts )
 	
 	return ffs
 

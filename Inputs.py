@@ -22,6 +22,8 @@ def get_standard_arg_parser():
 	
 	p.add_argument('--version', action='store_true', help='print version and exit')
 	
+	p.add_argument('--input', help='name of input file')
+	
 	p.add_argument('--mesh', help='name of mesh file')
 	
 	p.add_argument('--frequency', type=parse_si_prefix, help='excitation frequency in Hz')
@@ -50,15 +52,19 @@ def read_input_file( fname ):
 	
 	return content
 
+import numpy as np
+
+from . import EM
+from . import Geometry
 
 class PlanewaveDescriptor :
 	type_string = "planewave"
 
 	def __init__( self, x_angle, z_angle, x_component, z_component ):
-		self._x_angle = x_angle
-		self._z_angle = z_angle
-		self._x_component = x_component
-		self._z_component = z_component
+		self.x_angle = x_angle
+		self.z_angle = z_angle
+		self.x_component = x_component
+		self.z_component = z_component
 	
 	@property
 	def direction(self):
@@ -70,8 +76,8 @@ class PlanewaveDescriptor :
 		z_hat = Geometry.z_angle_hat( self.x_angle, self.z_angle )
 		return self.x_component*x_hat + self.z_component*z_hat
 	
-	def __eval__( self, pts, k ):
-		return ep.EM.planewave( k, self.direction, self.polarization, pts )
+	def __call__( self, pts, k ):
+		return EM.planewave( k, self.direction, self.polarization, pts )
 	
 	def __str__(self):
 		return f"{self.type_string}:{self.x_angle}:{self.z_angle}:{self.x_component}:{self.z_component}"
@@ -105,7 +111,7 @@ class MonostaticDescriptor :
 	def get_excitations( self ):
 		excs=[]
 		
-		for x,z in self.xz_angles:
+		for x,z in self.angles:
 			x_ang = x + np.pi
 			z_ang = np.pi - z
 			
@@ -118,8 +124,12 @@ class MonostaticDescriptor :
 
 class BistaticDescriptor :
 	type_string = "bistatic_farfield"
+	n_bistatic=0
 	
 	def from_dict( d ):
+		BistaticDescriptor.n_bistatic += 1
+		label = d.get( "label", str(BistaticDescriptor.n_bistatic) )
+	
 		xz_angles = []
 		for x,z in zip(d["x_angles"],d["z_angles"]):
 			xz_angles.append([x,z])
@@ -155,12 +165,13 @@ class BistaticDescriptor :
 		else:
 			raise ValueError(f"Bistatic farfield incompatible with excitation type {exc_type}.")
 		
-		return BistaticDescriptor( xz_angles, excitations )
+		return BistaticDescriptor( xz_angles, excitations, label )
 	
 	
-	def __init__( self, xz_angles, excitations ):
+	def __init__( self, xz_angles, excitations, label ):
 		self.angles=xz_angles
 		self.excitations = excitations
+		self.label=label
 
 	
 	def get_excitations( self ):
@@ -178,7 +189,34 @@ class SuperpositionDescriptor :
 
 
 
+def get_case_settings( user_inputs ):
+	
+	mesh_filename = user_inputs["mesh_filename"]
+	freq = user_inputs["frequency"]
+	output = user_inputs["output"]
+	
+	return mesh_filename, freq, output
 
+	
+valid_observation_types = { i.type_string : i for i in [ MonostaticDescriptor, BistaticDescriptor, SuperpositionDescriptor ] }
+
+def get_observations( user_inputs ):
+	observations={}
+	
+	for obs in user_inputs["observations"]:
+		obs_type = valid_observation_types.get( obs["type"], None )
+		
+		if obs_type is None:
+			raise ValueError(f"Unknown observation type in input file: {obs['type']}")
+		
+		if not obs_type.type_string in observations:
+			observations[ obs_type.type_string ] = []
+		
+		observations[ obs_type.type_string ].append( obs_type.from_dict( obs ) )
+	
+	return observations
+
+	
 
 
 

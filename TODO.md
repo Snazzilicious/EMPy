@@ -4,28 +4,6 @@ cluster
 generic filler
 
 
-* Input file
-	* Use JSON
-		* casename
-		* scene w/
-			* mesh
-			* units
-			* frequency
-		* excitation
-			* plane
-				* polarization
-			* sphere
-				* polarization and amplitude
-			* multi
-		* Observation angles
-	* Need SceneDefinitions module
-		* need excitation types
-		* specify observations
-		* frequency parsing
-		* angle sweeps
-* Revise input system
-	* cmdline > Input file
-	* scenes > contained excitations > global excitations
 * Remove 'Util' from module names
 * Docstrings
 	* EM
@@ -45,7 +23,6 @@ generic filler
 	* Distributed Objects and RPCs
 		* Pyro and Ray
 * EFIE
-	* get constant on scalar term right
 	* test against `mfie`
 
 
@@ -55,6 +32,8 @@ generic filler
 	* input file
 	* scene element definitions
 	* job recipes
+	* excitation matching
+	* monostatic sweep
 * Mesh - done
 * EM
 	* get farfield
@@ -70,6 +49,7 @@ generic filler
 	* Integral kernels
 	* Matrix construction
 	* RHS construction
+	* unknown -> domains -> eval pts & wts
 * IPO
 	* all pairs visibility
 	* Iterative solver
