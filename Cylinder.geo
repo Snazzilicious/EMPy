@@ -2,7 +2,7 @@
 
 rad = 1.0;
 Len = 10.0;
-scale = 0.1;
+scale = 0.5;
 
 Point(1) = {0.0, 0.0, -Len/2.0, scale};
 

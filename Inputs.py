@@ -20,9 +20,9 @@ def get_standard_arg_parser():
 	"""
 	p = ArgumentParser()
 	
-	p.add_argument('--version', action='store_true', help='print version and exit')
+	p.add_argument('input', help='name of input file')
 	
-	p.add_argument('--input', help='name of input file')
+	p.add_argument('--version', action='store_true', help='print version and exit')
 	
 	p.add_argument('--mesh', help='name of mesh file')
 	
