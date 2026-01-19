@@ -81,6 +81,31 @@ class PlanewaveDescriptor :
 	
 	def __str__(self):
 		return f"{self.type_string}:{self.x_angle}:{self.z_angle}:{self.x_component}:{self.z_component}"
+	
+	def get_rays( self, mesh_center, mesh_diam, ray_spacing ):
+		
+		rays_u = int( mesh_diam / ray_spacing ) +1
+		rays_v = int( mesh_diam / ray_spacing ) +1
+		n_init_rays = rays_u * rays_v
+		
+		d = self.direction
+		ray_dirs = np.tile( d, (n_init_rays,1) )
+		
+		wave_front_center = mesh_center - mesh_diam * d
+		wave_front_u = np.array([ np.sin(self.x_angle), -np.cos(self.x_angle), 0.0 ])
+		wave_front_v = np.array([ -np.cos(self.x_angle)*np.cos(self.z_angle), -np.sin(self.x_angle)*np.cos(self.z_angle), np.sin(self.z_angle) ])
+		
+		ray_orgs = np.tile( wave_front_center, (n_init_rays,1) )
+		for ind,org in enumerate(ray_orgs): # TODO vectorize
+			i = ind // rays_u
+			j = ind % rays_u
+			u = ( i * ray_spacing ) - ( rays_u * ray_spacing )/2.0
+			v = ( j * ray_spacing ) - ( rays_v * ray_spacing )/2.0
+			ray_orgs[ind,:] += u*wave_front_u + v*wave_front_v
+		
+		ray_pols = np.tile( self.polarization, (n_init_rays,1) )
+		
+		return ray_dirs, ray_orgs, ray_pols
 		
 		
 
