@@ -4,8 +4,14 @@ cluster
 generic filler
 
 
+* V&V Tests
+	* flat plate for asymptotics
+	* Compare EFIE to MFIE
+	* mie series expressions on wikipedia
+	* mie python
 * Remove 'Util' from module names
 * Docstrings
+	* Inputs
 	* EM
 	* POSBR
 	* IPO
@@ -14,7 +20,6 @@ generic filler
 	* Mesh readers & writers
 	* farfields
 	* spherical to/from cartesian
-* V&V Tests
 * build system
 	* `g -fPIC -shared nanortlib.cpp -o nanortlib.so`
 * Standardized Output format
@@ -22,8 +27,6 @@ generic filler
 * MPI support
 	* Distributed Objects and RPCs
 		* Pyro and Ray
-* EFIE
-	* test against `mfie`
 
 
 #### Modules
@@ -40,7 +43,7 @@ generic filler
 	* spherical waves
 	* doc strings not all complete
 * Results
-	* write observation arrays
+	* make visualizations
 	* read various results files
 	* Handle multiple frequencies in output files
 * Geometry - needs complete docstrings
@@ -54,11 +57,8 @@ generic filler
 	* all pairs visibility
 	* Iterative solver
 * POSBR
-	* construct initial rays
 	* `const` iterators
 	* `const` methods in Ray interfaces
-	* PO currents
-		* remove from EM
 * ReWrite Stars
 	* hMath
 		* OOChMatrix
@@ -90,7 +90,4 @@ generic filler
 		* Filler object interface
 
 
-#### Verification
-* mie series expressions on wikipedia
-* mie python
 
