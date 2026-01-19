@@ -57,14 +57,14 @@ ep.Logging.stdout("Observations and Excitations Parsed")
 
 
 max_bounce_cnt = args.max_bounce if args.max_bounce is not None else 24
+ray_spacing = args.ray_spacing if args.ray_spacing is not None else 5e-2
+mesh_center = ( np.max(vertices,axis=0) + np.min(vertices,axis=0) )/2
+mesh_diam = np.linalg.norm( np.max(vertices,axis=0) - np.min(vertices,axis=0) )
 tracer = ep.POSBR.RayTracer( vertices, faces )
 saved_currents={}
 for ename in excitations:
 
 	# Create initial rays
-	ray_spacing = args.ray_spacing if args.ray_spacing is not None else 5e-2
-	mesh_center = ( np.max(vertices,axis=0) + np.min(vertices,axis=0) )/2
-	mesh_diam = np.linalg.norm( np.max(vertices,axis=0) - np.min(vertices,axis=0) )
 	ray_dirs, ray_orgs, ray_pols = excitations[ename].get_rays( mesh_center, mesh_diam, ray_spacing )
 
 

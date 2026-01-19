@@ -103,7 +103,7 @@ class PlanewaveDescriptor :
 			v = ( j * ray_spacing ) - ( rays_v * ray_spacing )/2.0
 			ray_orgs[ind,:] += u*wave_front_u + v*wave_front_v
 		
-		ray_pols = np.tile( self.polarization, (n_init_rays,1) )
+		ray_pols = EM.planewave( k, self.direction, self.polarization, ray_orgs )
 		
 		return ray_dirs, ray_orgs, ray_pols
 		
