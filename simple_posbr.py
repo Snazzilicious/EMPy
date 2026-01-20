@@ -57,7 +57,7 @@ ep.Logging.stdout("Observations and Excitations Parsed")
 
 
 max_bounce_cnt = args.max_bounce if args.max_bounce is not None else 24
-ray_spacing = args.ray_spacing if args.ray_spacing is not None else 5e-2
+ray_spacing = args.ray_spacing if args.ray_spacing is not None else 2e-2
 mesh_center = ( np.max(vertices,axis=0) + np.min(vertices,axis=0) )/2
 mesh_diam = np.linalg.norm( np.max(vertices,axis=0) - np.min(vertices,axis=0) )
 tracer = ep.POSBR.RayTracer( vertices, faces )
@@ -65,7 +65,7 @@ saved_currents={}
 for ename in excitations:
 
 	# Create initial rays
-	ray_dirs, ray_orgs, ray_pols = excitations[ename].get_rays( mesh_center, mesh_diam, ray_spacing )
+	ray_dirs, ray_orgs, ray_pols = excitations[ename].get_rays( mesh_center, mesh_diam, ray_spacing, k )
 
 
 	ep.Logging.stdout(f"Initial rays constructed for {ename}")
@@ -74,15 +74,17 @@ for ename in excitations:
 	# Shoot and bounce rays
 	n_rays = len(ray_dirs)
 	bounce_cnt = 0
-	currents=[]
-	current_pts=[]
-	current_wts=[]
+	currents=[np.zeros((1,3),dtype=np.complex128)]
+	current_pts=[np.zeros((1,3))]
+	current_wts=[np.array([0.0])]
 	while bounce_cnt < max_bounce_cnt and n_rays > 0:
 		# trace rays in queue to get collisions
 		struck_face_inds = tracer.intersects_first( ray_orgs, ray_dirs )
 		
 		# preprocess hits 
 		n_strikes = np.sum( struck_face_inds >= 0 )
+		if n_strikes == 0:
+			break
 		p = np.argsort( struck_face_inds )[-n_strikes:]
 		struck_face_inds = struck_face_inds[p]
 		ray_orgs = ray_orgs[p,:]

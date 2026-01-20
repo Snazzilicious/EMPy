@@ -82,7 +82,7 @@ class PlanewaveDescriptor :
 	def __str__(self):
 		return f"{self.type_string}:{self.x_angle}:{self.z_angle}:{self.x_component}:{self.z_component}"
 	
-	def get_rays( self, mesh_center, mesh_diam, ray_spacing ):
+	def get_rays( self, mesh_center, mesh_diam, ray_spacing, k ):
 		
 		rays_u = int( mesh_diam / ray_spacing ) +1
 		rays_v = int( mesh_diam / ray_spacing ) +1
