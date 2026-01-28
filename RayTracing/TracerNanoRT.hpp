@@ -7,12 +7,12 @@
 class TracerNanoRT {
 	private:
 		nanort::BVHAccel<double> accel;
-		nanort::BVHTraceOptions trace_options; // default
-		nanort::TriangleIntersector<double> triangle_intersector;
+		double* _vertices_begin;
+		unsigned* _facets_begin;
 		
 	public:
 		TracerNanoRT( std::size_t n_facets, double* vertices_begin, unsigned* facets_begin ) : 
-			triangle_intersector( vertices_begin, facets_begin, sizeof(double) * 3 )
+			_vertices_begin(vertices_begin), _facets_begin(facets_begin)
 		{			
 			// Wrap the mesh in the required objects
 			std::size_t vertices_stride = sizeof(double) * 3;
@@ -36,6 +36,8 @@ class TracerNanoRT {
 			ray.dir[1] = r_in.direction_begin()[1];
 			ray.dir[2] = r_in.direction_begin()[2];
 
+			nanort::BVHTraceOptions trace_options; // default
+			nanort::TriangleIntersector<double> triangle_intersector( _vertices_begin, _facets_begin, sizeof(double) * 3 );
 			nanort::TriangleIntersection<double> isect;
 			bool hit = accel.Traverse( ray, triangle_intersector, &isect, trace_options );
 			if (hit) {

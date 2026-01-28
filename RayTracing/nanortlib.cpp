@@ -1,4 +1,4 @@
-// g++ -shared -fPIC nanortlib.cpp -o nanortlib.so
+// g++ -fopenmp -O2 -shared -fPIC nanortlib.cpp -o nanortlib.so -lpthread
 
 #include "TracerNanoRT.hpp"
 #include "Ray.hpp"
@@ -25,7 +25,12 @@ void intersects_first_interface( unsigned long n_rays, double* ray_orgs, double*
 
 	auto rays = RayListInterface( n_rays, org_it, dir_it, t_fars.begin(), hit_indices );
 	
-	std::for_each( std::execution::par, rays.begin(), rays.end(), *tracer );
+//	std::for_each( std::execution::par, rays.begin(), rays.end(), *tracer );
+	
+	#pragma omp parallel for
+	for( auto it=rays.begin(); it != rays.end(); ++it ){
+		tracer->operator()( *it );
+	}
 }
 
 void free_handle( void* handle ){
