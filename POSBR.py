@@ -23,7 +23,8 @@ class RayTracerNanoRT:
 		
 		n_faces = len(faces)
 		vertices_ptr = vertices.ctypes.data_as( ctypes.POINTER(ctypes.c_double) )
-		faces_ptr = faces.ctypes.data_as( ctypes.POINTER(ctypes.c_uint) )
+		self.faces = faces.astype( ctypes.c_uint )
+		faces_ptr = self.faces.ctypes.data_as( ctypes.POINTER(ctypes.c_uint) )
 		
 		self.nanort_handle = nanort_lib.get_handle( n_faces, vertices_ptr, faces_ptr )
 	

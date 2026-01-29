@@ -57,6 +57,7 @@ generic filler
 	* all pairs visibility
 	* Iterative solver
 * POSBR
+	* Trimesh and nanort producing different results
 	* `const` iterators
 	* `const` methods in Ray interfaces
 * ReWrite Stars

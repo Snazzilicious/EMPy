@@ -1,4 +1,5 @@
 
+from .. import Mesh
 from .. import POSBR
 import numpy as np
 
@@ -34,3 +35,26 @@ def test_NanortTracer():
 	
 	assert np.all( hit_faces == hit_faces_control )
 
+
+def test_both():
+	vertices, faces, groups, gnames = Mesh.load_by_extension( "Plate.vtk" )
+	
+	seed = np.random.randint(0,10000)
+	print(f"Random seed is {seed}")
+	np.random.seed(seed)
+	
+	orgs = 1.1 * ( 2*np.random.random((100,3)) - 1 )
+	orgs[:,0] = 2.4
+	
+	dirs = np.zeros(orgs.shape)
+	dirs[:,0] = -1
+	
+	tracer = POSBR.RayTracerTrimesh( vertices, faces )
+	hit_faces_trimesh = tracer.intersects_first( orgs, dirs )
+	
+	tracer = POSBR.RayTracerNanoRT( vertices, faces )
+	hit_faces_nanort = tracer.intersects_first( orgs, dirs )
+	
+	assert np.all( hit_faces_trimesh == hit_faces_nanort )
+	
+	
