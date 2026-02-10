@@ -15,7 +15,7 @@ Vertex indices are 0-indexed in the file
 from re import search
 	
 def load_legacy_vtk( meshfilename ):
-	"""Loads a mesh (vertices and triangles) from a legacy VTK file
+	"""Loads a mesh (vertices, triangles, and tets) from a legacy VTK file
 	
 	Arguments
 		meshfilename : string
@@ -29,36 +29,104 @@ def load_legacy_vtk( meshfilename ):
 	"""
 	f=open(meshfilename, "r")
 	
-	# Get n_vertices
-	m=None
-	while m is None:
-		m = search( "POINTS ([0-9]+)", f.readline() )
-	n_vertices = int(m[1])
-
-	# Get Vertices
-	vertices = np.zeros((n_vertices,3))
-	for i in range(n_vertices):
-		vertices[i,:] = [ float(x) for x in f.readline().split() ]
-
-	# Get n_faces
-	m=None
-	while m is None:
-		m = search( "CELLS ([0-9]+)", f.readline() )
-	n_faces = int(m[1])
-
-	# Get Facets
-	faces=[]
-	for i in range(n_faces):
-		tmp = [int(x) for x in f.readline().split()]
-		if tmp[0] == 3:
-			faces.append(tmp[1:])
-
-	n_faces=len(faces)
-	faces = np.vstack(faces)
-
+	mode = "FIND_POINTS"
+	for line in f:
+		if mode == "FIND_POINTS":
+			
+			m = search( "POINTS ([0-9]+)", line )
+			if m is not None:
+				n_vertices = int(m[1])
+				vertices = np.zeros((n_vertices,3))
+				i_vert=0
+				mode = "GET_POINTS"
+		
+		elif mode == "GET_POINTS":
+			
+			vertices[i_vert,:] = [ float(x) for x in line.split() ]
+			i_vert += 1
+			if i_vert == n_vertices:
+				mode = "FIND_CELLS"
+			
+		elif mode == "FIND_CELLS":
+			
+			m = search( "CELLS ([0-9]+)", line )
+			if m is not None:
+				n_cells = int(m[1])
+				raw_cells=[None for _ in range(n_cells)]
+				i_cell=0
+				mode = "GET_CELLS"
+		
+		elif mode == "GET_CELLS":
+			
+			raw_cells[i_cell] = [int(x) for x in line.split()[1:]]
+			i_cell += 1
+			if i_cell == n_cells:
+				mode = "FIND_CELL_TYPES"
+		
+		elif mode == "FIND_CELL_TYPES":
+			
+			m = search( "CELL_TYPES ([0-9]+)", line )
+			if m is not None:
+				if int(m[1]) != n_cells:
+					raise AssertionError(f"Number of cell types does not match number of cells: {n_cells} vs {int(m[1])}")
+			
+				cell_types=np.zeros( n_cells, dtype=np.int64 )
+				i_cell=0
+				mode = "GET_CELL_TYPES"
+		
+		elif mode == "GET_CELL_TYPES":
+			
+			cell_types[i_cell] = int(line)
+			i_cell += 1
+			if i_cell == n_cells:
+				mode = "FIND_LABELS"
+				
+		elif mode == "FIND_LABELS":
+		
+			if "CellEntityIds" in line:
+				labels=np.zeros( n_cells, dtype=np.int64 )
+				i_cell=0
+				nskips = 1
+				next_mode = "GET_LABELS"
+				mode = "SKIP"
+				
+		elif mode == "GET_LABELS":
+			
+			labels[i_cell] = int(line)
+			i_cell += 1
+			if i_cell == n_cells:
+				break
+		
+		elif mode == "SKIP":
+			
+			nskips -= 1
+			if nskips == 0:
+				mode = next_mode
+		
+		else:
+			raise AssertionError(f"Invalid mode: {mode}")
+			
 	f.close()
 	
-	return vertices, faces
+	# Organize cells by type
+	key_map={ 5 : "Tri", 10 : "Tet" }
+	cell_inds_by_type={}
+	for t in np.unique(cell_types):
+		if t in key_map:
+			cell_inds_by_type[key_map[t]] = np.where(cell_types==t)[0]
+	
+	elements = { k : np.vstack([ raw_cells[i] for i in cell_inds_by_type[k] ]) for k in cell_inds_by_type }
+	
+	# create groups from labels
+	tri_labels = np.array([ labels[i] for i in cell_inds_by_type["Tri"] ])
+	groups=[]
+	groupnames=[]
+	for l in np.unique(tri_labels):
+		groups.append(np.where(tri_labels==l)[0])
+		groupnames.append(str(l))
+	
+	
+	return vertices, elements, groups, groupnames
 
 
 def write_legacy_vtk( filename, vertices, faces, vertex_scalars={},vertex_vectors={}, face_scalars={},face_vectors={} ):
@@ -458,9 +526,8 @@ def load_by_extension( meshfilename ):
 	ext = Path(meshfilename).suffix[1:]
 	
 	if ext == "vtk":
-		vertices, faces = load_legacy_vtk( meshfilename )
-		groups = [np.arange(len(faces))]
-		groupnames = ["default"]
+		vertices, elements, groups, groupnames = load_legacy_vtk( meshfilename )
+		faces = elements["Tri"]
 	
 	elif ext == "pat":
 		vertices, faces, groups, groupnames = load_pat( meshfilename )
@@ -715,35 +782,35 @@ def get_mom_regions( nbr_map, normals, tol=0.5, breadth=3 ):
 """ Symmetry
 """
 
-def remove_unused( vertices, faces ):
+def remove_unused( vertices, index_list ):
 	"""Removes any unused vertices.
 	
 	Arguments
 		vertices : ndarray of floats with shape ( num_vertices, 3 )
 			The xyz coordinates in space of the nodes in the mesh.
-		faces : ndarray of integers with shape ( num_faces, 3 )
-			The indices of mesh vertices defining each triangle in the mesh.
+		index_list : ndarray of integers
+			The indices of mesh vertices defining the mesh.
 	
 	Returns
 		new_vertices : ndarray of floats with shape ( num_vertices, 3 )
 			The xyz coordinates in space of the nodes in the mesh,
 			with unused vertices eliminated.
-		new_faces : ndarray of integers with shape ( num_faces, 3 )
-			The indices of mesh vertices defining each triangle in the mesh.
-			Inidices have been adjusted to refer to the new list of vertices.
+		new_index_list : ndarray of integers with shape index_list.shape
+			The indices of mesh vertices defining the mesh.
+			Indices have been adjusted to refer to the new list of vertices.
 	"""
-	unique_inds = np.unique(faces)
-	unmap = { old_i : new_i for new_i,old_i in enumerate(unique_inds) }
+	unique_inds = np.unique(index_list)
+	index_map = { old_i : new_i for new_i,old_i in enumerate(unique_inds) }
 	
 	new_vertices = vertices[unique_inds]
 	
-	face_shp = faces.shape
-	new_faces=faces.reshape(-1).copy()
-	for i in range(len(new_faces)):
-		new_faces[i] = unmap[ new_faces[i] ]
-	new_faces=new_faces.reshape(face_shp)
+	list_shp = index_list.shape
+	new_index_list=index_list.reshape(-1).copy()
+	for i in range(len(new_index_list)):
+		new_index_list[i] = index_map[ new_index_list[i] ]
+	new_index_list=new_index_list.reshape(list_shp)
 	
-	return new_vertices, new_faces
+	return new_vertices, new_index_list
 	
 
 
