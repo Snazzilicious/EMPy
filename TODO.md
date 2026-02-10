@@ -1,4 +1,12 @@
 
+V&V
+	Asymptotic plate	
+		nanort vs trimesh
+		all MFIE based ones
+	Some general problem
+		Need a reference solver
+	efie
+		should match mfie
 ACA
 cluster
 generic filler
@@ -20,13 +28,15 @@ generic filler
 	* Mesh readers & writers
 	* farfields
 	* spherical to/from cartesian
-* build system
-	* `g -fPIC -shared nanortlib.cpp -o nanortlib.so`
 * Standardized Output format
 	* With multiple frequencies
 * MPI support
 	* Distributed Objects and RPCs
 		* Pyro and Ray
+	* C/C++ compatibility
+		* requires build against Python's mpi
+* Pythonic installation
+	* and build
 
 
 #### Modules
