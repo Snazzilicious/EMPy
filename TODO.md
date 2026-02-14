@@ -1,22 +1,26 @@
 
 V&V
-	Asymptotic plate	
-		nanort vs trimesh
-		all MFIE based ones
-	Some general problem
-		Need a reference solver
-	efie
-		should match mfie
 ACA
 cluster
 generic filler
 
 
 * V&V Tests
+	* Get timing too
+	* Full wave and asymptotic reference
+	* Standard set of angles
 	* flat plate for asymptotics
+		* All mfie methods should match
+	* Simple Dihedral
+		* matrix and ray methods will differ
+		* mfie mmatrix methods should match
+	* Tooth
+		* 200 & 400 MHz
+	* Something asymmetric
 	* Compare EFIE to MFIE
 	* mie series expressions on wikipedia
 	* mie python
+	* Should create automated "compare corresponding results"
 * Remove 'Util' from module names
 * Docstrings
 	* Inputs
@@ -67,7 +71,6 @@ generic filler
 	* all pairs visibility
 	* Iterative solver
 * POSBR
-	* Trimesh and nanort producing different results
 	* `const` iterators
 	* `const` methods in Ray interfaces
 * ReWrite Stars
