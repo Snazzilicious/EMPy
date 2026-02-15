@@ -32,6 +32,11 @@ generic filler
 	* Mesh readers & writers
 	* farfields
 	* spherical to/from cartesian
+* Generalize observation calculations
+	* express currents as function over the mesh
+	* require abstracting out basis functions
+	* require way to evaluate on the mesh
+	* require generalized integration routine
 * Standardized Output format
 	* With multiple frequencies
 * MPI support
