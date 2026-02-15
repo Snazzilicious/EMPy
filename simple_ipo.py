@@ -159,31 +159,32 @@ if "monostatic_farfield" in observations:
 
 
 # Bistatic sweeps
-bistatic_group = f.create_group( "bistatic" )
-for bistatic in observations["bistatic_farfield"]:
-	this_group = bistatic_group.create_group( bistatic.label )
-	
-	angles = this_group.create_dataset( "angles", data=bistatic.angles )
-	angles.attrs["labels"] = np.bytes_("(x_angle, z_angle) in radians")
-	
-	n_angles = len(bistatic.angles)
-	ffs = this_group.create_dataset( "farfield", (n_angles,4), dtype=np.complex128 )
-	ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
-	tmp_ffs = np.zeros( (n_angles,3), dtype=np.complex128 )
-	
-	exc_x, exc_z = bistatic.get_excitations()
-	
-	for exc_i,exc in enumerate([exc_x,exc_z]):
-	
-		J = current_group[str(exc)][:,:]
-
-		for i, (obs_x_ang, obs_z_ang) in enumerate(bistatic.angles):
-			obs_dir = ep.Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
-			tmp_ffs[i,:] = ep.EM.H_farfield( obs_dir, k, J, centroids, areas )
+if "bistatic_farfield" in observations:
+	bistatic_group = f.create_group( "bistatic" )
+	for bistatic in observations["bistatic_farfield"]:
+		this_group = bistatic_group.create_group( bistatic.label )
 		
-		ff_x, ff_z = ep.EM.projected_farfield( bistatic.angles, tmp_ffs )
-		ffs[:,0 + 2*exc_i] = ff_x
-		ffs[:,1 + 2*exc_i] = ff_z
+		angles = this_group.create_dataset( "angles", data=bistatic.angles )
+		angles.attrs["labels"] = np.bytes_("(x_angle, z_angle) in radians")
+		
+		n_angles = len(bistatic.angles)
+		ffs = this_group.create_dataset( "farfield", (n_angles,4), dtype=np.complex128 )
+		ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
+		tmp_ffs = np.zeros( (n_angles,3), dtype=np.complex128 )
+		
+		exc_x, exc_z = bistatic.get_excitations()
+		
+		for exc_i,exc in enumerate([exc_x,exc_z]):
+		
+			J = current_group[str(exc)][:,:]
+
+			for i, (obs_x_ang, obs_z_ang) in enumerate(bistatic.angles):
+				obs_dir = ep.Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
+				tmp_ffs[i,:] = ep.EM.H_farfield( obs_dir, k, J, centroids, areas )
+			
+			ff_x, ff_z = ep.EM.projected_farfield( bistatic.angles, tmp_ffs )
+			ffs[:,0 + 2*exc_i] = ff_x
+			ffs[:,1 + 2*exc_i] = ff_zx
 	
 
 f.close()
