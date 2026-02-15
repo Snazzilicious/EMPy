@@ -1,7 +1,7 @@
 
 
 rad = 1.0;
-scale = 0.1;
+scale = 0.04;
 
 Point(1) = {0.0, 0.0, 0.0, scale};
 
@@ -30,12 +30,12 @@ Circle(12) = {6,1,2};
 
 
 Curve Loop(1) = {1,-5,12};
-Curve Loop(2) = {1,6,-9};
-Curve Loop(3) = {2,-10,-6};
+Curve Loop(2) = {-1,9,-6};
+Curve Loop(3) = {-2,6,10};
 Curve Loop(4) = {2,11,5};
 Curve Loop(5) = {3,8,-11};
-Curve Loop(6) = {3,-7,10};
-Curve Loop(7) = {4,9,7};
+Curve Loop(6) = {-3,-10,7};
+Curve Loop(7) = {-4,-7,-9};
 Curve Loop(8) = {4,-12,-8};
 
 

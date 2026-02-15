@@ -2,7 +2,7 @@
 
 rad = 1.0;
 Len = 10.0;
-scale = 0.5;
+scale = 0.3;
 
 Point(1) = {0.0, 0.0, -Len/2.0, scale};
 
@@ -41,7 +41,13 @@ Curve Loop(2) = {2,11,-6,-10};
 Curve Loop(3) = {3,12,-7,-11};
 Curve Loop(4) = {4,9,-8,-12};
 
-
 For i In {1:4}
   Surface(i) = {i};
 EndFor
+
+Curve Loop(5) = {-1,-4,-3,-2};
+Curve Loop(6) = {5,6,7,8};
+
+Plane Surface(5) = {5};
+Plane Surface(6) = {6};
+

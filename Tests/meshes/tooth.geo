@@ -1,7 +1,9 @@
 
+// groupnames = [ 'MainBody, Panel1, Panel2, Panel3, Panel4, Top, LowerInner1, LowerInner2, Stripe1, Stripe2' ]
+
 Mesh.SaveAll=1;
 
-scale = 0.2;
+scale = 0.1;
 
 pi = 3.14159265359;
 
