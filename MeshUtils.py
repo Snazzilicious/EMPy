@@ -79,11 +79,13 @@ def load_legacy_vtk( meshfilename ):
 			cell_types[i_cell] = int(line)
 			i_cell += 1
 			if i_cell == n_cells:
+				found_labels = False
 				mode = "FIND_LABELS"
 				
 		elif mode == "FIND_LABELS":
 		
 			if "CellEntityIds" in line:
+				found_labels = True
 				labels=np.zeros( n_cells, dtype=np.int64 )
 				i_cell=0
 				nskips = 1
@@ -118,12 +120,16 @@ def load_legacy_vtk( meshfilename ):
 	elements = { k : np.vstack([ raw_cells[i] for i in cell_inds_by_type[k] ]) for k in cell_inds_by_type }
 	
 	# create groups from labels
-	tri_labels = np.array([ labels[i] for i in cell_inds_by_type["Tri"] ])
-	groups=[]
-	groupnames=[]
-	for l in np.unique(tri_labels):
-		groups.append(np.where(tri_labels==l)[0])
-		groupnames.append(str(l))
+	if found_labels :
+		tri_labels = np.array([ labels[i] for i in cell_inds_by_type["Tri"] ])
+		groups=[]
+		groupnames=[]
+		for l in np.unique(tri_labels):
+			groups.append(np.where(tri_labels==l)[0])
+			groupnames.append(str(l))
+	else:
+		groups = [ np.arange( len(elements["Tri"]), dtype=np.int64 ) ]
+		groupnames = ["default"]
 	
 	
 	return vertices, elements, groups, groupnames
