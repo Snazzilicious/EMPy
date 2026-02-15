@@ -42,12 +42,13 @@ w = ep.EM.omega_from_Hz( freq )
 k = ep.EM.k_from_omega( w )
 
 observations = ep.Inputs.get_observations( user_inputs )
-tmp_excs = observations["monostatic_farfield"][0].get_excitations()
-excitations = { str(exc) : exc for exc in tmp_excs }
-for bistatic in observations["bistatic_farfield"]:
-	tmp_excs = bistatic.get_excitations()
-	for exc in tmp_excs:
-		excitations[ str(exc) ] = exc
+
+# Get unique excitations
+excitations={}
+for obs_type in observations:
+	for obs in observations[obs_type]:
+		for exc in obs.get_excitations():
+			excitations[ str(exc) ] = exc
 nrhs = len(excitations)
 
 
