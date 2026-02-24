@@ -120,9 +120,12 @@ ep.Logging.stdout("Solution saved")
 if "monostatic_farfield" in observations:
 	monostatic_group = f.create_group( "monostatic" )
 	monostatic = observations["monostatic_farfield"][0]
-	angles = monostatic_group.create_dataset( "angles", data=monostatic.angles )
-	angles.attrs["labels"] = np.bytes_("(x_angle, z_angle) in radians")
+	
+	xzxz_angles = np.vstack([ [x,z,x,z] for x,z in monostatic.angles ])
+	angles_group = monostatic_group.create_dataset( "angles", data=xzxz_angles )
+	angles_group.attrs["labels"] = np.bytes_("(x_angle_in, z_angle_in, x_angle_out, z_angle_out) in radians")
 	n_angles = len(monostatic.angles)
+	
 	ffs = monostatic_group.create_dataset( "farfield", (n_angles,4), dtype=np.complex128 )
 	ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
 
@@ -154,15 +157,18 @@ if "bistatic_farfield" in observations:
 	for bistatic in observations["bistatic_farfield"]:
 		this_group = bistatic_group.create_group( bistatic.label )
 		
-		angles = this_group.create_dataset( "angles", data=bistatic.angles )
-		angles.attrs["labels"] = np.bytes_("(x_angle, z_angle) in radians")
+		exc_x, exc_z = bistatic.get_excitations()
+		
+		x_in = exc_x.x_angle - np.pi
+		z_in = np.pi - exc_x.z_angle
+		xzxz_angles = np.vstack([ [x_in,z_in,x,z] for x,z in bistatic.angles ])
+		angles_group = this_group.create_dataset( "angles", data=xzxz_angles )
+		angles_group.attrs["labels"] = np.bytes_("(x_angle_in, z_angle_in, x_angle_out, z_angle_out) in radians")
 		
 		n_angles = len(bistatic.angles)
 		ffs = this_group.create_dataset( "farfield", (n_angles,4), dtype=np.complex128 )
 		ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
 		tmp_ffs = np.zeros( (n_angles,3), dtype=np.complex128 )
-		
-		exc_x, exc_z = bistatic.get_excitations()
 		
 		for exc_i,exc in enumerate([exc_x,exc_z]):
 		

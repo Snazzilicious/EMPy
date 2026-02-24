@@ -142,7 +142,7 @@ class MonostaticDescriptor :
 			x_ang = x + np.pi
 			z_ang = np.pi - z
 			
-			excs.append( PlanewaveDescriptor( x_ang, z_ang, 1.0, 0.0 ) )
+			excs.append( PlanewaveDescriptor( x_ang, z_ang, -1.0, 0.0 ) )
 			excs.append( PlanewaveDescriptor( x_ang, z_ang, 0.0, 1.0 ) )
 		
 		return excs
@@ -187,7 +187,7 @@ class BistaticDescriptor :
 			x_ang = x_ang + np.pi
 			z_ang = np.pi - z_ang
 			
-			excitations = [ PlanewaveDescriptor( x_ang, z_ang, 1.0, 0.0), PlanewaveDescriptor( x_ang, z_ang, 0.0, 1.0) ]
+			excitations = [ PlanewaveDescriptor( x_ang, z_ang, -1.0, 0.0), PlanewaveDescriptor( x_ang, z_ang, 0.0, 1.0) ]
 		
 		else:
 			raise ValueError(f"Bistatic farfield incompatible with excitation type {exc_type}.")

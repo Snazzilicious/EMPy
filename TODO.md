@@ -7,13 +7,43 @@ generic filler
 
 * V&V Tests
 	* Get timing too
+	* Compare MFIE to full wave reference
+		* sphere - too big for mfie on laptop
+		* cylinder
+		* tooth
+	* Compare to POSBR to posbr reference
+		* sphere
+		* cylinder
+		* tooth
+		* plate
+		* dihedral
+	* Compare IPO to MFIE
+		* sphere
+		* cylinder
+		* tooth
+		* (identical) plate
+		* (identical) dihedral
+	* Compare POSBR to IPO
+		* sphere
+		* cylinder
+		* tooth
+		* (identical) plate
+		* (identical) dihedral
+	* Compare EFIE to MFIE
+		* (identical) sphere
+		* (identical) cylinder
+		* (identical) tooth
+		* (identical) plate
+		* (identical) dihedral
+	* Compare Hybrid to MFIE
+		* (identical) plate
+		* (identical) dihedral
 	* Full wave and asymptotic reference
-	* Standard set of angles
 	* flat plate for asymptotics
 		* All mfie methods should match
 	* Simple Dihedral
 		* matrix and ray methods will differ
-		* mfie mmatrix methods should match
+		* mfie matrix methods should match
 	* Tooth
 		* 200 & 400 MHz
 	* Something asymmetric
