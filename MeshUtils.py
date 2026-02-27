@@ -28,6 +28,8 @@ def load_legacy_vtk( meshfilename ):
 			The indices of mesh vertices defining each triangle in the mesh.
 	"""
 	f=open(meshfilename, "r")
+
+	found_labels=False
 	
 	mode = "FIND_POINTS"
 	for line in f:
@@ -79,13 +81,12 @@ def load_legacy_vtk( meshfilename ):
 			cell_types[i_cell] = int(line)
 			i_cell += 1
 			if i_cell == n_cells:
-				found_labels = False
 				mode = "FIND_LABELS"
 				
 		elif mode == "FIND_LABELS":
 		
 			if "CellEntityIds" in line:
-				found_labels = True
+				found_labels=True
 				labels=np.zeros( n_cells, dtype=np.int64 )
 				i_cell=0
 				nskips = 1
@@ -120,7 +121,7 @@ def load_legacy_vtk( meshfilename ):
 	elements = { k : np.vstack([ raw_cells[i] for i in cell_inds_by_type[k] ]) for k in cell_inds_by_type }
 	
 	# create groups from labels
-	if found_labels :
+	if found_labels:
 		tri_labels = np.array([ labels[i] for i in cell_inds_by_type["Tri"] ])
 		groups=[]
 		groupnames=[]
@@ -130,7 +131,7 @@ def load_legacy_vtk( meshfilename ):
 	else:
 		groups = [ np.arange( len(elements["Tri"]), dtype=np.int64 ) ]
 		groupnames = ["default"]
-	
+
 	
 	return vertices, elements, groups, groupnames
 
@@ -543,12 +544,14 @@ def load_by_extension( meshfilename ):
 		
 	elif ext == "obj":
 		vertices, faces, groups, groupnames = load_obj( meshfilename )
+		
+	elif ext == "STARS":
+		vertices, faces, groups, groupnames = load_stars( meshfilename )
 	
 	else:
 		raise ValueError(f"Unknown mesh file extension '.{ext}'")
 	
 	return vertices, faces, groups, groupnames
-
 
 
 """ Geometry Calculations
