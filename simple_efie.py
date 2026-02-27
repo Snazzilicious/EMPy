@@ -146,65 +146,23 @@ ep.Logging.stdout("Solution saved")
 
 
 # Compute observables
-# Monostatic sweep
-if "monostatic_farfield" in observations:
-	monostatic_group = f.create_group( "monostatic" )
-	monostatic = observations["monostatic_farfield"][0]
-	angles = monostatic_group.create_dataset( "angles", data=monostatic.angles )
-	angles.attrs["labels"] = np.bytes_("(x_angle, z_angle) in radians")
-	n_angles = len(monostatic.angles)
-	ffs = monostatic_group.create_dataset( "farfield", (n_angles,4), dtype=np.complex128 )
-	ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
-
-	tmp_ff_x = np.zeros( (n_angles,3), dtype=np.complex128 )
-	tmp_ff_z = np.zeros( (n_angles,3), dtype=np.complex128 )
-
-	for i, exc in enumerate(monostatic.get_excitations()):
-		obs_x_ang, obs_z_ang = monostatic.angles[ i//2, : ]
-		obs_dir = ep.Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
+for type_string in observations:
+	type_group = f.create_group( type_string )
+	for obs in observations[ type_string ]:
+		this_group = type_group.create_group( obs.label )
 		
-		J = current_group[str(exc)][:,:]
-		if i % 2 == 0:
-			tmp_ff_x[i//2,:] = ep.EM.E_farfield( obs_dir, k, J, centroids, areas )
-		else:
-			tmp_ff_z[i//2,:] = ep.EM.E_farfield( obs_dir, k, J, centroids, areas )
-
-	ff_xx, ff_xz = ep.EM.projected_farfield( monostatic.angles, tmp_ff_x )
-	ff_zx, ff_zz = ep.EM.projected_farfield( monostatic.angles, tmp_ff_z )
-
-	ffs[:,0] = ff_xx
-	ffs[:,1] = ff_xz
-	ffs[:,2] = ff_zx
-	ffs[:,3] = ff_zz
-
-
-# Bistatic sweeps
-if "bistatic_farfield" in observations:
-	bistatic_group = f.create_group( "bistatic" )
-	for bistatic in observations["bistatic_farfield"]:
-		this_group = bistatic_group.create_group( bistatic.label )
+		if type_string == MonostaticDescriptor.type_string:
+			xzxz_angles = np.vstack([ [x,z,x,z] for x,z in obs.angles ])
+		elif type_string == BistaticDescriptor.type_string:
+			xzxz_angles = np.vstack([ [ *(obs.incident_angles), x,z ] for x,z in obs.angles ])
 		
-		angles = this_group.create_dataset( "angles", data=bistatic.angles )
-		angles.attrs["labels"] = np.bytes_("(x_angle, z_angle) in radians")
+		angles_group = this_group.create_dataset( "angles", data=xzxz_angles )
+		angles_group.attrs["labels"] = np.bytes_("(x_angle_in, z_angle_in, x_angle_out, z_angle_out) in radians")
 		
-		n_angles = len(bistatic.angles)
-		ffs = this_group.create_dataset( "farfield", (n_angles,4), dtype=np.complex128 )
+		ffs = this_group.create_dataset( "farfield", (obs.n_angles,4), dtype=np.complex128 )
 		ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
-		tmp_ffs = np.zeros( (n_angles,3), dtype=np.complex128 )
 		
-		exc_x, exc_z = bistatic.get_excitations()
-		
-		for exc_i,exc in enumerate([exc_x,exc_z]):
-		
-			J = current_group[str(exc)][:,:]
-
-			for i, (obs_x_ang, obs_z_ang) in enumerate(bistatic.angles):
-				obs_dir = ep.Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
-				tmp_ffs[i,:] = ep.EM.E_farfield( obs_dir, k, J, centroids, areas )
-			
-			ff_x, ff_z = ep.EM.projected_farfield( bistatic.angles, tmp_ffs )
-			ffs[:,0 + 2*exc_i] = ff_x
-			ffs[:,1 + 2*exc_i] = ff_z
+		obs.compute_observation( k, current_group, centroids, areas, out=ffs )
 	
 
 f.close()

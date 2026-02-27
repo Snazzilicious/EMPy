@@ -1,16 +1,20 @@
 
 V&V
 ACA
-cluster
-generic filler
+unk -> domains mapping
+	cluster
+	generic filler
+	RWGs
+	generic integration
 
 
 * V&V Tests
 	* Get timing too
 	* Compare MFIE to full wave reference
-		* sphere - too big for mfie on laptop
+		* sphere
 		* cylinder
 		* tooth
+		* beware H vs E
 	* Compare to POSBR to posbr reference
 		* sphere
 		* cylinder

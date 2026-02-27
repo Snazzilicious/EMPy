@@ -116,37 +116,25 @@ ep.Logging.stdout("Solution saved")
 
 
 # Compute observables
-# Monostatic sweep
-if MonostaticDescriptor.type_string in observations:
-	monostatic_group = f.create_group( "monostatic" )
-	for monostatic in observations[ MonostaticDescriptor.type_string ]:
-		this_group = monostatic_group.create_group( monostatic.label )
-	
-		xzxz_angles = np.vstack([ [x,z,x,z] for x,z in monostatic.angles ])
+for type_string in observations:
+	type_group = f.create_group( type_string )
+	for obs in observations[ type_string ]:
+		this_group = type_group.create_group( obs.label )
+		
+		if type_string == MonostaticDescriptor.type_string:
+			xzxz_angles = np.vstack([ [x,z,x,z] for x,z in obs.angles ])
+		elif type_string == BistaticDescriptor.type_string:
+			xzxz_angles = np.vstack([ [ *(obs.incident_angles), x,z ] for x,z in obs.angles ])
+		
 		angles_group = this_group.create_dataset( "angles", data=xzxz_angles )
 		angles_group.attrs["labels"] = np.bytes_("(x_angle_in, z_angle_in, x_angle_out, z_angle_out) in radians")
 		
-		ffs = this_group.create_dataset( "farfield", (monostatic.n_angles,4), dtype=np.complex128 )
+		ffs = this_group.create_dataset( "farfield", (obs.n_angles,4), dtype=np.complex128 )
 		ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
 		
-		monostatic.compute_observation( k, current_group, centroids, areas, out=ffs )
+		obs.compute_observation( k, current_group, centroids, areas, out=ffs )
+		
 
-
-# Bistatic sweeps
-if BistaticDescriptor.type_string in observations:
-	bistatic_group = f.create_group( "bistatic" )
-	for bistatic in observations[ BistaticDescriptor.type_string ]:
-		this_group = bistatic_group.create_group( bistatic.label )
-		
-		xzxz_angles = np.vstack([ [ *(bistatic.incident_angles), x,z ] for x,z in bistatic.angles ])
-		angles_group = this_group.create_dataset( "angles", data=xzxz_angles )
-		angles_group.attrs["labels"] = np.bytes_("(x_angle_in, z_angle_in, x_angle_out, z_angle_out) in radians")
-		
-		ffs = this_group.create_dataset( "farfield", (bistatic.n_angles,4), dtype=np.complex128 )
-		ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
-		
-		bistatic.compute_observation( k, current_group, centroids, areas, out=ffs )
-		
 
 f.close()
 
