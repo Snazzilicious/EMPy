@@ -112,9 +112,12 @@ class PlanewaveDescriptor :
 		
 
 class MonostaticDescriptor :
-	type_string = "monostatic_farfield"
+	type_string = "monostatic_sweep"
+	n_monostatic=0
 	
 	def from_dict( d ):
+		MonostaticDescriptor.n_monostatic += 1
+		label = d.get( "label", str(MonostaticDescriptor.n_monostatic) )
 		
 		xz_angles = []
 		for x,z in zip(d["x_angles"],d["z_angles"]):
@@ -131,9 +134,13 @@ class MonostaticDescriptor :
 		return MonostaticDescriptor( xz_angles )
 	
 	
-	def __init__( self, xz_angles ):
+	def __init__( self, xz_angles, label ):
+		self.label = label
 		self.angles=xz_angles
 	
+	@property
+	def n_angles(self):
+		return len(self.angles)
 	
 	def get_excitations( self ):
 		excs=[]
@@ -146,11 +153,38 @@ class MonostaticDescriptor :
 			excs.append( PlanewaveDescriptor( x_ang, z_ang, 0.0, 1.0 ) )
 		
 		return excs
+	
+	
+	def compute_observation( self, k, J_dict, pts, wts, out=None ):
+		
+		tmp_ff_x = np.zeros( (self.n_angles,3), dtype=np.complex128 )
+		tmp_ff_z = np.zeros( (self.n_angles,3), dtype=np.complex128 )
+
+		for i, exc in enumerate(self.get_excitations()):
+			obs_x_ang, obs_z_ang = self.angles[ i//2, : ]
+			obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
+			
+			J = J_dict[str(exc)][:,:]
+			if i % 2 == 0:
+				tmp_ff_x[i//2,:] = EM.H_farfield( obs_dir, k, J, pts, wts )
+			else:
+				tmp_ff_z[i//2,:] = EM.H_farfield( obs_dir, k, J, pts, wts )
+
+		ff_xx, ff_xz = EM.projected_farfield( self.angles, tmp_ff_x )
+		ff_zx, ff_zz = EM.projected_farfield( self.angles, tmp_ff_z )
+
+		out[:,0] = ff_xx
+		out[:,1] = ff_xz
+		out[:,2] = ff_zx
+		out[:,3] = ff_zz
+		
+		return out
+		
 		
 
 
 class BistaticDescriptor :
-	type_string = "bistatic_farfield"
+	type_string = "bistatic_sweep"
 	n_bistatic=0
 	
 	def from_dict( d ):
@@ -169,40 +203,56 @@ class BistaticDescriptor :
 		if units == "degrees":
 			xz_angles = np.deg2rad( xz_angles, out=xz_angles )
 		
+		# get incident angles
+		x_in = d["excitation"]["x_angle"]
+		z_in = d["excitation"]["z_angle"]
+	
+		units = d["excitation"].get( "angle_units", "radians" )
+		if not units in ["radians","degrees"]:
+			raise ValueError(f"Invalid angle units {units}.")
+	
+		if units == "degrees":
+			(x_in,z_in) = np.deg2rad(( x_in, z_in ))
 		
-		# get x and z excitations
-		exc_type = d["excitation"]["type"]
-		if exc_type == "planewave":
-			
-			x_ang = d["excitation"]["x_angle"]
-			z_ang = d["excitation"]["z_angle"]
-		
-			units = d.get( "angle_units", "radians" )
-			if not units in ["radians","degrees"]:
-				raise ValueError(f"Invalid angle units {units}.")
-		
-			if units == "degrees":
-				(x_ang,z_ang) = np.deg2rad(( x_ang, z_ang ))
-			
-			x_ang = x_ang + np.pi
-			z_ang = np.pi - z_ang
-			
-			excitations = [ PlanewaveDescriptor( x_ang, z_ang, -1.0, 0.0), PlanewaveDescriptor( x_ang, z_ang, 0.0, 1.0) ]
-		
-		else:
-			raise ValueError(f"Bistatic farfield incompatible with excitation type {exc_type}.")
-		
-		return BistaticDescriptor( xz_angles, excitations, label )
+		return BistaticDescriptor( x_in, z_in, xz_angles, label )
 	
 	
-	def __init__( self, xz_angles, excitations, label ):
+	def __init__( self, x_in, z_in, xz_angles, label ):
+		self.x_in = x_in
+		self.z_in = z_in
 		self.angles=xz_angles
-		self.excitations = excitations
 		self.label=label
 
+	@property
+	def n_angles(self):
+		return len(self.angles)
+	
+	@property
+	def incident_angles(self):
+		return self.x_in, self.z_in
 	
 	def get_excitations( self ):
-		return self.excitations
+		pw_x_ang = self.x_in + np.pi
+		pw_z_ang = np.pi - self.z_in
+		return [ PlanewaveDescriptor( pw_x_ang, pw_z_ang, -1.0, 0.0), PlanewaveDescriptor( pw_x_ang, pw_z_ang, 0.0, 1.0) ]
+	
+	def compute_observation( self, k, J_dict, pts, wts, out=None ):
+		
+		tmp_ffs = np.zeros( (self.n_angles,3), dtype=np.complex128 )
+		
+		for exc_i,exc in enumerate(self.get_excitations()):
+		
+			J = J_dict[str(exc)][:,:]
+
+			for i, (obs_x_ang, obs_z_ang) in enumerate(self.angles):
+				obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
+				tmp_ffs[i,:] = EM.H_farfield( obs_dir, k, J, pts, wts )
+			
+			ff_x, ff_z = ep.EM.projected_farfield( self.angles, tmp_ffs )
+			out[:,0 + 2*exc_i] = ff_x
+			out[:,1 + 2*exc_i] = ff_z
+		
+		return out
 
 
 # TODO
