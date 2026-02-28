@@ -131,9 +131,9 @@ for type_string in observations:
 	for obs in observations[ type_string ]:
 		this_group = type_group.create_group( obs.label )
 		
-		if type_string == MonostaticDescriptor.type_string:
+		if type_string == ep.Inputs.MonostaticDescriptor.type_string:
 			xzxz_angles = np.vstack([ [x,z,x,z] for x,z in obs.angles ])
-		elif type_string == BistaticDescriptor.type_string:
+		elif type_string == ep.Inputs.BistaticDescriptor.type_string:
 			xzxz_angles = np.vstack([ [ *(obs.incident_angles), x,z ] for x,z in obs.angles ])
 		
 		angles_group = this_group.create_dataset( "angles", data=xzxz_angles )

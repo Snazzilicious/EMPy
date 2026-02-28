@@ -248,7 +248,7 @@ class BistaticDescriptor :
 				obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
 				tmp_ffs[i,:] = EM.H_farfield( obs_dir, k, J, pts, wts )
 			
-			ff_x, ff_z = ep.EM.projected_farfield( self.angles, tmp_ffs )
+			ff_x, ff_z = EM.projected_farfield( self.angles, tmp_ffs )
 			out[:,0 + 2*exc_i] = ff_x
 			out[:,1 + 2*exc_i] = ff_z
 		
