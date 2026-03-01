@@ -37,7 +37,7 @@ def test_NanortTracer():
 
 
 def test_both():
-	vertices, faces, groups, gnames = Mesh.load_by_extension( "Plate.vtk" )
+	vertices, faces, groups, gnames = Mesh.load_by_extension( "meshes/Plate.vtk" )
 	
 	seed = np.random.randint(0,10000)
 	print(f"Random seed is {seed}")

@@ -55,6 +55,15 @@ unk -> domains mapping
 	* mie series expressions on wikipedia
 	* mie python
 	* Should create automated "compare corresponding results"
+* Basis functions
+	* Map to domains - doneish
+	* get quadrature points & weights
+		* organized by Triangle
+		* ( npts, nTris, 3 )
+	* Evaluate RWGs
+		* and divergence
+	* Integrate Green's function
+		* try to only evaluate R once for each pair of points
 * Remove 'Util' from module names
 * Docstrings
 	* Inputs
@@ -80,6 +89,7 @@ unk -> domains mapping
 		* requires build against Python's mpi
 * Pythonic installation
 	* and build
+* Use out= in numpy routines
 
 
 #### Modules
