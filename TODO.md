@@ -9,6 +9,7 @@ unk -> domains mapping
 
 
 * V&V Tests
+	* create a report
 	* Get timing too
 	* Compare MFIE to full wave reference
 		* sphere
@@ -33,7 +34,7 @@ unk -> domains mapping
 		* tooth
 		* (identical) plate
 		* (identical) dihedral
-	* Compare EFIE to MFIE
+	* Compare EFIE to MFIE: beware H vs E
 		* (identical) sphere
 		* (identical) cylinder
 		* (identical) tooth

@@ -43,4 +43,23 @@ def get_quadrature_pts_wts( vertices, faces, order=3, areas=None ):
 	wts = np.outer( ref_wts, areas )
 	
 	return pts,wts
+
+
+
+def RWG( x, vertices, faces, areas, tri_inds, origin_ords, plus_minus ):
+
+	sorted_inds = np.zeros( faces.shape, dtype=faces.dtype )
+	for i in range(3):
+		sorted_inds[:,i] = faces[ tri_inds, (origin_ords+i)%3 ]
+	
+	r = x - vertices[ sorted_inds[:,0] ]
+	l = np.linalg.norm( vertices[ sorted_inds[:,1] ] - vertices[ sorted_inds[:,2] ], axis=1 )
+	
+	rwg =  plus_minus * l * r / ( 2 * areas )
+	
+	return rwg
+	
+	
+
+
 	
