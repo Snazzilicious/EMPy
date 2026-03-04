@@ -91,6 +91,7 @@ unk -> domains mapping
 * Pythonic installation
 	* and build
 * Use out= in numpy routines
+* Replace `faces` with `elements`
 
 
 #### Modules

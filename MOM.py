@@ -46,20 +46,69 @@ def get_quadrature_pts_wts( vertices, faces, order=3, areas=None ):
 
 
 
-def RWG( x, vertices, faces, areas, tri_inds, origin_ords, plus_minus ):
+def RWG( x, origins, areas, edge_lengths, plus_minus, compute_divergence=False ):
+	rwg = plus_minus * edge_lengths * ( x-origins ).T / (2 * areas)
+	if compute_divergence:
+		div = plus_minus * edge_lengths / areas
+		return rwg.T, div
+	else:
+		return rwg
 
-	sorted_inds = np.zeros( faces.shape, dtype=faces.dtype )
-	for i in range(3):
-		sorted_inds[:,i] = faces[ tri_inds, (origin_ords+i)%3 ]
+
+def get_rwg_parameters( vertices, rwg_faces ):
 	
-	r = x - vertices[ sorted_inds[:,0] ]
-	l = np.linalg.norm( vertices[ sorted_inds[:,1] ] - vertices[ sorted_inds[:,2] ], axis=1 )
+	origins = vertices[rwg_faces[:,0]]
 	
-	rwg =  plus_minus * l * r / ( 2 * areas )
+	_,_,_, areas = Mesh.local_basis_areas( vertices, rwg_faces )
 	
-	return rwg
+	edge_lengths = np.linalg.norm( vertices[ rwg_faces[:,1] ] - vertices[ rwg_faces[:,2] ], axis=1 )
+	
+	return origins, areas, edge_lengths
+	
+
+def assign_rwgs( vertices, faces ):
+	edge_map = Mesh.get_edges( faces )
+	n_unk = len(edge_map)
+	rwg_faces = np.zeros( (2,n_unk,3), dtype=faces.dtype )
+	for i_face in range(2):
+		for i_unk,e in enumerate(edge_map):
+			face = faces[ e[i_face] ]
+			
+			org_vert_ind = np.setdiff1d( face, e )[0]
+			i_org = np.where( face == org_vert_ind )[0][0]
+			
+			for i in range(3):
+				rwg_faces[i_face,i_unk,i] = face[ (i_org+i)%3 ]
+	
+	return rwg_faces.reshape((2*n_unk,3))
 	
 	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 	
