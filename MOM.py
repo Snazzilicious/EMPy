@@ -46,16 +46,25 @@ def get_quadrature_pts_wts( vertices, faces, order=3, areas=None ):
 
 
 
-def RWG( x, origins, areas, edge_lengths, plus_minus, compute_divergence=False ):
-	rwg = plus_minus * edge_lengths * ( x-origins ).T / (2 * areas)
-	if compute_divergence:
-		div = plus_minus * edge_lengths / areas
-		return rwg.T, div
-	else:
-		return rwg
+
+def assign_rwgs( faces ):
+	edge_map = Mesh.get_edges( faces )
+	n_unk = len(edge_map)
+	
+	face_inds = np.column_stack([ edge_map[e] for e in edge_map ]).reshape(2*n_unk)
+	
+	origin_cols=[]
+	for i,e in zip(face_inds[:n_unk],edge_map):
+		origin_cols.append( np.where( np.logical_and( faces[i,:] != e[0], faces[i,:] != e[1] ) )[0][0] )
+	for i,e in zip(face_inds[n_unk:],edge_map):
+		origin_cols.append( np.where( np.logical_and( faces[i,:] != e[0], faces[i,:] != e[1] ) )[0][0] )
+	origin_cols = np.array(origin_cols)
+	
+	return face_inds, origin_cols
 
 
-def get_rwg_parameters( vertices, rwg_faces ):
+def get_rwg_parameters( vertices, faces, face_inds, origin_cols ):
+	rwg_faces = np.column_stack([ faces[ face_inds, (origin_cols+i)%3 ] for i in range(3) ])
 	
 	origins = vertices[rwg_faces[:,0]]
 	
@@ -65,25 +74,14 @@ def get_rwg_parameters( vertices, rwg_faces ):
 	
 	return origins, areas, edge_lengths
 	
-
-def assign_rwgs( vertices, faces ):
-	edge_map = Mesh.get_edges( faces )
-	n_unk = len(edge_map)
-	rwg_faces = np.zeros( (2,n_unk,3), dtype=faces.dtype )
-	for i_face in range(2):
-		for i_unk,e in enumerate(edge_map):
-			face = faces[ e[i_face] ]
-			
-			org_vert_ind = np.setdiff1d( face, e )[0]
-			i_org = np.where( face == org_vert_ind )[0][0]
-			
-			for i in range(3):
-				rwg_faces[i_face,i_unk,i] = face[ (i_org+i)%3 ]
 	
-	return rwg_faces.reshape((2*n_unk,3))
-	
-	
-
+def RWG( x, origins, areas, edge_lengths, plus_minus, compute_divergence=False ):
+	rwg = plus_minus * edge_lengths * ( x-origins ).T / (2 * areas)
+	if compute_divergence:
+		div = plus_minus * edge_lengths / areas
+		return rwg.T, div
+	else:
+		return rwg
 
 
 
