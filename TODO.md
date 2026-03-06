@@ -58,6 +58,8 @@ unk -> domains mapping
 	* mie python
 	* Should create automated "compare corresponding results"
 * Basis functions
+	* update mfie fill to use basis function mapping
+		* _After_ V&V is in place
 	* Map to domains - done
 	* get quadrature points & weights - done
 		* organized by Triangle
