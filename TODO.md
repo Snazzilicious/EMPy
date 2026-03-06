@@ -66,6 +66,7 @@ unk -> domains mapping
 		* and divergence
 	* Integrate Green's function
 		* try to only evaluate R once for each pair of points
+	* consider kwargs for additional, basis-specific parameters
 * Hierarchical clustering
 	* operate on just points
 	* consider combining with visibility clustering
