@@ -81,7 +81,7 @@ def RWG( x, origins, areas, edge_lengths, plus_minus, compute_divergence=False )
 		div = plus_minus * edge_lengths / areas
 		return rwg.T, div
 	else:
-		return rwg
+		return rwg.T
 
 
 
