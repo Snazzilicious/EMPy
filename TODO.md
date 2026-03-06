@@ -10,6 +10,7 @@ unk -> domains mapping
 
 * V&V Tests
 	* create a report
+	* save reference data somehow
 	* Get timing too
 	* Compare MFIE to full wave reference
 		* sphere
@@ -57,14 +58,17 @@ unk -> domains mapping
 	* mie python
 	* Should create automated "compare corresponding results"
 * Basis functions
-	* Map to domains - doneish
-	* get quadrature points & weights
+	* Map to domains - done
+	* get quadrature points & weights - done
 		* organized by Triangle
 		* ( npts, nTris, 3 )
 	* Evaluate RWGs
 		* and divergence
 	* Integrate Green's function
 		* try to only evaluate R once for each pair of points
+* Hierarchical clustering
+	* operate on just points
+	* consider combining with visibility clustering
 * Remove 'Util' from module names
 * Docstrings
 	* Inputs
@@ -90,7 +94,8 @@ unk -> domains mapping
 		* requires build against Python's mpi
 * Pythonic installation
 	* and build
-* Use out= in numpy routines
+* Performance profiling and improvment
+	* Use out= in numpy routines
 * Replace `faces` with `elements`
 
 
@@ -118,6 +123,8 @@ unk -> domains mapping
 	* Matrix construction
 	* RHS construction
 	* unknown -> domains -> eval pts & wts
+	* constant basis fill
+	* RWG fill
 * IPO
 	* all pairs visibility
 	* Iterative solver

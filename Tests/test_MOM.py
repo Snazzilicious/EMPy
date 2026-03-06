@@ -55,19 +55,32 @@ def test_RWG():
 	
 	normals, v1s,v2s, areas_tru = Mesh.local_basis_areas( vertices, faces )
 	centroids = Mesh.get_centroids( vertices, faces )
-	X = centroids[ face_inds ]
+	normals = normals[face_inds]
+	v1s = v1s[face_inds]
+	v2s = v2s[face_inds]
+	areas_tru = areas_tru[face_inds]
+	centroids = centroids[face_inds]
 	
-	assert np.allclose( areas, areas_tru[ face_inds ] )
+	assert np.allclose( areas, areas_tru )
 	
-	vals, divs = MOM.RWG( X, origins, areas, edge_lengths, plus_minus, compute_divergence=True )
+	vals, divs = MOM.RWG( centroids, origins, areas, edge_lengths, plus_minus, compute_divergence=True )
 	
 	# Ensure in the plane of the face
+	cross1 = np.cross( vals, v1s )
+	cross2 = np.cross( normals, cross1 )
+	assert np.allclose( np.linalg.norm( cross2, axis=1 ), 0.0 )
+	
 	# Ensure pointing to/from origin
 	
 	# test convergence against FD
 		
 	tol=1e-4
-	pts_plus1 = X
+	pts_plus1 = centroids + tol*v1s[face_inds]
+	pts_plus2 = centroids + tol*v2s[face_inds]
+	pts_minus1 = centroids - tol*v1s[face_inds]
+	pts_minus2 = centroids - tol*v2s[face_inds]
+	
+	
 	
 	
 	# test case of known values
@@ -77,7 +90,7 @@ def test_RWG():
 	origin_cols = np.array([0,0])
 	X = np.vstack([[0.3,0.3,0.0],[0.0,0.4,0.0],[0.9,0.6,0.0]])
 	
-	origins, areas, edge_lengths = MOM.get_rwg_parameters( vertices, faces, face_inds, origin_cols )
+#	origins, areas, edge_lengths = MOM.get_rwg_parameters( vertices, faces, face_inds, origin_cols )
 	
 
 
