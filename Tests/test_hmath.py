@@ -220,7 +220,7 @@ def test_construction():
 	
 	dense_A = hmath.todense( A )
 	
-	assert np.max( np.abs( tru_dense_A - dense_A ) ) < 1e-9
+	assert np.allclose( tru_dense_A, dense_A )
 	
 	n_blocks = hmath.num_blocks( 5, 43 )
 	bounds = [ hmath.block_begin( 5, 43, i ) for i in range(n_blocks+1) ]
@@ -232,7 +232,7 @@ def test_construction():
 			ce = bounds[j+1]
 			
 			tmp = hmath.todense( A[rb:re,cb:ce] )
-			assert np.max( np.abs( tru_dense_A[rb:re,cb:ce] - tmp ) ) < 1e-9
+			assert np.allclose( tru_dense_A[rb:re,cb:ce], tmp )
 
 
 	
@@ -298,7 +298,7 @@ def test_hMatrixGEMM_2():
 	
 	tru_dense_C -= tru_dense_A @ tru_dense_B
 	
-	assert np.max( np.abs( tru_dense_C - dense_C ) ) < 1e-9
+	assert np.allclose( tru_dense_C, dense_C )
 
 
 
@@ -338,7 +338,7 @@ def test_hMatrixTRSM_1():
 	
 	tru_dense_x = solve_triangular( tru_dense_A, tru_dense_B, trans=0, lower=True, unit_diagonal=True, overwrite_b=False, check_finite=False)
 	
-	assert np.max( np.abs( tru_dense_x - dense_x ) ) < 1e-9
+	assert np.allclose( tru_dense_x, dense_x )
 	
 	
 	
@@ -352,7 +352,7 @@ def test_hMatrixTRSM_1():
 	
 	tru_dense_x = solve_triangular( tru_dense_A, tru_dense_B.T, trans=1, lower=True, unit_diagonal=True, overwrite_b=False, check_finite=False)
 	
-	assert np.max( np.abs( tru_dense_x.T - dense_x ) ) < 1e-9
+	assert np.allclose( tru_dense_x.T, dense_x )
 	
 	
 	
@@ -366,7 +366,7 @@ def test_hMatrixTRSM_1():
 	
 	tru_dense_x = solve_triangular( tru_dense_A, tru_dense_B, trans=0, lower=False, unit_diagonal=False, overwrite_b=False, check_finite=False)
 	
-	assert np.max( np.abs( tru_dense_x - dense_x ) ) < 1e-6
+	assert np.allclose( tru_dense_x, dense_x )
 	
 
 	
@@ -380,7 +380,7 @@ def test_hMatrixTRSM_1():
 	
 	tru_dense_x = solve_triangular( tru_dense_A, tru_dense_B.T, trans=1, lower=False, unit_diagonal=False, overwrite_b=False, check_finite=False)
 	
-	assert np.max( np.abs( tru_dense_x.T - dense_x ) ) < 1e-6
+	assert np.allclose( tru_dense_x.T, dense_x )
 
 
 
@@ -411,7 +411,7 @@ def test_hMatrixGETRF_1():
 	
 	dense_x = hmath.todense( B )
 	
-	assert np.max( np.abs( tru_dense_x - dense_x ) ) < 1e-9
+	assert np.allclose( tru_dense_x, dense_x )
 
 
 
