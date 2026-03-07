@@ -24,65 +24,28 @@ unk -> domains mapping
 		3. Script to do inter-method comparison
 			a. Quantitative
 				i.   Plate: MFIE to all asymptotics
-				ii.  EFIE to MFIE: all
-				iii. Sphere & cylinder: IPO to all asymptotics
-				iv.  Hybrid better than or equal to IPO in all cases
+				ii.  Dihedral: MFIE to IPO & hybrid
+				iii. EFIE to MFIE: all
+					1. beware E vs H
+				iv.  Sphere & cylinder: IPO to all asymptotics
+				v.   Hybrid better than or equal to IPO in all cases
 			b. Qualitative
 				i.   The rest may be too much
 				ii.  MFIE to IPO for all
 				iii. IPO to POSBR for all
 		4. Script to conduct trusted-reference qualitative comparison
-			a. MFIE to Full wave
+			a. MFIE to Full wave - done
 			b. POSBR to ray-tracing code
 	* create a report
-	* save reference data somehow
-		* probably separately
-	* Get timing too
-	* Compare MFIE to full wave reference
-		* sphere
-		* cylinder
-		* tooth
-		* beware H vs E
-	* Compare to POSBR to posbr reference
-		* sphere
-		* cylinder
-		* tooth
-		* plate
-		* dihedral
-	* Compare IPO to MFIE
-		* sphere
-		* cylinder
-		* tooth
-		* (identical) plate
-		* (identical) dihedral
-	* Compare POSBR to IPO
-		* sphere
-		* cylinder
-		* tooth
-		* (identical) plate
-		* (identical) dihedral
-	* Compare EFIE to MFIE: beware H vs E
-		* (identical) sphere
-		* (identical) cylinder
-		* (identical) tooth
-		* (identical) plate
-		* (identical) dihedral
-	* Compare Hybrid to MFIE
-		* (identical) plate
-		* (identical) dihedral
+		* With timing too
 	* Full wave and asymptotic reference
 	* flat plate for asymptotics
 		* All mfie methods should match
 	* Simple Dihedral
 		* matrix and ray methods will differ
 		* mfie matrix methods should match
-	* Tooth
-		* 200 & 400 MHz
-	* Something asymmetric
-	* Compare EFIE to MFIE
 	* mie series expressions on wikipedia
 	* mie python
-	* Should create automated "compare corresponding results"
 * Basis functions
 	* update mfie fill to use basis function mapping
 		* _After_ V&V is in place

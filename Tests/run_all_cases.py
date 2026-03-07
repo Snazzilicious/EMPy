@@ -21,7 +21,7 @@ logfile = open( logfilename, "w" )
 
 methods = ["mfie", "ipo", "posbr"]
 meshes = ["Cylinder", "Plate", "Dihedral", "tooth", "Sphere"]
-frequencies = ["400M", "200M"]
+frequencies = ["400M", "200M"] # meshes are good from about 100-400MHz
 
 for method in methods:
 	for mesh in meshes:
