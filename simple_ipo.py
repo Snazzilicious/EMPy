@@ -64,11 +64,8 @@ for i in range(n_faces):
 	if len(vis_map[i]) == 0:
 		continue
 	
-	test_centroid = centroids[i].copy()
-	centroids[i] += 1 # to avoid divide by zero
-	_, dG = ep.EM.Helmholtz_G( test_centroid, centroids[vis_map[i]], k, compute_dG=True )
-	centroids[i,:] = test_centroid[:]
-	dG[i,:] = 0.0
+	# i should not be in vis_map[i], so no divide by zero
+	_, dG = ep.EM.Helmholtz_G( centroids[i], centroids[vis_map[i]], k, compute_dG=True )
 	
 	cross1 = np.cross( normals[i], np.cross( v1s[vis_map[i]], dG ) )
 	cross2 = np.cross( normals[i], np.cross( v2s[vis_map[i]], dG ) )
@@ -83,7 +80,7 @@ for i in range(n_faces):
 	M[i,vis_map[i]+n_faces] -= row12
 	M[i+n_faces,vis_map[i]] -= row21
 	M[i+n_faces,vis_map[i]+n_faces] -= row22
-print(f"{M.nnz} / {np.prod(M.shape)}, {100 * M.nnz / np.prod(M.shape)}%")
+print(f"{M.nnz} / {np.prod(M.shape)}, {100 * M.nnz / np.prod(M.shape):.2f}%")
 M = M.tocsr()
 
 # construct RHS
