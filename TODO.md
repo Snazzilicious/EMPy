@@ -9,7 +9,8 @@ unk -> domains mapping
 
 * Bug in observation design
 	* incompatible with POSBR framework
-	* should really support incremental calculation
+		* need to update posbr
+	* should really support incremental calculation - done
 		* one excitation at a time
 		* adds to "out" argument
 		* can be a separate method to the bulk operation
@@ -22,7 +23,7 @@ unk -> domains mapping
 		2. Script to do change detection
 			a. just test all datasets
 		3. Script to do inter-method comparison
-			a. Quantitative
+			a. Quantitative (just observations, not currents)
 				i.   Plate: MFIE to all asymptotics
 				ii.  Dihedral: MFIE to IPO & hybrid
 				iii. EFIE to MFIE: all

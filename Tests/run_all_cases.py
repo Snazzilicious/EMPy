@@ -84,6 +84,9 @@ for freq in frequencies:
 logfile.close()
 
 
+
+
+
 import h5py
 
 for method in methods:
@@ -93,15 +96,44 @@ for method in methods:
 			
 			reference_filename = os.path.join( reference_dir, f"{case_string}.h5" )
 			test_filename = os.path.join( test_dir, f"{case_string}.h5" )
-			
 			reference = h5py.File( reference_filename, "r" )
 			test = h5py.File( test_filename, "r" )
 
+			queue = [(reference,test)]
+			
+			while len(queue) > 0:
+				test,reference = queue.pop(0)
+
+				if hasattr( test, "keys" ):
+					for k in test:
+						queue.append( (test[k],reference[k]) )
+				else:
+					print( np.allclose( test[:,:], reference[:,:] ) )
 
 
 
 
+import h5py
 
+for casename1, casename2 in cases_to_compare:
+	
+	filename1 = os.path.join( test_dir, f"{casename1}.h5" )
+	filename2 = os.path.join( test_dir, f"{casename2}.h5" )
+	res1 = h5py.File( filename1, "r" )
+	res2 = h5py.File( filename2, "r" )
+
+	queue = [(res1,res2)]
+	
+	while len(queue) > 0:
+		res1,res2 = queue.pop(0)
+
+		if hasattr( res1, "keys" ):
+			for k in res1:
+				if "currents" in k:
+					continue
+				queue.append( (res1[k],res2[k]) )
+		else:
+			print( np.allclose( res1[:,:], res2[:,:] ) )
 
 
 
