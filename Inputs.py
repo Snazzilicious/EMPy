@@ -137,6 +137,10 @@ class MonostaticDescriptor :
 	def __init__( self, xz_angles, label ):
 		self.label = label
 		self.angles=xz_angles
+		
+		excs = self.get_excitations()
+		self.exc_inds= { k : i for i,k in enumerate(excs) }
+		
 	
 	@property
 	def n_angles(self):
@@ -157,27 +161,31 @@ class MonostaticDescriptor :
 	
 	def compute_observation( self, k, J_dict, pts, wts, out=None ):
 		
-		tmp_ff_x = np.zeros( (self.n_angles,3), dtype=np.complex128 )
-		tmp_ff_z = np.zeros( (self.n_angles,3), dtype=np.complex128 )
+		if out is None:
+			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 
-		for i, exc in enumerate(self.get_excitations()):
-			obs_x_ang, obs_z_ang = self.angles[ i//2, : ]
-			obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
-			
-			J = J_dict[str(exc)][:,:]
-			if i % 2 == 0:
-				tmp_ff_x[i//2,:] = EM.H_farfield( obs_dir, k, J, pts, wts )
-			else:
-				tmp_ff_z[i//2,:] = EM.H_farfield( obs_dir, k, J, pts, wts )
-
-		ff_xx, ff_xz = EM.projected_farfield( self.angles, tmp_ff_x )
-		ff_zx, ff_zz = EM.projected_farfield( self.angles, tmp_ff_z )
-
-		out[:,0] = ff_xx
-		out[:,1] = ff_xz
-		out[:,2] = ff_zx
-		out[:,3] = ff_zz
+		for exc_str in self.exc_inds:
+			self.update_observation( k, exc_str, J_dict[exc_str][:,:], pts, wts, out )
 		
+		return out
+	
+	def update_observation( self, k, exc_str, J, pts, wts, out=None ):
+		
+		if out is None:
+			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
+		
+		i = self.exc_inds[exc_str]
+		i_ang = i//2
+		i_coord = i%2
+		
+		obs_x_ang, obs_z_ang = self.angles[ i_ang, : ]
+		obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
+		tmp_ff = EM.H_farfield( obs_dir, k, J, pts, wts )
+		ff_x, ff_z = EM.projected_farfield( self.angles, tmp_ff.reshape((1,3)) )
+		
+		out[ i_ang, 2*i_coord + 0 ] += ff_x
+		out[ i_ang, 2*i_coord + 1 ] += ff_z
+	
 		return out
 		
 		
@@ -222,6 +230,9 @@ class BistaticDescriptor :
 		self.z_in = z_in
 		self.angles=xz_angles
 		self.label=label
+		
+		excs = self.get_excitations()
+		self.exc_inds= { str(e) : i for i,e in enumerate(excs) }
 
 	@property
 	def n_angles(self):
@@ -238,21 +249,32 @@ class BistaticDescriptor :
 	
 	def compute_observation( self, k, J_dict, pts, wts, out=None ):
 		
+		if out is None:
+			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
+		
+		for exc_str in self.exc_inds:
+			self.update_observation( k, exc_str, J_dict[exc_str][:,:], pts, wts, out=out )
+
+		return out
+	
+	def update_observation( self, k, exc_str, J, pts, wts, out=None ):
+		
+		if out is None:
+			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 		tmp_ffs = np.zeros( (self.n_angles,3), dtype=np.complex128 )
 		
-		for exc_i,exc in enumerate(self.get_excitations()):
+		exc_i = self.exc_inds[exc_str]
 		
-			J = J_dict[str(exc)][:,:]
-
-			for i, (obs_x_ang, obs_z_ang) in enumerate(self.angles):
-				obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
-				tmp_ffs[i,:] = EM.H_farfield( obs_dir, k, J, pts, wts )
-			
-			ff_x, ff_z = EM.projected_farfield( self.angles, tmp_ffs )
-			out[:,0 + 2*exc_i] = ff_x
-			out[:,1 + 2*exc_i] = ff_z
+		for i, (obs_x_ang, obs_z_ang) in enumerate(self.angles):
+			obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
+			tmp_ffs[i,:] = EM.H_farfield( obs_dir, k, J, pts, wts )
+		
+		ff_x, ff_z = EM.projected_farfield( self.angles, tmp_ffs )
+		out[:,0 + 2*exc_i] += ff_x
+		out[:,1 + 2*exc_i] += ff_z
 		
 		return out
+		
 
 
 # TODO
