@@ -131,7 +131,7 @@ class MonostaticDescriptor :
 		if units == "degrees":
 			xz_angles = np.deg2rad( xz_angles, out=xz_angles )
 		
-		return MonostaticDescriptor( xz_angles )
+		return MonostaticDescriptor( xz_angles, label )
 	
 	
 	def __init__( self, xz_angles, label ):

@@ -7,7 +7,7 @@ unk -> domains mapping
 	RWGs (basis function attribution)
 	generic integration
 
-* Bug in Input design
+* Bug in observation design
 	* incompatible with POSBR framework
 	* should really support incremental calculation
 		* one excitation at a time
@@ -17,7 +17,7 @@ unk -> domains mapping
 	* TODO
 		1. Script to run full array of test-case x method x frequency - script is written
 			a. Store this somewhere as reference for change-detection
-			b. Produce timing report
+			b. Produce timing report - done
 			c. feature to run subset would be nice
 		2. Script to do change detection
 			a. just test all datasets

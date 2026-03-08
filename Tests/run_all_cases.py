@@ -5,7 +5,7 @@ from time import time
 import os
 from re import sub
 
-script_dir = "/home/iholloway/EMPy"
+script_dir = "/home/ian/EMPy"
 input_dir = os.path.join( script_dir, "Tests" )
 mesh_dir = os.path.join( input_dir, "meshes" )
 output_dir = os.path.join( input_dir, "vv" )
@@ -23,6 +23,11 @@ methods = ["mfie", "ipo", "posbr"]
 meshes = ["Cylinder", "Plate", "Dihedral", "tooth", "Sphere"]
 frequencies = ["400M", "200M"] # meshes are good from about 100-400MHz
 
+runtimes={}
+
+def get_case_string( method, mesh, freq ):
+	return f"{method}_{mesh}_{freq}"
+
 for method in methods:
 	for mesh in meshes:
 		for freq in frequencies:
@@ -30,7 +35,7 @@ for method in methods:
 			if method == "mfie" and mesh == "Sphere":
 				continue
 			
-			case_string = f"{method}_{mesh}_{freq}"
+			case_string = get_case_string( method, mesh, freq )
 			
 			logfile.write( f"Beginning {case_string}\n" )
 			logfile.flush()
@@ -45,9 +50,62 @@ for method in methods:
 			                 "--mesh", mesh_filename, "--frequency", freq, "--output", output_name ],
 			                 stdout=logfile, stderr=logfile )
 			t2 = time()
-			logfile.write(f"Time elapsed: {t2-t1:.0f} seconds\n\n")
-			logfile.flush()
 			
+			runtime_str = f"{t2-t1:.0f}"
+			runtimes[case_string] = runtime_str
+			logfile.write(f"Time elapsed: {runtime_str} seconds\n\n")
+			logfile.flush()
+
+
+logfile.write(f"\nTiming charts:\n")
+col_width=20
+n_cols = len(meshes)+1
+fmt = "|".join([f"{{{i}:^{col_width}s}}" for i in range(n_cols)]) + "\n"
+row_separator = fmt.format( *(["-"*col_width]*n_cols) )
+for freq in frequencies:
+	logfile.write(f"f = {freq}\n")
+	logfile.write( row_separator )
+	logfile.write( fmt.format( *(["method \\ mesh "]+meshes) ) )
+	logfile.write( row_separator )
+	for method in methods:
+		strs_to_write = [method]
+		
+		for mesh in meshes:
+			case_string = get_case_string( method, mesh, freq )
+			runtime_str = runtimes.get( case_string, "n/a" )
+			strs_to_write.append( runtime_str )
+		
+		logfile.write( fmt.format( *strs_to_write ) )
+		logfile.write( row_separator )
+	
+	logfile.write("\n")
+
+
 logfile.close()
 
-	
+
+import h5py
+
+for method in methods:
+	for mesh in meshes:
+		for freq in frequencies:
+			case_string = get_case_string( method, mesh, freq )
+			
+			reference_filename = os.path.join( reference_dir, f"{case_string}.h5" )
+			test_filename = os.path.join( test_dir, f"{case_string}.h5" )
+			
+			reference = h5py.File( reference_filename, "r" )
+			test = h5py.File( test_filename, "r" )
+
+
+
+
+
+
+
+
+
+
+
+
+
