@@ -16,24 +16,15 @@ unk -> domains mapping
 		* can be a separate method to the bulk operation
 * V&V Tests
 	* TODO
-		1. Script to run full array of test-case x method x frequency - script is written
-			a. Store this somewhere as reference for change-detection
-			b. Produce timing report - done
-			c. feature to run subset would be nice
-		2. Script to do change detection
-			a. just test all datasets
-		3. Script to do inter-method comparison
-			a. Quantitative (just observations, not currents)
-				i.   Plate: MFIE to all asymptotics
-				ii.  Dihedral: MFIE to IPO & hybrid
-				iii. EFIE to MFIE: all
-					1. beware E vs H
-				iv.  Sphere & cylinder: IPO to all asymptotics
-				v.   Hybrid better than or equal to IPO in all cases
-			b. Qualitative
-				i.   The rest may be too much
-				ii.  MFIE to IPO for all
-				iii. IPO to POSBR for all
+		1. Test what we have so far
+		2. Adtl quantitative tests
+			a. EFIE to MFIE: all (beware E vs H)
+			b. Hybrid better than or equal to IPO in all cases
+			c. add Hybrid in select cases
+		3. Script to do inter-method qualitative comparison
+			a. The rest may be too much
+			b. MFIE to IPO for all
+			c. IPO to POSBR for all
 		4. Script to conduct trusted-reference qualitative comparison
 			a. MFIE to Full wave - done
 			b. POSBR to ray-tracing code
