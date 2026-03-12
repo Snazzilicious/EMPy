@@ -187,8 +187,7 @@ def gradx_G( x, y, k ):
 	
 
 def G_ff( p, y, k ):
-	# TODO use this in farfield functions - need v&v tests before updating
-	return np.exp( 1j * k * np.vecdot( pts, p ) ) / (4*np.pi)
+	return np.exp( 1j * k * np.vecdot( p, y ) ) / (4*np.pi)
 
 
 def G_extracted( x, y, k ):
@@ -227,7 +226,7 @@ from .Geometry import r_hat
 def E_farfield( obs_dir, k, currents, pts, wts ):
 	w = omega_from_k(k)
 	
-	ff = ( 1j * w * mu / (4*np.pi) ) * np.sum( wts * np.exp( 1j*k*pts.dot(obs_dir) ) * currents.T, axis=1 )
+	ff = ( 1j * w * mu ) * np.sum( wts * G_ff( k, obs_dir, pts ) * currents.T, axis=1 )
 	ff -= ff.dot(obs_dir) * obs_dir
 	
 	return ff
@@ -258,7 +257,7 @@ def E_farfield_at_pos( origin, pos, k, currents, pts, wts ):
 """
 def H_farfield( obs_dir, k, currents, pts, wts ):
 	V = np.cross( currents, obs_dir )
-	ff = ( -1j * k / (4*np.pi) ) * np.sum( wts * np.exp( 1j*k*pts.dot(obs_dir) ) * V.T, axis=1 )
+	ff = ( -1j * k ) * np.sum( wts * G_ff( k, obs_dir, pts ) * V.T, axis=1 )
 	
 	return ff
 	
@@ -280,7 +279,7 @@ def bistatic_H_field_contribution( x_z_angles, k, currents, pts, wts ):
 	for i,(x_angle,z_angle) in enumerate(x_z_angles):
 		obs_dir = r_hat( x_angle, z_angle )
 		V = np.cross( currents, obs_dir )
-		contribs.append( ( -1j * k / (4*np.pi) ) * wts * np.exp( 1j*k*pts.dot(obs_dir) ) * V.T )
+		contribs.append( ( -1j * k ) * wts * G_ff( k, obs_dir, pts ) * V.T )
 	
 	return contribs
 

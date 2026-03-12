@@ -90,20 +90,13 @@ unk -> domains mapping
 
 #### Modules
 * Inputs
-	* cmdline
-	* input file
-	* scene element definitions
-	* job recipes
-	* excitation matching
-	* monostatic sweep
+	* docstrings
 * Mesh - done
 * EM
-	* get farfield
 	* spherical waves
 	* doc strings not all complete
 * Results
 	* make visualizations
-	* read various results files
 	* Handle multiple frequencies in output files
 * Geometry - needs complete docstrings
 * Logging - done
