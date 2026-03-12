@@ -17,6 +17,8 @@ unk -> domains mapping
 * Ensure spsolve is using the optimal solver
 	* Only uses umfpack for vector RHSs
 	* May be trying to fill X as sparse
+	* superLU runs out of memory on denser problems
+	* SuperLU still slower on tooth
 * V&V Tests
 	* TODO
 		1. Adtl quantitative tests

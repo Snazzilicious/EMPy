@@ -102,7 +102,7 @@ def change_detection( reference_dir, test_dir ):
 				reference = h5py.File( reference_filename, "r" )
 				test = h5py.File( test_filename, "r" )
 
-				queue = [(reference,test)]
+				queue = [(reference,test,"")]
 				
 				while len(queue) > 0:
 					test,reference,dataset_name = queue.pop(0)
@@ -149,7 +149,7 @@ def compare_similar_methods( test_dir ):
 		res1 = h5py.File( filename1, "r" )
 		res2 = h5py.File( filename2, "r" )
 
-		queue = [(res1,res2)]
+		queue = [(res1,res2,"")]
 		
 		while len(queue) > 0:
 			res1,res2,dataset_name = queue.pop(0)
