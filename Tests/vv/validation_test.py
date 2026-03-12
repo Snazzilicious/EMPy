@@ -105,17 +105,14 @@ def change_detection( reference_dir, test_dir ):
 				queue = [(reference,test)]
 				
 				while len(queue) > 0:
-					test,reference = queue.pop(0)
+					test,reference,dataset_name = queue.pop(0)
 
 					if hasattr( test, "keys" ):
 						for k in test:
-							if k == "bistatic":
-								queue.append( (test[k],reference["bistatic_sweep"]) )
-							else:
-								queue.append( (test[k],reference[k]) )
-					else:
-						if not np.allclose( test, reference ):
-							failed.append((reference_filename,test_filename))
+							queue.append( (test[k],reference[k],k) )
+					
+					elif not np.allclose( test, reference ):
+						failed.append((reference_filename,test_filename,dataset_name))
 
 	assert len(failed) == 0
 
@@ -155,16 +152,16 @@ def compare_similar_methods( test_dir ):
 		queue = [(res1,res2)]
 		
 		while len(queue) > 0:
-			res1,res2 = queue.pop(0)
+			res1,res2,dataset_name = queue.pop(0)
 
 			if hasattr( res1, "keys" ):
 				for k in res1:
 					if "currents" in k:
 						continue
-					queue.append( (res1[k],res2[k]) )
-			else:
-				if not np.allclose( res1[:,:], res2[:,:] ):
-					failed.append((casename1,casename2))
+					queue.append( (res1[k],res2[k],k) )
+			
+			elif not np.allclose( res1[:,:], res2[:,:] ):
+				failed.append((casename1,casename2,dataset_name))
 
 	assert len(failed) == 0
 

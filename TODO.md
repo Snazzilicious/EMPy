@@ -14,18 +14,20 @@ unk -> domains mapping
 		* one excitation at a time
 		* adds to "out" argument
 		* can be a separate method to the bulk operation
+* Ensure spsolve is using the optimal solver
+	* Only uses umfpack for vector RHSs
+	* May be trying to fill X as sparse
 * V&V Tests
 	* TODO
-		1. Test what we have so far
-		2. Adtl quantitative tests
+		1. Adtl quantitative tests
 			a. EFIE to MFIE: all (beware E vs H)
 			b. Hybrid better than or equal to IPO in all cases
 			c. add Hybrid in select cases
-		3. Script to do inter-method qualitative comparison
+		2. Script to do inter-method qualitative comparison
 			a. The rest may be too much
 			b. MFIE to IPO for all
 			c. IPO to POSBR for all
-		4. Script to conduct trusted-reference qualitative comparison
+		3. Script to conduct trusted-reference qualitative comparison
 			a. MFIE to Full wave - done
 			b. POSBR to ray-tracing code
 	* create a report
