@@ -8,18 +8,24 @@ import shutil
 from re import sub
 from pathlib import Path
 import h5py
+import sys
+import json
 
 
+reference_data_dir = os.path.join( Path(__file__).absolute().parent, "reference_data" )
+output_dir = os.path.join( Path(__file__).absolute().parent, "test_data" )
+
+# Standard test plan (meshes are good from about 100-400MHz)
 methods = ["mfie", "ipo", "posbr"]
 meshes = ["Cylinder", "Plate", "Dihedral", "tooth", "Sphere"]
-frequencies = ["400M", "200M"] # meshes are good from about 100-400MHz
+frequencies = ["400M", "200M"]
 
 
 def get_case_string( method, mesh, freq ):
 	return f"{method}_{mesh}_{freq}"
 
 
-def run_standard_cases( output_dir ):
+def run_permutations( methods, meshes, frequencies, output_dir ):
 
 	script_dir = Path(__file__).absolute().parent.parent.parent # .../EMPy/Tests/vv/this_file
 	input_dir = Path(__file__).absolute().parent
@@ -86,38 +92,55 @@ def run_standard_cases( output_dir ):
 	logfile.close()
 
 
-def change_detection( reference_dir, test_dir ):
+def compare_results( filename1, filename2, skip_datasets=None )
+	res1 = h5py.File( filename1, "r" )
+	res2 = h5py.File( filename2, "r" )
+	
+	if skip_datasets is None:
+		skip_datasets=[]
+
+	queue = [(res1,res2,"")]
+	
+	failed=[]
+	while len(queue) > 0:
+		res1,res2,dataset_name = queue.pop(0)
+
+		if hasattr( res1, "keys" ):
+			for k in res1:
+				if not k in skip_datasets:
+					queue.append( (res1[k],res2[k],k) )
+		
+		elif not np.allclose( res1[:,:], res2[:,:] ):
+			failed.append(dataset_name)
+	
+	res1.close()
+	res2.close()
+
+	return failed
+
+
+def test_for_change( reference_dir, test_dir ):
 
 	failed=[]
+	
+	for filename in os.listdir( test_dir ):
+		if not "h5" in filename:
+			continue
+		
+		reference_filename = os.path.join( reference_dir, filename )
+		test_filename = os.path.join( test_dir, filename )
 
-	for method in methods:
-		for mesh in meshes:
-			for freq in frequencies:
-				case_string = get_case_string( method, mesh, freq )
-				
-				reference_filename = os.path.join( reference_dir, f"{case_string}.h5" )
-				if not os.path.exists( reference_filename ):
-					continue
-				test_filename = os.path.join( test_dir, f"{case_string}.h5" )
-				reference = h5py.File( reference_filename, "r" )
-				test = h5py.File( test_filename, "r" )
-
-				queue = [(reference,test,"")]
-				
-				while len(queue) > 0:
-					test,reference,dataset_name = queue.pop(0)
-
-					if hasattr( test, "keys" ):
-						for k in test:
-							queue.append( (test[k],reference[k],k) )
-					
-					elif not np.allclose( test, reference ):
-						failed.append((reference_filename,test_filename,dataset_name))
+		if not os.path.exists( reference_filename ):
+			failed.append( (reference_filename,test_filename,"reference_file_missing") )
+			continue
+		
+		new_failed = compare_results( test_filename, reference_filename )
+		failed.extend([ (reference_filename,test_filename,dataset_name) for dataset_name in new_failed ])
 
 	assert len(failed) == 0
 
 
-def compare_similar_methods( test_dir ):
+def test_for_consistency( test_dir ):
 
 	cases_to_compare = []
 	
@@ -146,40 +169,36 @@ def compare_similar_methods( test_dir ):
 		
 		filename1 = os.path.join( test_dir, f"{casename1}.h5" )
 		filename2 = os.path.join( test_dir, f"{casename2}.h5" )
-		res1 = h5py.File( filename1, "r" )
-		res2 = h5py.File( filename2, "r" )
-
-		queue = [(res1,res2,"")]
 		
-		while len(queue) > 0:
-			res1,res2,dataset_name = queue.pop(0)
-
-			if hasattr( res1, "keys" ):
-				for k in res1:
-					if "currents" in k:
-						continue
-					queue.append( (res1[k],res2[k],k) )
-			
-			elif not np.allclose( res1[:,:], res2[:,:] ):
-				failed.append((casename1,casename2,dataset_name))
-
+		new_failed = compare_results( filename1, filename2, skip_datasets=["currents"] )
+		failed.extend([ (casename1,casename2,dataset_name) for dataset_name in new_failed ])
+		
 	assert len(failed) == 0
 
 
 def test_for_accuracy():
-
-	reference_data_dir = os.path.join( Path(__file__).absolute().parent, "reference_data" )
-	output_dir = os.path.join( Path(__file__).absolute().parent, "test_data" )
-	if not os.path.isdir(output_dir):
-		os.makedirs(output_dir)
-		run_standard_cases( output_dir )
 	change_detection( reference_data_dir, output_dir )
 	compare_similar_methods( output_dir )
 	
 	
 
-
-
+if __name__ == "__main__":
+	
+	test_plan_filename = sys.argv[1]
+	with open( test_plan_filename, "r" ) as f:
+		d = json.load( f )
+	
+	if "methods" in d:
+		methods = d["methods"]
+	if "meshes" in d:
+		meshes = d["meshes"]
+	if "frequencies" in d:
+		frequencies = d["frequencies"]
+	
+	if not os.path.isdir(output_dir):
+		os.makedirs(output_dir)
+	
+	run_permutations( methods, meshes, frequencies, output_dir )
 
 
 
