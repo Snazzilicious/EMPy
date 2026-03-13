@@ -12,9 +12,6 @@ import sys
 import json
 
 
-reference_data_dir = os.path.join( Path(__file__).absolute().parent, "reference_data" )
-output_dir = os.path.join( Path(__file__).absolute().parent, "test_data" )
-
 # Standard test plan (meshes are good from about 100-400MHz)
 methods = ["mfie", "ipo", "posbr"]
 meshes = ["Cylinder", "Plate", "Dihedral", "tooth", "Sphere"]
@@ -92,7 +89,7 @@ def run_permutations( methods, meshes, frequencies, output_dir ):
 	logfile.close()
 
 
-def compare_results( filename1, filename2, skip_datasets=None )
+def compare_results( filename1, filename2, skip_datasets=None ):
 	res1 = h5py.File( filename1, "r" )
 	res2 = h5py.File( filename2, "r" )
 	
@@ -103,14 +100,14 @@ def compare_results( filename1, filename2, skip_datasets=None )
 	
 	failed=[]
 	while len(queue) > 0:
-		res1,res2,dataset_name = queue.pop(0)
+		dataset1,dataset2,dataset_name = queue.pop(0)
 
-		if hasattr( res1, "keys" ):
-			for k in res1|res2: # set union
+		if hasattr( dataset1, "keys" ):
+			for k in set(dataset1).union(set(dataset2)):
 				if not k in skip_datasets:
-					queue.append( (res1[k],res2[k],k) )
+					queue.append( (dataset1[k],dataset2[k],k) )
 		
-		elif not np.allclose( res1[:,:], res2[:,:] ):
+		elif not np.allclose( dataset1[:,:], dataset2[:,:] ):
 			failed.append(dataset_name)
 	
 	res1.close()
@@ -119,7 +116,10 @@ def compare_results( filename1, filename2, skip_datasets=None )
 	return failed
 
 
-def test_for_change( reference_dir, test_dir ):
+def test_for_change():
+
+	reference_dir = os.path.join( Path(__file__).absolute().parent, "reference_data" )
+	test_dir = os.path.join( Path(__file__).absolute().parent, "test_data" )
 
 	failed=[]
 	
@@ -140,7 +140,10 @@ def test_for_change( reference_dir, test_dir ):
 	assert len(failed) == 0
 
 
-def test_for_consistency( test_dir ):
+def test_for_consistency():
+
+	reference_dir = os.path.join( Path(__file__).absolute().parent, "reference_data" )
+	test_dir = os.path.join( Path(__file__).absolute().parent, "test_data" )
 
 	cases_to_compare = []
 	
@@ -180,17 +183,20 @@ def test_for_consistency( test_dir ):
 	
 
 if __name__ == "__main__":
+
+	output_dir = os.path.join( Path(__file__).absolute().parent, "test_data" )
 	
-	test_plan_filename = sys.argv[1]
-	with open( test_plan_filename, "r" ) as f:
-		d = json.load( f )
-	
-	if "methods" in d:
-		methods = d["methods"]
-	if "meshes" in d:
-		meshes = d["meshes"]
-	if "frequencies" in d:
-		frequencies = d["frequencies"]
+	if len(sys.argv) >= 2:
+		test_plan_filename = sys.argv[1]
+		with open( test_plan_filename, "r" ) as f:
+			d = json.load( f )
+		
+		if "methods" in d:
+			methods = d["methods"]
+		if "meshes" in d:
+			meshes = d["meshes"]
+		if "frequencies" in d:
+			frequencies = d["frequencies"]
 	
 	if not os.path.isdir(output_dir):
 		os.makedirs(output_dir)
