@@ -35,22 +35,12 @@ unk -> domains mapping
 	* create a report
 		* With timing too
 	* Full wave and asymptotic reference
-	* flat plate for asymptotics
-		* All mfie methods should match
-	* Simple Dihedral
-		* matrix and ray methods will differ
-		* mfie matrix methods should match
 	* mie series expressions on wikipedia
 	* mie python
 * Basis functions
 	* update mfie fill to use basis function mapping
 		* _After_ V&V is in place
 	* Map to domains - done
-	* get quadrature points & weights - done
-		* organized by Triangle
-		* ( npts, nTris, 3 )
-	* Evaluate RWGs
-		* and divergence
 	* Integrate Green's function
 		* try to only evaluate R once for each pair of points
 	* consider kwargs for additional, basis-specific parameters

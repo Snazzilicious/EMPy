@@ -149,7 +149,7 @@ def test_for_consistency( test_dir ):
 		for freq in frequencies:
 			cases_to_compare.append(( get_case_string( "mfie", "Plate", freq ), get_case_string( method, "Plate", freq ) ))
 	
-	# Dihedral: MFIE to IPO & hybrid
+	# Dihedral: MFIE to IPO & hybrid (not sure if posbr will match)
 	for method in ["ipo"]: # TODO add hybrid
 		for freq in frequencies:
 			cases_to_compare.append(( get_case_string( "mfie", "Dihedral", freq ), get_case_string( method, "Dihedral", freq ) ))
