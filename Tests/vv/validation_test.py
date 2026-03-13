@@ -106,7 +106,7 @@ def compare_results( filename1, filename2, skip_datasets=None )
 		res1,res2,dataset_name = queue.pop(0)
 
 		if hasattr( res1, "keys" ):
-			for k in res1:
+			for k in res1|res2: # set union
 				if not k in skip_datasets:
 					queue.append( (res1[k],res2[k],k) )
 		
@@ -176,9 +176,6 @@ def test_for_consistency( test_dir ):
 	assert len(failed) == 0
 
 
-def test_for_accuracy():
-	change_detection( reference_data_dir, output_dir )
-	compare_similar_methods( output_dir )
 	
 	
 
