@@ -1,76 +1,60 @@
 
 
+""" Make cluster tree """
+class ClusterTreeNode:
+	def __init__( self, begin_ind, end_ind, sorted_inds, pts ):
+		self.children = None
+		
+		self.begin = begin_ind
+		self.end = end_ind
+		
+		self.center = np.mean( pts[sorted_inds[self.begin:self.end]], axis=0 )
+		self.R = np.max( np.linalg.norm( pts[sorted_inds[self.begin:self.end]] - self.center, axis=1 ) )
+	
+	@property	
+	def n_members(self):
+		return self.end - self.begin
 
-def get_cluster_tree( pts, min_block_size=256 ):
 
-	sorted_inds = np.arange(len(pts))
-	range_stack = [ ( 0, len(pts) ) ]
+
+def get_cluster_tree( pts, max_diam_over_dist=1.0, min_block_size=256 ):
+
+	n_pts = len(pts)
+	sorted_inds = np.arange(n_pts)
+	root = ClusterTreeNode( 0, n_pts, sorted_inds, pts )
+	range_queue = [ root ]
 
 	while len(range_stack) > 0:
-		begin,end = range_stack.pop()
+		node = range_queue.pop(0)
 		
 		# Group spatially
-		pca = PCA( 1 )
-		dists = pca.fit_transform( pts[sorted_inds[begin:end]] )
-		reorder = np.argsort( dists )
-		sorted_inds[begin:end] = sorted_inds[begin:end][reorder]
+		positions = PCA( 1 ).fit_transform( pts[ sorted_inds[ node.begin:node.end ] ] ).reshape(-1)
+		reorder = np.argsort( positions )
+		positions = positions[ reorder ]
+		sorted_inds[ node.begin:node.end ] = sorted_inds[ node.begin:node.end ][ reorder ]
 		
-		# make new nodes for each group
-		node.children = [ InnerNode( ind_ranges[i], ind_ranges[i+1], sorted_inds, centroids ) for i in range(N_CHILDREN) ]
-
-		# push all the children onto a stack/queue
-		node_stack.extend([ child for child in node.children if child.n_members() >= MAX_MEMBERS ])
+		# Split on block boundary as close to halfway point as possible
+		mid_pos = (positions[0]+positions[-1])/2
+		partition_ind = np.searchsorted( positions, mid_pos )
+		partition_block_index = hmath.block_index( min_block_size, node.n_members, partition_ind )
+		parition_block_begin = hmath.block_begin( min_block_size, node.n_members, partition_block_index )
+		parition_block_end = parition_block_begin + hmath.block_size( min_block_size, node.n_members, partition_block_index )
+		if partition_ind < node.n_members / 2:
+			final_partition_ind = parition_block_begin
+		else:
+			final_partition_ind = parition_block_end
+		
+		node.children = [ ClusterTreeNode( node.begin, final_partition_ind, sorted_inds, pts ),
+							ClusterTreeNode( final_partition_ind, node.end, sorted_inds, pts ) ]
+		
+		# push children onto a queue
+		range_queue.extend([ child for child in node.children if hmath.num_blocks( min_block_size, child.n_members ) > 1 ])
 
 	return root, sorted_inds
 
 
-from sklearn.decomposition import PCA
 
+def partition_matrix( pts, max_diam_over_dist=1.0, min_block_size=256 ):
+	root, sorted_inds = get_cluster_tree( pts, max_diam_over_dist, min_block_size )
 
-def get_cluster_tree( pts, max_diam_over_dist=1.0 ):
-
-	# Sort all pts spatially,
-	pca = PCA( 1 ).fit( pts )
-	positions = pca.transform( pts ).reshape(-1)
-	reorder = np.argsort( positions )
-	positions = positions[ reorder ]
-	
-	# informed by Adm cond. 2*diam + dist = L, diam/dist = max_diam_over_dist
-	L = positions[-1]-positions[0]
-	dist = L / (2*max_diam_over_dist+1)
-	diam = ( L - dist ) / 2.0
-	
-	
-	
-	# doubly recurse the tree
-	# At each level, compare all pairs of groups of points for admissibility
-
-
-# 2*diam + dist = L
-# r = diam / dist
-# dist*r = diam
-# 2*r*dist + dist = L
-# dist = L / ( 2*r+1 )
-# diam = ( L - dist ) / 2
-
-pos1 = positions[0] + diam/2
-pca.inverse_transform( pos1 )
-pca.inverse_transform( [pos1] )
-centroids[ reorder[0] ]
-fig = plt.figure()
-ax = fig.add_subplot(projection='3d')
-ax.scatter(centroids[:,0],centroids[:,1],centroids[:,2])
-ax.scatter([-0.86855201],  [0.99209944], [ 0.79756457])
-pos2 = positions[-1] - diam/2
-pca.inverse_transform( [pos2] )
-ax.scatter([1.18824236],  [0.00124341], [-0.02540666])
-ax = fig.add_subplot(projection='3d')
-fig = plt.figure()
-ax = fig.add_subplot(projection='3d')
-ax.scatter(centroids[:,0],centroids[:,1],centroids[:,2])
-ax.scatter([1.18824236],  [0.00124341], [-0.02540666],s=[10])
-fig = plt.figure()
-ax = fig.add_subplot(projection='3d')
-ax.scatter(centroids[:,0],centroids[:,1],centroids[:,2])
-ax.scatter([1.18824236],  [0.00124341], [-0.02540666],s=[50])
-ax.scatter([-0.86855201],  [0.99209944], [ 0.79756457],s=[100])
+	return A, sorted_inds
