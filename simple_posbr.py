@@ -53,6 +53,41 @@ for obs_type in observations:
 nrhs = len(excitations)
 
 
+# Setup output file for observables
+if args.output is not None:
+	output = args.output
+
+from pathlib import Path
+if output is None:
+	output = "posbr_{0:s}_{1:.0f}Hz".format( Path(mesh_filename).stem, freq )
+
+f = h5py.File( output+".h5", 'w' )
+
+exc_to_obs={}
+for type_string in observations:
+	type_group = f.create_group( type_string )
+	for obs in observations[ type_string ]:
+		this_group = type_group.create_group( obs.label )
+		
+		if type_string == ep.Inputs.MonostaticDescriptor.type_string:
+			xzxz_angles = np.vstack([ [x,z,x,z] for x,z in obs.angles ])
+		elif type_string == ep.Inputs.BistaticDescriptor.type_string:
+			xzxz_angles = np.vstack([ [ *(obs.incident_angles), x,z ] for x,z in obs.angles ])
+		
+		angles_group = this_group.create_dataset( "angles", data=xzxz_angles )
+		angles_group.attrs["labels"] = np.bytes_("(x_angle_in, z_angle_in, x_angle_out, z_angle_out) in radians")
+		
+		ffs = this_group.create_dataset( "farfield", (obs.n_angles,4), dtype=np.complex128 )
+		ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
+		
+		for e in obs.get_excitations():
+			ename = str(e)
+			if ename in exc_to_obs:
+				exc_to_obs[ename].append( ( obs, ffs ) )
+			else:
+				exc_to_obs[ename] = [( obs, ffs )]
+
+
 ep.Logging.stdout("Observations and Excitations Parsed")
 
 
@@ -74,9 +109,6 @@ for ename in excitations:
 	# Shoot and bounce rays
 	n_rays = len(ray_dirs)
 	bounce_cnt = 0
-	currents=[np.zeros((1,3),dtype=np.complex128)]
-	current_pts=[np.zeros((1,3))]
-	current_wts=[np.array([0.0])]
 	while bounce_cnt < max_bounce_cnt and n_rays > 0:
 		# trace rays in queue to get collisions
 		struck_face_inds = tracer.intersects_first( ray_orgs, ray_dirs )
@@ -107,9 +139,11 @@ for ename in excitations:
 		
 		# compute currents
 		J = 2 * np.cross( struck_normals, ray_pols )
-		currents.append( J.copy() )
-		current_pts.append( ray_orgs.copy() )
-		current_wts.append( ray_spacing**2 / np.abs( dir_dot_normal ) )
+		wts = ray_spacing**2 / np.abs( dir_dot_normal )
+		
+		# update any observations based on this excitation
+		for obs,ffs in exc_to_obs[ename]:
+			obs.update_observation( k, ename, J, ray_orgs, wts, fld_type="H", out=ffs )
 		
 		# compute reflected polarization
 		ray_pols = np.transpose( np.cross( J, ray_dirs ).T / ( 2 * np.abs( dir_dot_normal ) ) )
@@ -119,43 +153,7 @@ for ename in excitations:
 		bounce_cnt += 1
 		n_rays = len(ray_dirs)
 
-
-	J_final = np.vstack(currents)
-	J_final_pts = np.vstack(current_pts)
-	J_final_wts = np.concatenate(current_wts)
-	saved_currents[ename] = ( J_final, J_final_pts, J_final_wts )
-
-
-	ep.Logging.stdout(f"Solution computed for {ename}")
-
-
-# Compute observables
-if args.output is not None:
-	output = args.output
-
-from pathlib import Path
-if output is None:
-	output = "mfie_{0:s}_{1:.0f}Hz".format( Path(mesh_filename).stem, freq )
-
-f = h5py.File( output+".h5", 'w' )
-
-for type_string in observations:
-	type_group = f.create_group( type_string )
-	for obs in observations[ type_string ]:
-		this_group = type_group.create_group( obs.label )
-		
-		if type_string == ep.Inputs.MonostaticDescriptor.type_string:
-			xzxz_angles = np.vstack([ [x,z,x,z] for x,z in obs.angles ])
-		elif type_string == ep.Inputs.BistaticDescriptor.type_string:
-			xzxz_angles = np.vstack([ [ *(obs.incident_angles), x,z ] for x,z in obs.angles ])
-		
-		angles_group = this_group.create_dataset( "angles", data=xzxz_angles )
-		angles_group.attrs["labels"] = np.bytes_("(x_angle_in, z_angle_in, x_angle_out, z_angle_out) in radians")
-		
-		ffs = this_group.create_dataset( "farfield", (obs.n_angles,4), dtype=np.complex128 )
-		ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
-		
-		obs.compute_observation( k, saved_currents[0], saved_currents[1], saved_currents[2], fld_type="H", out=ffs )
+	ep.Logging.stdout(f"Solution(s) computed for {ename}")
 
 
 f.close()

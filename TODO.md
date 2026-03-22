@@ -7,13 +7,6 @@ unk -> domains mapping
 	RWGs (basis function attribution)
 	generic integration
 
-* Bug in observation design
-	* incompatible with POSBR framework
-		* need to update posbr
-	* should really support incremental calculation - done
-		* one excitation at a time
-		* adds to "out" argument
-		* can be a separate method to the bulk operation
 * Ensure spsolve is using the optimal solver
 	* Only uses umfpack for vector RHSs
 	* May be trying to fill X as sparse
@@ -32,7 +25,7 @@ unk -> domains mapping
 		3. Script to conduct trusted-reference qualitative comparison
 			a. MFIE to Full wave - done
 			b. POSBR to ray-tracing code
-	* create a report
+	* create a report - done
 		* With timing too
 	* Full wave and asymptotic reference
 	* mie series expressions on wikipedia

@@ -139,7 +139,7 @@ class MonostaticDescriptor :
 		self.angles=xz_angles
 		
 		excs = self.get_excitations()
-		self.exc_inds= { k : i for i,k in enumerate(excs) }
+		self.exc_inds= { str(e) : i for i,e in enumerate(excs) }
 		
 	
 	@property
@@ -187,7 +187,7 @@ class MonostaticDescriptor :
 		obs_x_ang, obs_z_ang = self.angles[ i_ang, : ]
 		obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
 		tmp_ff = fld_evaluator( obs_dir, k, J, pts, wts )
-		ff_x, ff_z = EM.projected_farfield( self.angles, tmp_ff.reshape((1,3)) )
+		ff_x, ff_z = EM.projected_farfield( self.angles[i_ang,:].reshape((1,2)), tmp_ff.reshape((1,3)) )
 		
 		out[ i_ang, 2*i_coord + 0 ] += ff_x
 		out[ i_ang, 2*i_coord + 1 ] += ff_z

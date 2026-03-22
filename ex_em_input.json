@@ -1,5 +1,5 @@
 {
-	"mesh_filename" : "/home/ian/EMPy/Tests/Plate.vtk",
+	"mesh_filename" : "/home/iholloway/EMPy/Tests/meshes/Plate.vtk",
 	"frequency" : 400e6,
 	"observations" : [
 		{
