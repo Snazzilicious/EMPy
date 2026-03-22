@@ -149,9 +149,9 @@ def G( x, y, k ):
 	"""Helmholtz Green's function.
 	
 	Arguments
-		x : array-like of floats
+		x : array-like of floats, shape ( N, 3 )
 			The field or observation point.
-		y : array-like of floats
+		y : array-like of floats, shape ( N, 3 )
 			The source point.
 		k : float
 			The wave number in radians per meter.
@@ -167,9 +167,9 @@ def gradx_G( x, y, k ):
 	"""Gradient of the Helmholtz Green's function with respect to x.
 	
 	Arguments
-		x : array-like of floats
+		x : array-like of floats, shape ( N, 3 )
 			The field or observation point.
-		y : array-like of floats
+		y : array-like of floats, shape ( N, 3 )
 			The source point.
 		k : float
 			The wave number in radians per meter.
@@ -211,9 +211,9 @@ def G_extracted( x, y, k ):
 	The calculation is accomplished via Taylor series, so is only valid out to about k*R = 0.1.
 	
 	Arguments
-		x : array-like of floats
+		x : array-like of floats, shape ( N, 3 )
 			The field or observation point.
-		y : array-like of floats
+		y : array-like of floats, shape ( N, 3 )
 			The source point.
 		k : float
 			The wave number in radians per meter.
@@ -238,6 +238,24 @@ def G_extracted_correction( tri_area ):
 from .Geometry import r_hat
 
 def E_farfield( obs_dir, k, currents, pts, wts ):
+	"""Computes the electric far field scattered by electric currents.
+	
+	Arguments
+		obs_dir : array-like of floats, shape ( N, 3 )
+			Unit vector in the observation direction.
+		k : float
+			The wave number in radians per meter.
+		currents : array-like of complex, shape ( N, 3 )
+			The electric currents radiating the E field.
+		pts : array-like of floats, shape ( N, 3 )
+			The points in 3D space at which the currents were evaluated.
+		wts : array-like of floats of length N
+			The numerical integration weights for each of the points.
+	
+	Returns
+		E_ff : array-like of complex of length 3
+			The electric far field scattered in the direction obs_dir.
+	"""
 	w = omega_from_k(k)
 	
 	ff = ( 1j * w * mu ) * np.sum( wts * G_ff( obs_dir, pts, k ) * currents.T, axis=1 )
@@ -246,6 +264,27 @@ def E_farfield( obs_dir, k, currents, pts, wts ):
 	return ff
 
 def bistatic_E_field( x_z_angles, k, currents, pts, wts ):
+	"""Computes the electric far field scattered by electric currents
+	in a variety of directions.
+	
+	Arguments
+		x_z_angles : array-like of floats, shape ( M, 2 )
+			The angles, in radians defining the scattering directions for each far field evaluation.
+			x_z_angles[i,0] is the angle from the x-axis in the XY plane and x_z_angles[i,1] is from the z-axis,
+			for the ith observation direction.
+		k : float
+			The wave number in radians per meter.
+		currents : array-like of complex, shape ( N, 3 )
+			The electric currents radiating the E field.
+		pts : array-like of floats, shape ( N, 3 )
+			The points in 3D space at which the currents were evaluated.
+		wts : array-like of floats of length N
+			The numerical integration weights for each of the points.
+	
+	Returns
+		E_ff : array-like of complex, shape ( M, 3 )
+			The electric far field scattered in each direction defined by the x_z_angles.
+	"""
 	ffs=np.zeros([len(x_z_angles),3],dtype=np.complex128)
 	
 	for i,(x_angle,z_angle) in enumerate(x_z_angles):
@@ -270,6 +309,24 @@ def E_farfield_at_pos( origin, pos, k, currents, pts, wts ):
 """Working with H field
 """
 def H_farfield( obs_dir, k, currents, pts, wts ):
+	"""Computes the magnetic far field scattered by electric currents.
+	
+	Arguments
+		obs_dir : array-like of floats, shape ( N, 3 )
+			Unit vector in the observation direction.
+		k : float
+			The wave number in radians per meter.
+		currents : array-like of complex, shape ( N, 3 )
+			The electric currents radiating the H field.
+		pts : array-like of floats, shape ( N, 3 )
+			The points in 3D space at which the currents were evaluated.
+		wts : array-like of floats of length N
+			The numerical integration weights for each of the points.
+	
+	Returns
+		H_ff : array-like of complex of length 3
+			The magnetic far field scattered in the direction obs_dir.
+	"""
 	V = np.cross( currents, obs_dir )
 	ff = ( -1j * k ) * np.sum( wts * G_ff( obs_dir, pts, k ) * V.T, axis=1 )
 	
@@ -277,7 +334,27 @@ def H_farfield( obs_dir, k, currents, pts, wts ):
 	
 
 def bistatic_H_field( x_z_angles, k, currents, pts, wts ):
+	"""Computes the magnetic far field scattered by electric currents
+	in a variety of directions.
 	
+	Arguments
+		x_z_angles : array-like of floats, shape ( M, 2 )
+			The angles, in radians defining the scattering directions for each far field evaluation.
+			x_z_angles[i,0] is the angle from the x-axis in the XY plane and x_z_angles[i,1] is from the z-axis,
+			for the ith observation direction.
+		k : float
+			The wave number in radians per meter.
+		currents : array-like of complex, shape ( N, 3 )
+			The electric currents radiating the H field.
+		pts : array-like of floats, shape ( N, 3 )
+			The points in 3D space at which the currents were evaluated.
+		wts : array-like of floats of length N
+			The numerical integration weights for each of the points.
+	
+	Returns
+		H_ff : array-like of complex, shape ( M, 3 )
+			The magnetic far field scattered in each direction defined by the x_z_angles.
+	"""
 	ffs=np.zeros([len(x_z_angles),3],dtype=np.complex128)
 	
 	for i,(x_angle,z_angle) in enumerate(x_z_angles):

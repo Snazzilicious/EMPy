@@ -2,6 +2,7 @@
 import numpy as np
 
 from .. import EM
+from .. import Geometry
 
 
 def test_G_gradients():
@@ -9,8 +10,8 @@ def test_G_gradients():
 	k = 1.0
 	N = 10
 
-	x = 2*np.random.random((10,3))-1
-	y = 2*np.random.random((10,3))-1
+	x = 2*np.random.random((N,3))-1
+	y = 2*np.random.random((N,3))-1
 	
 	G, dG, ddG = EM.Helmholtz_G( x, y, k, compute_dG=True, compute_ddG=True )
 	
@@ -43,7 +44,7 @@ def test_G_ff():
 	R = np.linalg.norm(x)
 	obs_dir = x / R
 	
-	y = 2*np.random.random((10,3))-1
+	y = 2*np.random.random((N,3))-1
 	
 	G = EM.Helmholtz_G( x, y, k )
 	G_ff = EM.G_ff( obs_dir, y, k )
@@ -51,3 +52,30 @@ def test_G_ff():
 	phase = np.exp( -1j * k * R )
 	
 	assert np.allclose( R*G, phase*G_ff )
+
+
+def test_farfields():
+	
+	k = 0.9
+	N = 10
+	M = 10
+
+	J = 2*np.random.random((N,3))-1 + 1j*(2*np.random.random((N,3))-1)
+	pts = 2*np.random.random((N,3))
+	wts = 0.5*np.ones(N)
+	
+	xz_angles = np.deg2rad( np.column_stack(( np.linspace( 0, 180, M ), 90*np.ones(M) )) )
+	
+	H = EM.bistatic_H_field( xz_angles, k, J, pts, wts )
+	E = EM.bistatic_E_field( xz_angles, k, J, pts, wts )
+	
+	for i in range(M):
+		x,z = xz_angles[i]
+		p = Geometry.r_hat( x,z )
+		
+		assert np.allclose( H[i], EM.H_from_E( p, E[i] ) )
+		assert np.allclose( E[i], EM.E_from_H( p, H[i] ) )
+	
+	
+	
+	
