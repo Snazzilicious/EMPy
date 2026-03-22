@@ -161,7 +161,7 @@ for type_string in observations:
 		ffs = this_group.create_dataset( "farfield", (obs.n_angles,4), dtype=np.complex128 )
 		ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
 		
-		obs.compute_observation( k, current_group, centroids, areas, out=ffs )
+		obs.compute_observation( k, current_group, centroids, areas, fld_type="H", out=ffs )
 	
 
 f.close()

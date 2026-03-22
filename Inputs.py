@@ -159,18 +159,24 @@ class MonostaticDescriptor :
 		return excs
 	
 	
-	def compute_observation( self, k, J_dict, pts, wts, out=None ):
+	def compute_observation( self, k, J_dict, pts, wts, fld_type="E", out=None ):
 		
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 
 		for exc_str in self.exc_inds:
-			self.update_observation( k, exc_str, J_dict[exc_str][:,:], pts, wts, out )
+			self.update_observation( k, exc_str, J_dict[exc_str][:,:], pts, wts, fld_type, out )
 		
 		return out
 	
-	def update_observation( self, k, exc_str, J, pts, wts, out=None ):
+	def update_observation( self, k, exc_str, J, pts, wts, fld_type="E", out=None ):
 		
+		if fld_type == "E":
+			fld_evaluator = EM.E_farfield
+		elif fld_type == "H":
+			fld_evaluator = EM.H_farfield
+		else:
+			raise ValueError(f"Invalid value for fld_type, {fld_type}, must be 'E' or 'H'.")
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 		
@@ -180,7 +186,7 @@ class MonostaticDescriptor :
 		
 		obs_x_ang, obs_z_ang = self.angles[ i_ang, : ]
 		obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
-		tmp_ff = EM.H_farfield( obs_dir, k, J, pts, wts )
+		tmp_ff = fld_evaluator( obs_dir, k, J, pts, wts )
 		ff_x, ff_z = EM.projected_farfield( self.angles, tmp_ff.reshape((1,3)) )
 		
 		out[ i_ang, 2*i_coord + 0 ] += ff_x
@@ -247,18 +253,24 @@ class BistaticDescriptor :
 		pw_z_ang = np.pi - self.z_in
 		return [ PlanewaveDescriptor( pw_x_ang, pw_z_ang, -1.0, 0.0), PlanewaveDescriptor( pw_x_ang, pw_z_ang, 0.0, 1.0) ]
 	
-	def compute_observation( self, k, J_dict, pts, wts, out=None ):
+	def compute_observation( self, k, J_dict, pts, wts, fld_type="E", out=None ):
 		
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 		
 		for exc_str in self.exc_inds:
-			self.update_observation( k, exc_str, J_dict[exc_str][:,:], pts, wts, out=out )
+			self.update_observation( k, exc_str, J_dict[exc_str][:,:], pts, wts, fld_type, out )
 
 		return out
 	
-	def update_observation( self, k, exc_str, J, pts, wts, out=None ):
+	def update_observation( self, k, exc_str, J, pts, wts, fld_type="E", out=None ):
 		
+		if fld_type == "E":
+			fld_evaluator = EM.E_farfield
+		elif fld_type == "H":
+			fld_evaluator = EM.H_farfield
+		else:
+			raise ValueError(f"Invalid value for fld_type, {fld_type}, must be 'E' or 'H'.")
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 		tmp_ffs = np.zeros( (self.n_angles,3), dtype=np.complex128 )
@@ -267,7 +279,7 @@ class BistaticDescriptor :
 		
 		for i, (obs_x_ang, obs_z_ang) in enumerate(self.angles):
 			obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
-			tmp_ffs[i,:] = EM.H_farfield( obs_dir, k, J, pts, wts )
+			tmp_ffs[i,:] = fld_evaluator( obs_dir, k, J, pts, wts )
 		
 		ff_x, ff_z = EM.projected_farfield( self.angles, tmp_ffs )
 		out[:,0 + 2*exc_i] += ff_x

@@ -1,5 +1,11 @@
 
+import numpy as np
+import sys
+
+sys.path.insert( 0, "/home/iholloway/" )
 import EMPy as ep
+
+
 
 class FirstHitPO :
 	def __init__( self, mesh_filename ):
@@ -7,7 +13,7 @@ class FirstHitPO :
 		self.centroids = ep.Mesh.get_centroids( vertices, faces )
 		self.normals, _,_, self.areas = ep.Mesh.local_basis_areas( vertices, faces )
 		
-	def get_fld( frequency_list, angles, angle_units="radians" ):
+	def get_fld( self, frequency_list, angles, angle_units="radians" ):
 		
 		if not hasattr( frequency_list, "__iter__" ):
 			frequency_list = [ frequency_list ]
@@ -17,7 +23,7 @@ class FirstHitPO :
 		flds = np.zeros( np.shape(frequency_list) + angles.shape, dtype=np.complex128 )
 		
 		for i_ang, ( x_in, z_in, x_out, z_out ) in enumerate(angles):
-			obs = ep.Inputs.BistaticDescriptor( x_in, z_in, np.array([ x_out, z_out ]).reshape((1,4)), "" )
+			obs = ep.Inputs.BistaticDescriptor( x_in, z_in, np.array([ x_out, z_out ]).reshape((1,2)), "" )
 			
 			for e in obs.get_excitations():
 				illuminated = ep.IPO.is_illuminated_pw( e.direction, self.normals )
