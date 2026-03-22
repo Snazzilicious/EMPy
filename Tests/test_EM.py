@@ -31,3 +31,23 @@ def test_G_gradients():
 		assert np.max(np.abs( deltaG - dG[:,di] )) < dx
 		
 		assert np.max(np.abs( delta_delta_G - ddG[:,:,di] )) < dx
+
+
+def test_G_ff():
+	
+	k = 1.2
+	N = 10
+	
+	R = 1e9
+	x = R*( 2*np.random.random(3)-1 )
+	R = np.linalg.norm(x)
+	obs_dir = x / R
+	
+	y = 2*np.random.random((10,3))-1
+	
+	G = EM.Helmholtz_G( x, y, k )
+	G_ff = EM.G_ff( obs_dir, y, k )
+	
+	phase = np.exp( -1j * k * R )
+	
+	assert np.allclose( R*G, phase*G_ff )

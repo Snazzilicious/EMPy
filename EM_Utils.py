@@ -187,7 +187,21 @@ def gradx_G( x, y, k ):
 	
 
 def G_ff( p, y, k ):
-	return np.exp( 1j * k * np.vecdot( p, y ) ) / (4*np.pi)
+	"""Approximate Helmholtz Green's function for large observation distance.
+	
+	Arguments
+		p : array-like of floats, shape ( N, 3 )
+			Unit vector in the observation direction.
+		y : array-like of floats, shape ( N, 3 )
+			The source point.
+		k : float
+			The wave number in radians per meter.
+	
+	Returns
+		G_ff : array-like of floats
+			The value of the farfield Helmholtz Green's function evaluted at all pairs of points passed in.
+	"""
+	return -np.exp( 1j * k * np.vecdot( p, y ) ) / (4*np.pi)
 
 
 def G_extracted( x, y, k ):
