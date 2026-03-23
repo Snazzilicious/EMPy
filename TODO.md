@@ -66,6 +66,11 @@ unk -> domains mapping
 	* Use out= in numpy routines
 	* lineprofiler
 * Replace `faces` with `elements`
+	* user a pandas dataframe probably instead of dict
+* Merge MFIE-based methods into 1
+	* Maybe freeze simple_* versions for instructional purposes (move to Old/)
+	* Use hMatrix instead of dense or sparse
+	* Might want to add sparse matrices to hMatrix
 
 
 #### Modules
