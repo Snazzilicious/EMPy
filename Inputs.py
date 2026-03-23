@@ -3,8 +3,6 @@
 
 from argparse import ArgumentParser
 
-"""Interprets metric/si prefixes specified on units. e.g. '1.2G' -> 1.2e9
-"""
 def parse_si_prefix(s):
 	"""Parses a float from a string that may contain a magnitude prefix, e.g. '5.5G' parses to 5.5e9.
 	"""

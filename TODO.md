@@ -12,6 +12,8 @@ unk -> domains mapping
 	* May be trying to fill X as sparse
 	* superLU runs out of memory on denser problems
 	* SuperLU still slower on tooth
+	* Use hMatrix for this
+		* need a blockwise visibility evaluation
 * V&V Tests
 	* TODO
 		1. Adtl quantitative tests
@@ -47,6 +49,7 @@ unk -> domains mapping
 	* POSBR
 	* IPO
 	* hmath
+	* MOM
 * PyTests
 	* Mesh readers & writers
 	* spherical to/from cartesian
@@ -61,6 +64,7 @@ unk -> domains mapping
 	* and build
 * Performance profiling and improvment
 	* Use out= in numpy routines
+	* lineprofiler
 * Replace `faces` with `elements`
 
 
