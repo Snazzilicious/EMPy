@@ -5,3 +5,4 @@ from .hMatrix_todense import hMatrix_todense as todense
 from .hMatrixGEMM import hMatrixGEMM as GEMM
 from .hMatrixTRSM import hMatrixTRSM as TRSM
 from .hMatrixGETRF import hMatrixGETRF as GETRF
+from . import clustering

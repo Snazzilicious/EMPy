@@ -1,19 +1,14 @@
 
 V&V
-ACA
+ACA (clustering)
+	test cluster tree
+	write make hMatrix
+	write make ipo hMatrix
+	write ACA algorithm
 unk -> domains mapping
-	cluster
-	generic filler
-	RWGs (basis function attribution)
-	generic integration
+	filler interface
+	generic integration - offload pts and wts responsibility
 
-* Ensure spsolve is using the optimal solver
-	* Only uses umfpack for vector RHSs
-	* May be trying to fill X as sparse
-	* superLU runs out of memory on denser problems
-	* SuperLU still slower on tooth
-	* Use hMatrix for this
-		* need a blockwise visibility evaluation
 * V&V Tests
 	* TODO
 		1. Adtl quantitative tests
@@ -62,7 +57,7 @@ unk -> domains mapping
 		* requires build against Python's mpi
 * Pythonic installation
 	* and build
-* Performance profiling and improvment
+* Performance profiling and improvement
 	* Use out= in numpy routines
 	* lineprofiler
 * Replace `faces` with `elements`
