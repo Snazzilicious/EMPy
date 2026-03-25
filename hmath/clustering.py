@@ -24,10 +24,10 @@ def get_cluster_tree( pts, min_block_size=256 ):
 	n_pts = len(pts)
 	sorted_inds = np.arange(n_pts)
 	root = ClusterTreeNode( 0, n_pts, sorted_inds, pts )
-	range_queue = [ root ]
+	queue = [ root ]
 
-	while len(range_queue) > 0:
-		node = range_queue.pop(0)
+	while len(queue) > 0:
+		node = queue.pop(0)
 		
 		# Group spatially
 		positions = PCA( 1 ).fit_transform( pts[ sorted_inds[ node.begin:node.end ] ] ).reshape(-1)
@@ -51,28 +51,88 @@ def get_cluster_tree( pts, min_block_size=256 ):
 							ClusterTreeNode( final_partition_ind, node.end, sorted_inds, pts ) ]
 		
 		# push children onto a queue
-		range_queue.extend([ child for child in node.children if num_blocks( min_block_size, child.n_members ) > 1 ])
+		queue.extend([ child for child in node.children if num_blocks( min_block_size, child.n_members ) > 1 ])
 
 	return root, sorted_inds
 
 
 def get_cluster_labels( root, sorted_inds ):
-	node_stack=[root]
+	queue=[root]
 	cluster_labels=[]
-	while len(node_stack) > 0:
+	while len(queue) > 0:
 		cluster_labels.append( -np.ones( len(sorted_inds), dtype=np.int64 ) )
-		new_node_stack = []
-		for i,node in enumerate(node_stack):
+		new_queue = []
+		for i,node in enumerate(queue):
 			cluster_labels[-1][sorted_inds[node.begin:node.end]] = i
 			if node.children is not None:
-				new_node_stack.extend(node.children)
+				new_queue.extend(node.children)
 		
-		node_stack=new_node_stack
+		queue=new_queue
 	
 	return cluster_labels
 
 
-def partition_matrix( pts, max_diam_over_dist=1.0, min_block_size=256 ):
-	root, sorted_inds = get_cluster_tree( pts, min_block_size )
 
-	return A, sorted_inds
+def partition_matrix( hMat, row_cluster_tree_root, col_cluster_tree_root, max_diam_over_dist=1.0 ):
+
+	queue = [( hMat[:,:], row_cluster_tree_root, col_cluster_tree_root )]
+	
+	while len(queue) > 0:
+		
+		a, rows, cols = queue.pop(0)
+		
+		dist = np.linalg.norm( rows.center - cols.center ) + rows.R + cols.R
+		diam = 2*max( rows.R, cols.R )
+		
+		if diam < max_diam_over_dist * dist :
+			# mark as low rank
+			a.get_parent().insert_lowrank()
+		
+		else:
+			if rows.children is not None and cols.children is not None:
+				row_children = rows.children
+				col_children = cols.children
+			elif rows.children is None and cols.children is not None :
+				row_children = [rows]
+				col_children = cols.children
+			elif rows.children is not None and cols.children is None:
+				row_children = rows.children
+				col_children = [cols]
+			else:
+				continue
+			
+			# parition a
+			row_parts = [ child.begin - rows.begin for child in row_children ]
+			col_parts = [ child.begin - cols.begin for child in col_children ]
+			a.get_parent().partition( row_parts, col_parts )
+			
+			# push new partitions onto queue
+			for row_child in row_children:
+				for col_child in col_children:
+				
+					# Node begin & end are global, but slicing is local
+					row_begin = row_child.begin - rows.begin
+					row_end = row_child.end - rows.begin
+					col_begin = col_child.begin - cols.begin
+					col_end = col_child.end - cols.begin
+
+					new_a = a[ row_begin:row_end, col_begin:col_end ]
+					
+					queue.append(( new_a, row_child, col_child ))
+
+	return hMat
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
