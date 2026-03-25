@@ -34,6 +34,7 @@
 
 \section{Derivation of Integral Equations from Maxwell's Equations}
 
+
 Maxwell's Equations are
 \begin{equation}
 	\Div\mathbf{E} = \frac{\rho_e}{\epsilon_0}
@@ -48,7 +49,7 @@ Maxwell's Equations are
 	\Curl\mathbf{H} = \mathbf{J} + \epsilon_0\frac{d\mathbf{E}}{dt}
 \end{equation}
 \begin{equation}
-	\frac{d\rho_e}{dt} + \Div\mathbf{J} = 0.
+	\frac{d\rho_e}{dt} + \Div\mathbf{J} = 0
 \end{equation}
 \begin{equation}
 	\frac{d\rho_m}{dt} + \Div\mathbf{M} = 0.
@@ -68,7 +69,7 @@ We also will assume time-harmonic solutions, e.g. $\mathbf{E}(x,t)=\mathbf{E}(x)
 	\Curl\mathbf{H} = \mathbf{J} + i\omega\epsilon_0\mathbf{E}
 \end{equation}
 \begin{equation}
-	i\omega\rho_e + \Div\mathbf{J} = 0.
+	i\omega\rho_e + \Div\mathbf{J} = 0
 \end{equation}
 \begin{equation}
 	i\omega\rho_m + \Div\mathbf{M} = 0.
@@ -77,12 +78,17 @@ We also will assume time-harmonic solutions, e.g. $\mathbf{E}(x,t)=\mathbf{E}(x)
 
 To establish an integral representation of the equation, we first let
 \begin{equation}
-	\mathbf{E} = \mathbf{A} + \nabla\phi,
+	\mathbf{E} = \mathbf{A} + \nabla\phi + \Curl\mathbf{F},
 \end{equation}
-where $\mathbf{A}$ is some vector function and $\phi$ some scalar function.
+where $\mathbf{A}$ and $\mathbf{F}$ are some vector functions and $\phi$ some scalar function.
 We then plug this into the curl-E equation to get
 \begin{equation}
-	\mathbf{H} = -\frac{1}{i\omega\mu_0}\left( \Curl\mathbf{A} + \mathbf{M} \right).
+	\mathbf{H} =
+	-\frac{1}{i\omega\mu_0}\left(
+	\Curl\mathbf{A}
+	+ \Curl\Curl\mathbf{F}
+	+ \mathbf{M}
+	\right).
 \end{equation}
 Upon plugging this into the divergence-H equation we get
 \begin{equation}
@@ -92,85 +98,280 @@ which satisfies the magnetic charge continuity equation.
 
 We now plug the equations for $\mathbf{E}$ and $\mathbf{H}$ into the curl-H equation which gives
 \begin{equation}
-	-\frac{1}{i\omega\mu_0}\Curl\Curl\mathbf{A}
-	-\frac{1}{i\omega\mu_0}\Curl\mathbf{M}
+	-\frac{1}{i\omega\mu_0}\left(
+	\Curl\Curl\mathbf{A}
+	+ \Curl\left( \nabla(\Div\mathbf{F})-\nabla^2\mathbf{F} \right)
+	+ \Curl\mathbf{M}
+	\right)
 	=
 	\mathbf{J}
-	+ i\omega\epsilon_0\mathbf{A}
-	+ i\omega\epsilon_0\nabla\phi,
+	+ i\omega\epsilon_0\left(
+	\mathbf{A}
+	+ \nabla\phi
+	+ \Curl\mathbf{F}
+	\right),
 \end{equation}
 \begin{equation}
 	\nabla(\Div\mathbf{A}) - \nabla^2\mathbf{A}
+	- \Curl\nabla^2\mathbf{F}
 	+ \Curl\mathbf{M}
 	=
 	-i\omega\mu_0\mathbf{J}
-	+ \omega^2\mu_0\epsilon_0\mathbf{A}
-	+ \omega^2\mu_0\epsilon_0\nabla\phi,
+	+ \omega^2\mu_0\epsilon_0\left(
+	\mathbf{A}
+	+ \nabla\phi
+	+ \Curl\mathbf{F}
+	\right),
 \end{equation}
 \begin{equation}
+	\left(
 	\nabla^2\mathbf{A}
 	+ \omega^2\mu_0\epsilon_0\mathbf{A}
-	=
-	i\omega\mu_0\mathbf{J}
-	+ \Curl\mathbf{M}
-	+ \nabla(\Div\mathbf{A} - \omega^2\mu_0\epsilon_0\phi).
+	- i\omega\mu_0\mathbf{J}
+	\right)
+	+
+	\Curl\left(
+	\nabla^2\mathbf{F}
+	+ \omega^2\mu_0\epsilon_0\mathbf{F}
+	- \mathbf{M}
+	\right)
+	+ \nabla(\Div\mathbf{A} - \omega^2\mu_0\epsilon_0\phi)
+	=0.
 \end{equation}
-If we set,
+This can be satisfied if we set,
 \begin{equation}
-	\phi = \frac{1}{\omega^2\mu_0\epsilon_0}\Div\mathbf{A},
+	\phi = \frac{1}{k^2}\Div\mathbf{A},
 \end{equation}
-then we have
+\begin{equation}
+	\nabla^2\mathbf{F}
+	+ k^2\mathbf{F}
+	=
+	\mathbf{M}
+\end{equation}
+and
 \begin{equation}
 	\nabla^2\mathbf{A}
-	+ \omega^2\mu_0\epsilon_0\mathbf{A}
+	+ k^2\mathbf{A}
 	=
-	i\omega\mu_0\mathbf{J}
-	+ \Curl\mathbf{M}
+	i\omega\mu_0\mathbf{J},
 \end{equation}
-which is the Helmholtz Equation.
-Before solving this, we plug the expression for $\mathbf{E}$ and the electric charge continuity equation
+where we have defined $k=\omega\sqrt{\mu_0\epsilon_0}$.
+We now plug the expression for $\mathbf{E}$ and the electric charge continuity equation
 into the divergence-E equation to get
 \begin{equation}
 	\Div\mathbf{A} + \nabla^2\phi = -\frac{1}{i\omega\epsilon_0}\Div\mathbf{J}
 \end{equation}
 \begin{equation}
-	\nabla^2\phi + \omega^2\mu_0\epsilon_0\phi = -\frac{1}{i\omega\epsilon_0}\Div\mathbf{J}
+	\nabla^2\phi + k^2\phi = -\frac{1}{i\omega\epsilon_0}\Div\mathbf{J}
 \end{equation}
-which is also a Helmholtz Equation.
-
+which provides and alternative equation for $\phi$.
+We now have multiple Helmholtz Equations which are of the form
+\begin{equation}
+	\nabla^2u + k^2u = f.
+\end{equation}
 The solution to the Helmholtz Equation can be computed via Green's function.
 That is
 \begin{equation}
-	\nabla^2u + k^2u = f
-	\Leftrightarrow
 	u(x) = \int G(x,x')f(x') \,dx'.
 \end{equation}
-So, we can now write
+Conveniently all of our Helmholtz Equations have the same parameter $k$,
+and so can be solved using the same Green's function.
+We can now write
 \begin{equation}
-	\mathbf{A} = \int G\left( i\omega\mu_0\mathbf{J} + \pCurl\mathbf{M} \right) \,dx'
+	\mathbf{A} = i\omega\mu_0 \int G\mathbf{J} \,dx'
 \end{equation}
-and also
+and
 \begin{equation}
-	\phi = -\frac{1}{i\omega\epsilon_0} \int G \pDiv\mathbf{J} \,dx'
+	\phi = \frac{i\omega\mu_0}{k^2}\Div\int G\mathbf{J} \,dx'
+	\text{ or }
+	-\frac{1}{i\omega\epsilon_0} \int G \pDiv\mathbf{J} \,dx'
 \end{equation}
-We now can write down the integral equations for $\mathbf{E}$ and $\mathbf{H}$.
+and
+\begin{equation}
+	\mathbf{F} = \int G\mathbf{M} \,dx'.
+\end{equation}
+We can now write down the integral equations for $\mathbf{E}$ and $\mathbf{H}$.
+For $\mathbf{E}$ we have
 \begin{equation}
 	\mathbf{E} =
-	\left(1 + \frac{1}{\omega^2\mu_0\epsilon_0}\nabla\Div\right)
-	\int G\left( i\omega\mu_0\mathbf{J} + \pCurl\mathbf{M} \right) \,dx'
+	i\omega\mu_0\left(1 + \frac{1}{k^2}\nabla\Div\right)
+	\int G\mathbf{J} \,dx'
+	+ \Curl\int G\mathbf{M} \,dx',
 \end{equation}
 or
 \begin{equation}
 	\mathbf{E} =
-	\int G\left( i\omega\mu_0\mathbf{J} + \pCurl\mathbf{M} \right)
-	- \frac{1}{i\omega\epsilon_0} \nabla G \pDiv\mathbf{J} \,dx'
+	i\omega\mu_0\int G\mathbf{J} \,dx'
+	-\frac{1}{i\omega\epsilon_0} \nabla \int G\pDiv\mathbf{J} \,dx'
+	+ \Curl\int G\mathbf{M} \,dx'.
+\end{equation}
+For $\mathbf{H}$ we first use $\nabla^2\mathbf{F} + k^2\mathbf{F} = \mathbf{M}$ to rewrite the expression as
+\begin{equation}
+	\mathbf{H} =
+	-\frac{1}{i\omega\mu_0}\left(
+	\Curl\mathbf{A}
+	+ \Curl\Curl\mathbf{F}
+	+ \mathbf{M}
+	\right)
+	=
+	-\frac{1}{i\omega\mu_0}\left(
+	\Curl\mathbf{A}
+	+ \nabla(\Div\mathbf{F})
+	+ k^2\mathbf{F}
+	\right).
+\end{equation}
+We then have
+\begin{equation}
+	\mathbf{H} =
+	i\omega\epsilon_0 \left(1 + \frac{1}{k^2}\nabla\Div\right)
+	\int G \mathbf{M} \,dx'
+	- \Curl\int G\mathbf{J} \,dx',
+\end{equation}
+which concludes the derivation of the integral equations.
+
+
+
+
+
+
+\section{Radiated Power}
+
+The power radiated to the far field is related to the magnitude of the electric field.
+\begin{equation}
+	\int_{\partial\Omega_\infty} \abs{\mathbf{E}}^2.
+\end{equation}
+Since the far field wave will be spherical, we have the relationships for the fields
+\begin{equation}
+	\mathbf{H} = \sqrt{\frac{\epsilon}{\mu}} \mathbf{E}\times\hat{r}
 \end{equation}
 and
 \begin{equation}
-	\mathbf{H} = 
-	\int  \left( \mathbf{J} + \frac{1}{i\omega\mu_0}\pCurl\mathbf{M} \right) \times \nabla G \,dx'
-	-\frac{1}{i\omega\mu_0}\mathbf{M}.
+	\mathbf{E}\cdot\hat{r} = 0.
 \end{equation}
+Therefore,
+\begin{equation}
+	\abs{\mathbf{E}}^2
+	= -\sqrt{\frac{\mu}{\epsilon}}
+	\left( \mathbf{E} \times \mathbf{H}^* \right) \cdot \hat{r}.
+\end{equation}
+We can thus write
+\begin{equation}
+	\int_{\partial\Omega_\infty} \abs{\mathbf{E}}^2
+	= -\sqrt{\frac{\mu}{\epsilon}} \int_{\partial\Omega_\infty} \left( \mathbf{E} \times \mathbf{H}^* \right) \cdot \hat{r}
+	= -\sqrt{\frac{\mu}{\epsilon}} \int_{\Omega_\infty} \Div \left( \mathbf{E} \times \mathbf{H}^* \right).
+\end{equation}
+Furthermore,
+\begin{equation}
+	\mathbf{H}^* \cdot \left( \Curl\mathbf{E} + i\omega\mu\mathbf{H} + \mathbf{M} \right)
+	-\mathbf{E} \cdot \left( \Curl\mathbf{H}^* + i\omega\epsilon\mathbf{E}^* - \mathbf{J}^* \right)
+	=0
+\end{equation}
+implies
+\begin{equation}
+	-\Div \left( \mathbf{E} \times \mathbf{H}^* \right)
+	= \mathbf{E}\cdot\mathbf{J}^* + \mathbf{H}^*\cdot\mathbf{M}
+	+ i\omega\left( \mu\abs{\mathbf{H}}^2 - \epsilon\abs{\mathbf{E}}^2 \right).
+\end{equation}
+So we have
+\begin{equation}
+	\int_{\partial\Omega_\infty} \abs{\mathbf{E}}^2
+	= \sqrt{\frac{\mu}{\epsilon}} \int_{\Omega}
+	\mathbf{E}\cdot\mathbf{J}^* + \mathbf{H}^*\cdot\mathbf{M}
+	+ i\omega\left( \mu\abs{\mathbf{H}}^2 - \epsilon\abs{\mathbf{E}}^2 \right).
+\end{equation}
+An illuminating way to write this is
+\begin{equation}
+	\int_{\Omega} \mathbf{E}\cdot\mathbf{J}^* + \mathbf{H}^*\cdot\mathbf{M}
+	= \int_{\partial\Omega_\infty} \sqrt{\frac{\epsilon}{\mu}} \abs{\mathbf{E}}^2
+	+ i \int_{\Omega} \omega\left( \epsilon\abs{\mathbf{E}}^2 - \mu\abs{\mathbf{H}}^2 \right),
+\end{equation}
+which clearly indicates real and imaginary parts of the scattered power.
+
+The scattered fields will typically be given by linear operators acting on the currents, for instance
+\begin{equation}
+	\mathbf{E} = Z_{EJ}\mathbf{J} + Z_{EM}\mathbf{M}
+\end{equation}
+and
+\begin{equation}
+	\mathbf{H} = Z_{HJ}\mathbf{J} + Z_{HM}\mathbf{M}.
+\end{equation}
+Thus
+\begin{equation}
+	\mathbf{E}\cdot\mathbf{J}^* + \mathbf{H}^*\cdot\mathbf{M}
+	=
+	\begin{bmatrix}
+		\mathbf{J} \\
+		\mathbf{M}
+	\end{bmatrix}^H
+	\begin{bmatrix}
+		Z_{EJ} & Z_{EM} + Z_{HJ}^H \\
+		0 & Z_{HM}^H
+	\end{bmatrix}
+	\begin{bmatrix}
+		\mathbf{J} \\
+		\mathbf{M}
+	\end{bmatrix}
+	= x^HZx.
+\end{equation}
+Thus the power of a scattering problem is given by an operator norm.
+It is of interest then to compute the spectrum of the operator.
+To that end we first separate the matrix $Z$ into its real and imaginary parts
+\begin{equation}
+	Z = \frac{1}{2}\left( Z + Z^H \right) + i\frac{1}{2i}\left( Z - Z^H \right)
+	= R + iX.
+\end{equation}
+The norm induced by $R$ corresponds to scattered power,
+and the norm induced by $X$ corresponds to absorbed power.
+Both $R$ and $X$ are Hermitian, and they can be simultaneously diagonalized by solving the
+generalized eigenvalue problem
+\begin{equation}
+	Rx = \lambda Xx.
+\end{equation}
+The eigenvectors, $v_n$ satisfy the relationships
+\begin{equation}
+	v_m^H R v_n = \lambda_n\delta_{mn},
+\end{equation}
+\begin{equation}
+	v_m^H X v_n = \delta_{mn},
+\end{equation}
+and
+\begin{equation}
+	v_m^H Z v_n = \left( \lambda_n + i \right)\delta_{mn}.
+\end{equation}
+One should note that this formulation differs slightly from Harrington's characteristic modes
+in that it normalizes with respect to $X$ instead of $R$.
+
+
+\subsection{Gotchas}
+
+One must be careful to use the correct matrix for the eignevalue problem.
+Some MOM solvers form an impedance matrix which gives $\hat{n}\times\mathbf{E}$ instead of $\mathbf{E}$ itself.
+This is not compatible with the above formulation and so using it would yield unreliable results.
+
+In the PEC case, only the $Z_{EJ}$ term remains in the power expression since $\mathbf{M}\equiv 0$.
+In the case of IBCs, $\mathbf{M}$ is typically related to $\mathbf{J}$ by some linear expression.
+It is unclear if that relationship allows the eignevalue problem to again be reduced to only involve
+the electric field operator(s).
+I don't see a trivial relationship between the two expressions
+which would eliminate the need for one.
+The wave equations are similar but not identical or even conjugate.
+See for instance
+\begin{equation}
+	\nabla^2 \mathbf{E} + k^2 \mathbf{E}
+	= i\omega\mu\mathbf{J}
+	- \frac{1}{i\omega\epsilon}\nabla\Div\mathbf{J}
+	+ \Curl\mathbf{M}
+\end{equation}
+vs
+\begin{equation}
+	\nabla^2 \mathbf{H} + k^2 \mathbf{H}
+	= i\omega\epsilon\mathbf{M}
+	- \frac{1}{i\omega\mu}\nabla\Div\mathbf{M}
+	- \Curl\mathbf{J}.
+\end{equation}
+But also maybe there is a trivial relationship, and I just need to plug in the actual kernels to see it.
+
+
 
 
 
@@ -198,7 +399,8 @@ which implies
 	= f(x).
 \end{equation}
 
-We start by assuming spherical symmetry and so put the equation in spherical coordinates with $r=\norm{x-x'}$,
+The Helmholtz operator and delta forcing function are invariant under a rotation of the coordinate system.
+We thus start by assuming spherical symmetry and put the equation in spherical coordinates with $r=\norm{x-x'}$,
 and keep only terms involving derivatives w.r.t $r$.
 \begin{equation}
 	\frac{1}{r}\frac{d^2}{dr^2}\left( r G \right) + k^2G
@@ -238,7 +440,7 @@ The first term is
 The second term is
 \begin{equation*}
 	\int_\Omega k^2G \,dV
-	= k^2 C_1 \int_0^{2\pi}\int_0^\pi\int_0^R \frac{e^{-ikr}}{r} \, r^2drd\theta d\phi
+	= k^2 C_1 \int_0^{2\pi}\int_0^\pi\int_0^R \frac{e^{-ikr}}{r} \, r^2\sin{\theta}drd\theta d\phi
 	= 4\pi k^2 C_1 \int_0^R re^{-ikr} \, dr
 \end{equation*}
 \begin{equation*}
@@ -267,16 +469,229 @@ and
 \end{equation}
 
 
-% TODO gradient of Green's function
 
 
-\section{Derivation of Boundary Conditions}
+\section{Jump Conditions}
 
-WIP.
+In some cases we define the currents to to exist only on the surface of the scattering object.
+This poses no real complication evaluating fields values anywhere off the surface,
+but at the surface the singularity in the integrand causes a discontinuous jump in the fields.
+
+Consider the integral for the radiated electric field.
+If we evaluate the field at points infintesimally above or below the surface,
+\begin{equation}
+	r_{\pm} = r_0 \pm \epsilon \hat{n},
+\end{equation}
+and take the limit as $\epsilon\rightarrow 0$, we get
+\begin{equation}
+	\mathbf{E}_\pm =
+	i\omega\mu_0\left(1 + \frac{1}{k^2}\nabla\Div\right)
+	\int G\mathbf{J} \,dx'
+	+ P\int \nabla G\times\mathbf{M} \,dx'
+	\mp \frac{1}{2}\mathbf{M}\times\hat{n}.
+\end{equation}
+A derivation of this is given in "Boundary conditions in an integral approach to scattering" by Arnoldus.
+We can now show that the difference in field on either side of the surface is
+\begin{equation}
+	\mathbf{E}_+ - \mathbf{E}_- = -\mathbf{M}\times\hat{n}
+\end{equation}
+which provides the additional relations
+\begin{equation}
+	\hat{n}\times\left( \mathbf{E}_+ - \mathbf{E}_- \right)
+	= -\mathbf{M}
+\end{equation}
+and
+\begin{equation}
+	\hat{n}\cdot\left( \mathbf{E}_+ - \mathbf{E}_- \right)
+	= 0.
+\end{equation}
+Similarly for the magnetic field we have
+\begin{equation}
+	\mathbf{H}_\pm =
+	i\omega\epsilon_0 \left(1 + \frac{1}{k^2}\nabla\Div\right)
+	\int G \mathbf{M} \,dx'
+	- P\int \nabla G\times\mathbf{J} \,dx'
+	\pm \frac{1}{2}\mathbf{J}\times\hat{n},
+\end{equation}
+\begin{equation}
+	\mathbf{H}_+ - \mathbf{H}_- = \mathbf{J}\times\hat{n},
+\end{equation}
+\begin{equation}
+	\hat{n}\times\left( \mathbf{H}_+ - \mathbf{H}_- \right)
+	= \mathbf{J},
+\end{equation}
+and
+\begin{equation}
+	\hat{n}\cdot\left( \mathbf{H}_+ - \mathbf{H}_- \right)
+	= 0.
+\end{equation}
 
 
 
-\section{Derivation of PO-SBR from MFIE}
+
+
+
+\section{Constitutive Relations}
+
+\subsection{General linear media}
+
+Linear media refers to any material in which the induced charge or current density
+is linearly related to the electric or magnetic fields.
+Some examples are typical conductors where $\mathbf{J}=\sigma\mathbf{E}$,
+linear dielectrics where the bound charges are $\rho_b = -\Div\mathbf{P} = -\chi\Div\mathbf{E}$
+which in the time harmonic case implies $\mathbf{J} = i\omega\chi\mathbf{E}$,
+and paramagnets where TODO .
+
+Plugging the integral equations into these linear constitutive equations provides a general framework
+for computing the fields and currents in and scattered by linear media.
+For instance
+\begin{equation}
+	\mathbf{J} = C\left( \mathbf{E}_i + L_E\mathbf{J} \right).
+\end{equation}
+
+
+
+\subsection{Perfect Electrical Conductor}
+
+% TODO prove that internal field is zero everywhere
+
+We know from experience that the fields inside a conductor are extinguished
+and that the currents amass near the surface.
+The perfect electrical conductor is an idealization of this
+where the internal fields are identically zero and the currents exist only on the surface.
+We thus must respect the jump conditions resulting from singular integration.
+
+For a PEC, we want the field radiated into the interior to negate the incident field,
+so plugging $\mathbf{E}_- = -\mathbf{E}_i$ into the jump condition we have
+\begin{equation}
+	\hat{n}\times\left( \mathbf{E}_+ + \mathbf{E}_i \right)
+	= -\mathbf{M},
+\end{equation}
+and then
+\begin{equation}
+	-\hat{n}\times\mathbf{E}_i =
+	i\omega\mu_0\hat{n}\times\left(1 + \frac{1}{k^2}\nabla\Div\right)
+	\int G\mathbf{J} \,dx'
+	+ \hat{n}\times P\int \nabla G\times\mathbf{M} \,dx'
+	+ \frac{1}{2}\mathbf{M}\times\hat{n}
+	= \hat{n}\times\mathbf{E}_-.
+\end{equation}
+For PEC, we eliminate the magnetic current and so the final integral equation to be discretized is
+\begin{equation}
+	-\hat{n}\times\mathbf{E}_i =
+	i\omega\mu_0\hat{n}\times\left(1 + \frac{1}{k^2}\nabla\Div\right)
+	\int G\mathbf{J} \,dx'
+\end{equation}
+
+
+\subsection{Near Perfect Electrical Conductor}
+
+I'm not totally confident in the following argument, but if it's at all valid,
+it would be a convenient alternative to IBCs.
+
+Suppose that a material is imperfectly conductive so that $\mathbf{J}=\sigma\mathbf{E}$, but with $\sigma >> 1$.
+Thus $1/\sigma << 1$ is a small parameter which motivates a perturbation analysis on the problem
+\begin{equation}
+	\frac{1}{\sigma}\mathbf{J} - L_E\mathbf{J} = \mathbf{E}_i.
+\end{equation}
+Letting
+\begin{equation}
+	\mathbf{J} = \mathbf{J}_0 + \frac{1}{\sigma}\mathbf{J}_1 + ...
+\end{equation}
+we have
+\begin{equation}
+	-L_E\mathbf{J}_0 = \mathbf{E}_i
+\end{equation}
+and
+\begin{equation}
+	L_E\mathbf{J}_1 = \mathbf{J}_0.
+\end{equation}
+The first equation is the PEC problem and is solved by a current on the surface.
+The second problem then becomes restricted to the surface as well and can be solved by inverting the same matrix
+(to rigorously justify this, the problem may need to be formulated as an equivalent problem to the true one).
+This implies
+\begin{equation}
+	\mathbf{J} = -\left( L^{-1} + \frac{1}{\sigma}L^{-2} \right)\mathbf{E}_i.
+\end{equation}
+
+An eigen decomposition is enlightening as it demonstrates that the spectrum of the new problem is the same as the PEC,
+but with different eigenvalues.
+Given
+\begin{equation}
+	L = X\Lambda X^{-1},
+\end{equation}
+we have
+\begin{equation}
+	-\left( L^{-1} + \frac{1}{\sigma}L^{-2} \right)^{-1}
+	= X\left( -\Lambda^{-1} - \frac{1}{\sigma}\Lambda^{-2} \right)^{-1} X^{-1},
+\end{equation}
+so the new eigenvalues are
+\begin{equation}
+	\lambda' = \frac{ -\sigma\lambda^2 }{ \sigma\lambda + 1 }.
+\end{equation}
+For $\abs{\sigma\lambda} >> 1$, we get $\lambda'\approx\lambda$.
+If $\sigma\lambda\approx-1$ though, the new eigenvalue becomes very large.
+The corresponding eigenvector then becomes the dominant mode.
+
+
+
+\subsection{Impedance Boundary Condition}
+
+We know from experience that for materials with high dielectric constants,
+the fields only penetrate a small distance into the scattering object.
+The behavior is thus PEC-like enough to treat them similarly.
+Impedance boundary conditions or IBCs allow us to model such materials as if they are PEC;
+computing currents only on the surface and assuming zero internal field.
+The condition on the external fields is
+\begin{equation}
+	\hat{n}\times\hat{n}\times\mathbf{E} = -Z\hat{n}\times\mathbf{H}
+\end{equation}
+at the surface of the scattering object, where $Z=\sqrt{\mu/\epsilon}$ is the impedance of the material.
+This condition is derived from a perturbation analysis as demonstrated in ``Approximate Boundary Conditions'' - Senior 1990.
+The analysis uses the wave equation for polarizable media and assumes no free charges or currents.
+
+We now insert the jump conditions into the IBC under the assumption of zero internal fields,
+$\hat{n}\times\mathbf{E}_+=-\mathbf{M}$, and $\hat{n}\times\mathbf{H}_+=J$, to get
+\begin{equation}
+	-\hat{n}\times\mathbf{M} = -Z\mathbf{J}
+\end{equation}
+\begin{equation}
+	\mathbf{M} - (\mathbf{M}\cdot\hat{n})\hat{n} = -\hat{n}\times Z\mathbf{J}
+\end{equation}
+\begin{equation}
+	\mathbf{M} = -\hat{n}\times Z\mathbf{J},
+\end{equation}
+which replaces $\mathbf{M}$ in the integral equations.
+We now set up the equation $-\hat{n}\times\mathbf{E}_i=\hat{n}\times\mathbf{E}_-$ as
+\begin{equation}
+	-\hat{n}\times\mathbf{E}_i =
+	i\omega\mu_0\hat{n}\times\left(1 + \frac{1}{k^2}\nabla\Div\right)
+	\int G\mathbf{J} \,dx'
+	+ \hat{n}\times P\int \left( \hat{n}\times Z\mathbf{J} \right)\times\nabla G \,dx'
+	- \frac{1}{2}Z\mathbf{J}.
+\end{equation}
+Note that this also gives us $\hat{n}\times\left( \mathbf{E}_i + \mathbf{E}_+ \right)=-\mathbf{M}$, which has been a source of confusion.
+
+
+It's not entirely clear to me why we can't just plug in the integrals for the fields into the IBC
+and eliminate the magnetic currents, e.g.
+\begin{equation}
+	\hat{n}\times\hat{n}\times\left( \mathbf{E}_i + L_E \mathbf{J} \right) 
+	= -Z\hat{n}\times\left( \mathbf{H}_i + L_H \mathbf{J} \right)
+\end{equation}
+\begin{equation}
+	\hat{n}\times\hat{n}\times\mathbf{E}_i
+	+ Z\hat{n}\times\mathbf{H}_i
+	= -\left( \hat{n}\times\hat{n}\times L_E
+	+ Z\hat{n}\times L_H \right) \mathbf{J}.
+\end{equation}
+It might have something to do with trying to enforce both the IBC and the extinction of the internal fields simultaneously.
+
+
+
+\section{Asymptotics}
+
+\subsection{Derivation of PO-SBR from MFIE}
 
 We start with the MFIE problem defined by
 \begin{equation}
@@ -496,7 +911,7 @@ The currents can then be radiated to the farfield. This algorithm is pseudocoded
 
 
 
-\section{Hybrid Methods}
+\subsection{Hybrid Methods}
 
 Equation in MOM regions:
 \begin{equation}
@@ -507,4 +922,24 @@ Equation in MOM regions:
 \end{equation}
 
 
+
+
+
 \end{document}
+
+%@article{Arnoldus:06,
+%author = {Henk F. Arnoldus},
+%journal = {J. Opt. Soc. Am. A},
+%keywords = {Diffraction and gratings; Optics at surfaces; Scattering; Apertures; Diffraction optics; Electromagnetic scattering; Extinction; Refractive index; Surfaces},
+%number = {12},
+%pages = {3063--3071},
+%publisher = {Optica Publishing Group},
+%title = {Boundary conditions in an integral approach to scattering},
+%volume = {23},
+%month = {Dec},
+%year = {2006},
+%url = {https://opg.optica.org/josaa/abstract.cfm?URI=josaa-23-12-3063},
+%doi = {10.1364/JOSAA.23.003063},
+%abstract = {Scattering of electromagnetic radiation by an object of arbitrary shape or a structured surface, infinite in extent, is considered. When radiation is incident on an interface separating vacuum from a material medium, a current density is induced in the bulk and a surface current density may appear on the boundary surface. The electromagnetic field is then the sum of the incident field and the field generated by the current densities. This concept leads to expressions for the electric and magnetic fields that can easily be shown to be exact integrals of Maxwell's equations both in the vacuum and in the medium. At the boundary surface, the electric and magnetic fields must be discontinuous, with the discontinuity determined by the surface charge and current densities. This is usually referred to as boundary conditions for Maxwell's equations. We show that the integrals for the electric and magnetic fields automatically satisfy these boundary conditions, no matter the origin of the current densities.},
+%}
+
