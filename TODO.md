@@ -35,8 +35,12 @@ unk -> domains mapping
 		* try to only evaluate R once for each pair of points
 	* consider kwargs for additional, basis-specific parameters
 * Hierarchical clustering
-	* operate on just points
 	* consider combining with visibility clustering
+		* leave admissibility evaluator abstract
+			* define ACA evaluator somewhere in hmath
+			* define IPO vis evaluator in IPO
+		* admissibility evaluator should say what kind of block
+			* Zero, Dense, LowRank, etc
 	* need to write ACA
 * Remove 'Util' from module names
 * Docstrings
@@ -71,6 +75,7 @@ unk -> domains mapping
 #### Modules
 * Inputs
 	* docstrings
+	* handle duplicate excitations in monostatic_sweep and trajectory
 * Mesh - done
 * EM
 	* spherical waves

@@ -316,6 +316,107 @@ class BistaticDescriptor :
 		
 
 
+
+
+class TrajectoryDescriptor :
+	type_string = "trajectory"
+	n_trajectory=0
+	
+	def from_dict( d ):
+		TrajectoryDescriptor.n_trajectory += 1
+		label = d.get( "label", str(TrajectoryDescriptor.n_trajectory) )
+		
+		xzxz_angles = []
+		for x_in,z_in, x_out,z_out in zip(d["in_x_angles"],d["in_z_angles"],d["out_x_angles"],d["out_z_angles"]):
+			xzxz_angles.append([x_in,z_in,x_out,z_out])
+		xzxz_angles = np.vstack( xzxz_angles )
+		
+		units = d.get( "angle_units", "radians" )
+		if not units in ["radians","degrees"]:
+			raise ValueError(f"Invalid angle units {units}.")
+		
+		if units == "degrees":
+			xzxz_angles = np.deg2rad( xzxz_angles, out=xzxz_angles )
+		
+		return TrajectoryDescriptor( xzxz_angles, label )
+	
+	
+	def __init__( self, xzxz_angles, label ):
+		self.label = label
+		self.angles=xzxz_angles
+		
+		excs = self.get_excitations()
+		self.exc_inds= { str(e) : i for i,e in enumerate(excs) }
+	
+	
+	def to_dict( self ):
+		d = {
+			"type" : TrajectoryDescriptor.type_string,
+			"label" : self.label,
+			"in_x_angles" : list( np.rad2deg( self.angles[:,0] ) ),
+			"in_z_angles" : list( np.rad2deg( self.angles[:,1] ) ),
+			"out_x_angles" : list( np.rad2deg( self.angles[:,0] ) ),
+			"out_z_angles" : list( np.rad2deg( self.angles[:,1] ) ),
+			"angle_units" : "degrees"
+		}
+		
+		return d
+		
+	
+	@property
+	def n_angles(self):
+		return len(self.angles)
+	
+	def get_excitations( self ):
+		excs=[]
+		
+		for x,z in self.angles[:,:2]:
+			x_ang = x + np.pi
+			z_ang = np.pi - z
+			
+			excs.append( PlanewaveDescriptor( x_ang, z_ang, -1.0, 0.0 ) )
+			excs.append( PlanewaveDescriptor( x_ang, z_ang, 0.0, 1.0 ) )
+		
+		return excs
+	
+	
+	def compute_observation( self, k, J_dict, pts, wts, fld_type="E", out=None ):
+		
+		if out is None:
+			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
+
+		for exc_str in self.exc_inds:
+			self.update_observation( k, exc_str, J_dict[exc_str][:,:], pts, wts, fld_type, out )
+		
+		return out
+	
+	def update_observation( self, k, exc_str, J, pts, wts, fld_type="E", out=None ):
+		
+		if fld_type == "E":
+			fld_evaluator = EM.E_farfield
+		elif fld_type == "H":
+			fld_evaluator = EM.H_farfield
+		else:
+			raise ValueError(f"Invalid value for fld_type, {fld_type}, must be 'E' or 'H'.")
+		if out is None:
+			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
+		
+		i = self.exc_inds[exc_str]
+		i_ang = i//2
+		i_coord = i%2
+		
+		obs_x_ang, obs_z_ang = self.angles[ i_ang, 2: ]
+		obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
+		tmp_ff = fld_evaluator( obs_dir, k, J, pts, wts )
+		ff_x, ff_z = EM.projected_farfield( self.angles[i_ang,:].reshape((1,2)), tmp_ff.reshape((1,3)) )
+		
+		out[ i_ang, 2*i_coord + 0 ] += ff_x
+		out[ i_ang, 2*i_coord + 1 ] += ff_z
+	
+		return out
+
+
+
 # TODO
 class SuperpositionDescriptor :
 	type_string = "superposition_farfield"
