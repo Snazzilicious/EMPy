@@ -52,7 +52,7 @@ def test_partition_matrix():
 	root, sorted_inds = hmath.clustering.get_cluster_tree( pts, min_block_size )
 	
 	M = hmath.hMatrix( n_pts, n_pts, min_block_size )
-	hmath.clustering.partition_matrix( M, root, root )
+	hmath.clustering.partition_matrix( M, root, root, hmath.clustering.SeparableEvaluator() )
 	
 	assert True
 	

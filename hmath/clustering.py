@@ -72,8 +72,20 @@ def get_cluster_labels( root, sorted_inds ):
 	return cluster_labels
 
 
+class SeparableEvaluator :
+	def __init__( self, max_diam_over_dist=1.0 ):
+		self.max_diam_over_dist = max_diam_over_dist
+	
+	def __call__( self, set1, set2 ):
+		
+		dist = np.linalg.norm( set1.center - set2.center ) + set1.R + set2.R
+		diam = 2*max( set1.R, set2.R )
+		
+		return diam < self.max_diam_over_dist * dist
+		
 
-def partition_matrix( hMat, row_cluster_tree_root, col_cluster_tree_root, max_diam_over_dist=1.0 ):
+
+def partition_matrix( hMat, row_cluster_tree_root, col_cluster_tree_root, admissibility_function ):
 
 	queue = [( hMat[:,:], row_cluster_tree_root, col_cluster_tree_root )]
 	
@@ -81,10 +93,7 @@ def partition_matrix( hMat, row_cluster_tree_root, col_cluster_tree_root, max_di
 		
 		a, rows, cols = queue.pop(0)
 		
-		dist = np.linalg.norm( rows.center - cols.center ) + rows.R + cols.R
-		diam = 2*max( rows.R, cols.R )
-		
-		if diam < max_diam_over_dist * dist :
+		if admissibility_function( rows, cols ) :
 			# mark as low rank
 			a.get_parent().insert_lowrank()
 		
