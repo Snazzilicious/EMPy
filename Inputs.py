@@ -138,6 +138,18 @@ class MonostaticDescriptor :
 		
 		excs = self.get_excitations()
 		self.exc_inds= { str(e) : i for i,e in enumerate(excs) }
+	
+	
+	def to_dict( self ):
+		d = {
+			"type" : MonostaticDescriptor.type_string,
+			"label" : self.label,
+			"x_angles" : list( np.rad2deg( self.angles[:,0] ) ),
+			"z_angles" : list( np.rad2deg( self.angles[:,1] ) ),
+			"angle_units" : "degrees"
+		}
+		
+		return d
 		
 	
 	@property
@@ -237,6 +249,23 @@ class BistaticDescriptor :
 		
 		excs = self.get_excitations()
 		self.exc_inds= { str(e) : i for i,e in enumerate(excs) }
+	
+	
+	def to_dict( self ):
+		d = {
+			"type" : BistaticDescriptor.type_string,
+			"label" : self.label,
+			"x_angles" : list( np.rad2deg( self.angles[:,0] ) ),
+			"z_angles" : list( np.rad2deg( self.angles[:,1] ) ),
+			"angle_units" : "degrees",
+			"excitation" : {
+				"x_angle" : np.rad2deg( self.x_in ),
+				"z_angle" : np.rad2deg( self.z_in ),
+				"angle_units" : "degrees"
+			}
+		}
+		
+		return d
 
 	@property
 	def n_angles(self):
@@ -326,9 +355,24 @@ def get_observations( user_inputs ):
 	return observations
 
 	
-
-
-
+class InputWriter :
+	def __init__( self, mesh_filename, freq, output ):
+		self.settings_dict = {}
+		if mesh_filename is not None:
+			settings_dict["mesh_filename"] = mesh_filename
+		if freq is not None:
+			settings_dict["mesh_filename"] = freq
+		if output is not None:
+			settings_dict["mesh_filename"] = output
+		
+		self.settings_dict["observations"} = []
+	
+	def add_observation( obs ):
+		self.settings_dict["observations"].append( obs.to_dict() )
+	
+	def write( filename ):
+		with open( filename, "w" ) as f:
+			json.dump( self.settings_dict )
 
 
 
