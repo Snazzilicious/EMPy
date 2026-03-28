@@ -35,12 +35,10 @@ unk -> domains mapping
 		* try to only evaluate R once for each pair of points
 	* consider kwargs for additional, basis-specific parameters
 * Hierarchical clustering
-	* consider combining with visibility clustering
-		* leave admissibility evaluator abstract
-			* define ACA evaluator somewhere in hmath
-			* define IPO vis evaluator in IPO
-		* admissibility evaluator should say what kind of block
-			* Zero, Dense, LowRank, etc
+	* define IPO vis evaluator in IPO
+		* need (sorted) normals
+		* need new block-visibility condition
+			* probably just min and max of dot products
 	* need to write ACA
 * Remove 'Util' from module names
 * Docstrings

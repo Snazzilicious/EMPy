@@ -72,7 +72,7 @@ def get_cluster_labels( root, sorted_inds ):
 	return cluster_labels
 
 
-class SeparableEvaluator :
+class SeparableAdmissibility :
 	def __init__( self, max_diam_over_dist=1.0 ):
 		self.max_diam_over_dist = max_diam_over_dist
 	
@@ -81,7 +81,10 @@ class SeparableEvaluator :
 		dist = np.linalg.norm( set1.center - set2.center ) + set1.R + set2.R
 		diam = 2*max( set1.R, set2.R )
 		
-		return diam < self.max_diam_over_dist * dist
+		if diam < self.max_diam_over_dist * dist :
+			return "LowRank"
+		else:
+			return "H"
 		
 
 
@@ -93,14 +96,18 @@ def partition_matrix( hMat, row_cluster_tree_root, col_cluster_tree_root, admiss
 		
 		a, rows, cols = queue.pop(0)
 		
-		if admissibility_function( rows, cols ) :
-			# mark as low rank
-			a.get_parent().insert_lowrank()
+		block_type = admissibility_function( rows, cols )
 		
-		else:
-			if rows.children is not None and cols.children is not None:
-				row_children = rows.children
-				col_children = cols.children
+		if block_type == "Dense" :
+			a.get_parent().insert_dense()
+		elif block_type == "LowRank" :
+			a.get_parent().insert_lowrank()
+		elif block_type == "Zero" :
+			pass
+		elif block_type == "H":
+			if rows.children is None and cols.children is None:
+				a.get_parent().insert_dense()
+				continue
 			elif rows.children is None and cols.children is not None :
 				row_children = [rows]
 				col_children = cols.children
@@ -108,7 +115,8 @@ def partition_matrix( hMat, row_cluster_tree_root, col_cluster_tree_root, admiss
 				row_children = rows.children
 				col_children = [cols]
 			else:
-				continue
+				row_children = rows.children
+				col_children = cols.children
 			
 			# parition a
 			row_parts = [ child.begin - rows.begin for child in row_children ]
@@ -128,6 +136,8 @@ def partition_matrix( hMat, row_cluster_tree_root, col_cluster_tree_root, admiss
 					new_a = a[ row_begin:row_end, col_begin:col_end ]
 					
 					queue.append(( new_a, row_child, col_child ))
+		else:
+			raise ValueError(f"Invalid block type returned by admissibility function: {block_type}")
 
 	return hMat
 
