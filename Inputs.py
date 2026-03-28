@@ -466,7 +466,7 @@ class InputWriter :
 		if output is not None:
 			settings_dict["mesh_filename"] = output
 		
-		self.settings_dict["observations"} = []
+		self.settings_dict["observations"] = []
 	
 	def add_observation( obs ):
 		self.settings_dict["observations"].append( obs.to_dict() )
