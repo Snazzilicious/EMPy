@@ -12,7 +12,7 @@ class ClusterTreeNode:
 		self.center = np.mean( pts[sorted_inds[self.begin:self.end]], axis=0 )
 		self.R = np.max( np.linalg.norm( pts[sorted_inds[self.begin:self.end]] - self.center, axis=1 ) )
 	
-	@property	
+	@property
 	def n_members(self):
 		return self.end - self.begin
 

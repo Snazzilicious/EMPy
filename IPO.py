@@ -194,6 +194,25 @@ def get_recieve_map_brute_force( centroids, normals, tol=1e-1 ):
 	return recv_map
 
 
+from .hmath.clustering import SeparableAdmissibility
+
+class IPO_Admissibility :
+	def __init__( self, sorted_normals, tol=1e-1, max_diam_over_dist=1.0 ):
+		self.sorted_normals = sorted_normals
+		self.tol = tol
+		self.low_rank_checker = SeparableAdmissibility( max_diam_over_dist )
+	
+	def __call__( self, rows, cols ):
+		
+		if "visible" :
+			return self.low_rank_checker( rows, cols ):
+		elif "not-visible" :
+			return "Zero"
+		else:
+			return "H"
+
+
+
 
 """ Diagnostics """
 def n_mismatch( map1, map2 ):

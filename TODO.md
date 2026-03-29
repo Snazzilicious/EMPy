@@ -1,8 +1,6 @@
 
 V&V
 ACA (clustering)
-	test cluster tree
-	write make hMatrix
 	write make ipo hMatrix
 	write ACA algorithm
 unk -> domains mapping
@@ -39,7 +37,9 @@ unk -> domains mapping
 		* need (sorted) normals
 		* need new block-visibility condition
 			* probably just min and max of dot products
+	* will need Hybrid vis evaluator
 	* need to write ACA
+	* Need `filler` interface
 * Remove 'Util' from module names
 * Docstrings
 	* Inputs
@@ -50,8 +50,6 @@ unk -> domains mapping
 * PyTests
 	* Mesh readers & writers
 	* spherical to/from cartesian
-* Standardized Output format
-	* With multiple frequencies
 * MPI support
 	* Distributed Objects and RPCs
 		* Pyro and Ray
@@ -63,7 +61,6 @@ unk -> domains mapping
 	* Use out= in numpy routines
 	* lineprofiler
 * Replace `faces` with `elements`
-	* user a pandas dataframe probably instead of dict
 * Merge MFIE-based methods into 1
 	* Maybe freeze simple_* versions for instructional purposes (move to Old/)
 	* Use hMatrix instead of dense or sparse
