@@ -1,7 +1,6 @@
 
 V&V
 ACA (clustering)
-	write make ipo hMatrix
 	write ACA algorithm
 unk -> domains mapping
 	filler interface
@@ -33,10 +32,6 @@ unk -> domains mapping
 		* try to only evaluate R once for each pair of points
 	* consider kwargs for additional, basis-specific parameters
 * Hierarchical clustering
-	* define IPO vis evaluator in IPO
-		* need (sorted) normals
-		* need new block-visibility condition
-			* probably just min and max of dot products
 	* will need Hybrid vis evaluator
 	* need to write ACA
 	* Need `filler` interface

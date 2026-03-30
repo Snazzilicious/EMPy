@@ -197,16 +197,40 @@ def get_recieve_map_brute_force( centroids, normals, tol=1e-1 ):
 from .hmath.clustering import SeparableAdmissibility
 
 class IPO_Admissibility :
-	def __init__( self, sorted_normals, tol=1e-1, max_diam_over_dist=1.0 ):
-		self.sorted_normals = sorted_normals
+	def __init__( self, centroids, normals, tol=1e-1, max_diam_over_dist=1.0 ):
+		self.centroids = centroids
+		self.normals = normals
 		self.tol = tol
 		self.low_rank_checker = SeparableAdmissibility( max_diam_over_dist )
 	
 	def __call__( self, rows, cols ):
 		
-		if "visible" :
-			return self.low_rank_checker( rows, cols ):
-		elif "not-visible" :
+		v = self.centroids[rows.begin:rows.end] - cols.center
+		norm_v = np.linalg.norm( v, axis=1 )
+		
+		all_are_visible = False
+		none_are_visible = False
+		
+		if np.all( norm_v > cols.R ):
+		
+			nTv = np.vecdot( self.normals[rows.begin:rows.end], v )
+			tTv = np.sqrt( norm_v**2 - nTv**2 )
+			a_p = ( cols.R / norm_v**2 ) * ( -cols.R*nTv + tTv*np.sqrt( norm_v**2 - cols.R**2 ) )
+			a_m = ( cols.R / norm_v**2 ) * ( -cols.R*nTv - tTv*np.sqrt( norm_v**2 - cols.R**2 ) )
+			b_p = -( a_p*nTv + cols.R**2 ) / tTv
+			b_m = -( a_m*nTv + cols.R**2 ) / tTv
+			L_p = ( nTv + a_p ) / np.sqrt( norm_v**2 + cols.R**2 + 2*( a_p*nTv + b_p*tTv ) )
+			L_m = ( nTv + a_m ) / np.sqrt( norm_v**2 + cols.R**2 + 2*( a_m*nTv + b_m*tTv ) )
+			
+			L_max = np.maximum( L_p, L_m )
+			L_min = np.minimum( L_p, L_m )
+			
+			all_are_visible  = np.all( np.logical_and( L_max <= -self.tol, L_min <= -self.tol ) )
+			none_are_visible = np.all( np.logical_and( L_max > -self.tol, L_min > -self.tol ) )
+		
+		if all_are_visible :
+			return self.low_rank_checker( rows, cols )
+		elif none_are_visible :
 			return "Zero"
 		else:
 			return "H"
@@ -228,19 +252,6 @@ def n_nonunique( map1 ):
 		s += np.any( l != np.unique(l) )
 	return s
 
-def get_clusters( root, sorted_inds ):
-	node_stack=[root]
-	cluster_labels=[]
-	while len(node_stack) > 0:
-		cluster_labels.append(-np.ones(len(sorted_inds)))
-		new_node_stack = []
-		for i,node in enumerate(node_stack):
-			cluster_labels[-1][sorted_inds[node.begin:node.end]] = i
-			if node.children is not None:
-				new_node_stack.extend(node.children)
-		
-		node_stack=new_node_stack
-	
-	return cluster_labels
+
 
 
