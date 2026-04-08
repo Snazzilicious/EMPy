@@ -7,34 +7,17 @@ unk -> domains mapping
 	generic integration - offload pts and wts responsibility
 
 * V&V Tests
-	* module of util functions
-		* add qualitative comparison functions
-	* script to compare to "truth"
-		* this will be kind of freestyle
-		* MFIE to fullwave
-		* POSBR to ray tracing
-	* script for internal qualitative comparison
-	* TODO
-		1. Adtl quantitative tests
-			a. EFIE to MFIE: all (beware E vs H)
-			b. Hybrid better than or equal to IPO in all cases
-			c. add Hybrid in select cases
-		2. Script to do inter-method qualitative comparison
-			a. The rest may be too much
-			b. MFIE to IPO for all
-			c. IPO to POSBR for all
-		3. Script to conduct trusted-reference qualitative comparison
-			a. MFIE to Full wave - done
-			b. POSBR to ray-tracing code
-	* create a report - done
-		* With timing too
-	* Full wave and asymptotic reference
+	* Run all tests
 	* mie series expressions on wikipedia
 	* mie python
 * Basis functions
-	* update mfie fill to use basis function mapping
-		* _After_ V&V is in place
-	* Map to domains - done
+	* create a new MOM exe
+		* Can start with just dense
+		* combining ipo and hybrid (and EFIE)
+			* Freeze simple_* versions for instructional purposes (maybe move to Old/)
+			* Use hMatrix instead of dense or sparse
+			* Might want to add sparse matrices to hMatrix
+	* Map to domains
 	* Integrate Green's function
 		* try to only evaluate R once for each pair of points
 	* consider kwargs for additional, basis-specific parameters
@@ -63,10 +46,6 @@ unk -> domains mapping
 	* Use out= in numpy routines
 	* lineprofiler
 * Replace `faces` with `elements`
-* Merge MFIE-based methods into 1
-	* Maybe freeze simple_* versions for instructional purposes (move to Old/)
-	* Use hMatrix instead of dense or sparse
-	* Might want to add sparse matrices to hMatrix
 
 
 #### Modules
