@@ -1,0 +1,5 @@
+{
+    "methods" : ["mfie", "ipo", "posbr"],
+    "meshes" : ["Cylinder", "Plate", "Dihedral", "tooth", "Sphere"],
+    "frequencies" : ["400M", "200M"]
+}

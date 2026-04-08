@@ -7,6 +7,13 @@ unk -> domains mapping
 	generic integration - offload pts and wts responsibility
 
 * V&V Tests
+	* module of util functions
+		* add qualitative comparison functions
+	* script to compare to "truth"
+		* this will be kind of freestyle
+		* MFIE to fullwave
+		* POSBR to ray tracing
+	* script for internal qualitative comparison
 	* TODO
 		1. Adtl quantitative tests
 			a. EFIE to MFIE: all (beware E vs H)
