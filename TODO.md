@@ -46,6 +46,9 @@ unk -> domains mapping
 	* Use out= in numpy routines
 	* lineprofiler
 * Replace `faces` with `elements`
+* Time domain method
+	* formulate admissiblity condition first
+	* then write the code
 
 
 #### Modules
