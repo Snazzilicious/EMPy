@@ -27,8 +27,6 @@ mesh_filename, freq, output = ep.Inputs.get_case_settings( user_inputs )
 if args.mesh is not None:
 	mesh_filename = args.mesh
 vertices, faces, groups, gnames = ep.Mesh.load_by_extension( mesh_filename )
-normals, v1s,v2s, areas = ep.Mesh.local_basis_areas( vertices, faces )
-centroids = ep.Mesh.get_centroids( vertices, faces )
 n_faces = len(faces)
 
 
@@ -116,7 +114,7 @@ for type_string in observations:
 		ffs = this_group.create_dataset( "farfield", (obs.n_angles,4), dtype=np.complex128 )
 		ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
 		
-		obs.compute_observation( k, current_group, centroids, areas, fld_type="H", out=ffs )
+		obs.compute_observation( k, current_group, int_pts, int_wts, fld_type="H", out=ffs )
 	
 
 f.close()
