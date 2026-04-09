@@ -10,8 +10,20 @@ this_dir = os.path.sep.join( os.path.abspath(__file__).split(os.path.sep)[:-1] )
 nanort_lib = None
 try:
 	nanort_lib = ctypes.CDLL( this_dir + os.path.sep + "RayTracing/libnanortlib.so" )
+	
+	nanort_lib.get_handle.argtypes = [ctypes.c_ulong, ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_uint)]
 	nanort_lib.get_handle.restype = ctypes.c_void_p
+	
+	nanort_lib.intersects_first_interface.argtypes = [
+		ctypes.c_ulong,
+		ctypes.POINTER(ctypes.c_double),
+		ctypes.POINTER(ctypes.c_double),
+		ctypes.POINTER(ctypes.c_long),
+		ctypes.c_void_p
+	]
 	nanort_lib.intersects_first_interface.restype = None
+	
+	nanort_lib.free_handle.argtypes = [ctypes.c_void_p]
 	nanort_lib.free_handle.restype = None
 except OSError:
 	print("Could not import nanortlib, using Trimesh")

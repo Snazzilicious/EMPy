@@ -10,12 +10,13 @@
 extern "C" {
 
 void* get_handle( unsigned long n_faces, double* vertices, unsigned* faces ){
-	return (void*) new TracerNanoRT( n_faces, vertices, faces );
+	TracerNanoRT* handle = new TracerNanoRT( n_faces, vertices, faces );
+	return static_cast<void*>( handle );
 }
 
 void intersects_first_interface( unsigned long n_rays, double* ray_orgs, double* ray_dirs, long* hit_indices, void* handle ){
 
-	TracerNanoRT* tracer = (TracerNanoRT*)handle;
+	TracerNanoRT* tracer = static_cast<TracerNanoRT*>( handle );
 	
 	// allocate space for t_fars
 	std::vector<double> t_fars( n_rays, 1.0e+30 );
@@ -34,7 +35,7 @@ void intersects_first_interface( unsigned long n_rays, double* ray_orgs, double*
 }
 
 void free_handle( void* handle ){
-	TracerNanoRT* tracer = (TracerNanoRT*)handle;
+	TracerNanoRT* tracer = static_cast<TracerNanoRT*>( handle );
 	delete tracer;
 }
 
