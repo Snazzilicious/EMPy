@@ -2,7 +2,7 @@
 import os
 from argparse import ArgumentParser
 
-from .vv_util import load_test_plan
+from vv_util import load_test_plan, run_permutations
 
 
 p = ArgumentParser()

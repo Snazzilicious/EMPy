@@ -1,6 +1,9 @@
 {
     "mesh_filename" : "/home/ian/EMPy/Tests/meshes/Plate.vtk",
     "frequency" : 400e6,
+    "posbr_settings" : {
+        "ray_spacing" : 1e-2
+    },
     "observations" : [
         {
             "type" : "bistatic_sweep",

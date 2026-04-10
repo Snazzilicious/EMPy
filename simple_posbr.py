@@ -22,6 +22,11 @@ input_filename = args.input
 user_inputs = ep.Inputs.read_input_file( input_filename )
 
 mesh_filename, freq, output = ep.Inputs.get_case_settings( user_inputs )
+posbr_settings = user_inputs.get( "posbr_settings", {} )
+default_settings = { "max_bounce" : 24, "ray_spacing" : 2e-2 }
+for k in default_settings:
+	if not k in posbr_settings:
+		posbr_settings[k] = default_settings[k]
 
 
 # load mesh
@@ -91,8 +96,8 @@ for type_string in observations:
 ep.Logging.stdout("Observations and Excitations Parsed")
 
 
-max_bounce_cnt = args.max_bounce if args.max_bounce is not None else 24
-ray_spacing = args.ray_spacing if args.ray_spacing is not None else 2e-2
+max_bounce_cnt = args.max_bounce if args.max_bounce is not None else posbr_settings["max_bounce"]
+ray_spacing = args.ray_spacing if args.ray_spacing is not None else posbr_settings["ray_spacing"]
 mesh_center = ( np.max(vertices,axis=0) + np.min(vertices,axis=0) )/2
 mesh_diam = np.linalg.norm( np.max(vertices,axis=0) - np.min(vertices,axis=0) )
 tracer = ep.POSBR.RayTracer( vertices, faces )

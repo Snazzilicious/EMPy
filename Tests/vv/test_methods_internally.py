@@ -1,5 +1,5 @@
 
-
+import numpy as np
 import os
 import h5py
 from pathlib import Path
@@ -64,6 +64,8 @@ def test_for_consistency():
 	test_dir = os.path.join( Path(__file__).absolute().parent, "test_data" )
 
 	cases_to_compare = []
+	
+	frequencies = ["200M","400M"]
 	
 	# Plate: MFIE to all asymptotics
 	for method in ["ipo","posbr"]: # TODO add hybrid

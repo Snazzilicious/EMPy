@@ -37,7 +37,7 @@ class FieldRegressor :
 		xyzxyz = FieldRegressor.xzxz2xyzxyz( xzxz_angs )
 		
 		self.feature_shape = fld.shape[1:]
-		self.complex_field = np.any(np.iscomplex(fld))
+		self.complex_field = np.iscomplexobj(fld)
 		
 		if self.complex_field:
 			fld = np.column_stack(( np.real(fld), np.imag(fld) ))

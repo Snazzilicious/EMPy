@@ -5,6 +5,12 @@ import h5py
 import os
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
+import sys
+
+from vv_util import get_case_string
+
+empy_dir = os.path.sep.join( os.path.abspath(__file__).split(os.path.sep)[:-4] )
+sys.path.insert( 0, empy_dir )
 
 import EMPy as ep
 
@@ -14,23 +20,23 @@ def compare_similar_methods( method1, method2 ):
 	pdf = PdfPages(f"{method1}-{method2}_comparison.pdf")
 
 	for mesh in ["Cylinder", "Plate", "Dihedral", "tooth", "Sphere"]:
-		for freq in ["200","400"]:
+		for freq in ["200M","400M"]:
 			
-			filename1 = os.path.join( "test_data", get_case_string( method1, mesh, freq ) )
+			filename1 = os.path.join( "test_data", get_case_string( method1, mesh, freq ) ) + ".h5"
 			res1 = h5py.File(filename1,"r")
 			
-			filename2 = os.path.join( "test_data", get_case_string( method2, mesh, freq ) )
+			filename2 = os.path.join( "test_data", get_case_string( method2, mesh, freq ) ) + ".h5"
 			res2 = h5py.File(filename2,"r")
 			
-			for exc_label in res1["bistatic"]:
+			for exc_label in res1["bistatic_sweep"]:
 
-				eval_angles = res1["bistatic"][exc_label]["angles"][:,:]
+				eval_angles = res1["bistatic_sweep"][exc_label]["angles"][:,:]
 				sweep_length = len(eval_angles)//3
 
 				for i_pol,s_pol in enumerate(["XX", "XZ", "ZX", "ZZ"]):
 
-					fld1 = res1["bistatic"][exc_label]["farfield"][:,i_pol]
-					fld2 = res2["bistatic"][exc_label]["farfield"][:,i_pol]
+					fld1 = res1["bistatic_sweep"][exc_label]["farfield"][:,i_pol]
+					fld2 = res2["bistatic_sweep"][exc_label]["farfield"][:,i_pol]
 					
 					plt.figure()
 					for i in range(3):

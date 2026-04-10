@@ -81,7 +81,6 @@ for i in range(n_faces):
 	M[i+n_faces,vis_map[i]] -= row21
 	M[i+n_faces,vis_map[i]+n_faces] -= row22
 print(f"{M.nnz} / {np.prod(M.shape)}, {100 * M.nnz / np.prod(M.shape):.2f}%")
-M = M.tocsr()
 
 # construct RHS
 b = np.zeros( (2*n_faces,nrhs), dtype=np.complex128 )
@@ -95,8 +94,12 @@ for j,ename in enumerate(excitations):
 
 ep.Logging.stdout("Impedance matrix and RHS constructed")
 
-
-sol = sparse.linalg.spsolve( M, b ).reshape((-1,nrhs))
+if M.nnz / np.prod(M.shape) < 0.3:
+	M = M.tocsr()
+	sol = sparse.linalg.spsolve( M, b ).reshape((-1,nrhs))
+else:
+	M = M.todense()
+	sol = np.linalg.solve( M, b )
 
 
 ep.Logging.stdout("Solution computed")
