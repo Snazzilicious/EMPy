@@ -1,13 +1,17 @@
 
-V&V
-ACA (clustering)
-	write ACA algorithm
-unk -> domains mapping
-	filler interface
-	generic integration - offload pts and wts responsibility
+Write generic MOM
+	ACA (clustering)
+		write ACA algorithm
+	unk -> domains mapping
+		filler interface
+		generic integration - offload pts and wts responsibility
+Make distributed
+	look up distributed graph
+	look up schedulers
 
 * V&V Tests
-	* Run all tests
+	* POSBR vs IPO not matching as well as expected
+	* MFIE vs IPO plate not matching as well as expected
 	* mie series expressions on wikipedia
 	* mie python
 * Basis functions

@@ -107,10 +107,6 @@ for ename in excitations:
 	# Create initial rays
 	ray_dirs, ray_orgs, ray_pols = excitations[ename].get_rays( mesh_center, mesh_diam, ray_spacing, k )
 
-
-	ep.Logging.stdout(f"Initial rays constructed for {ename}")
-
-
 	# Shoot and bounce rays
 	n_rays = len(ray_dirs)
 	bounce_cnt = 0
@@ -157,9 +153,6 @@ for ename in excitations:
 		
 		bounce_cnt += 1
 		n_rays = len(ray_dirs)
-
-	ep.Logging.stdout(f"Solution(s) computed for {ename}")
-
 
 f.close()
 
