@@ -12,6 +12,7 @@ Make distributed
 * V&V Tests
 	* POSBR vs IPO not matching as well as expected
 	* MFIE vs IPO plate not matching as well as expected
+	* POSBR truth comparison broken
 	* mie series expressions on wikipedia
 	* mie python
 * Basis functions
@@ -22,12 +23,13 @@ Make distributed
 			* Use hMatrix instead of dense or sparse
 			* Might want to add sparse matrices to hMatrix
 	* Map to domains
-	* Integrate Green's function
+	* Integrate Green's function _this is the tough one_
 		* try to only evaluate R once for each pair of points
+		* test convergence in order
 	* consider kwargs for additional, basis-specific parameters
 * Hierarchical clustering
 	* will need Hybrid vis evaluator
-	* need to write ACA
+	* need to write ACA - Need to test
 	* Need `filler` interface
 * Remove 'Util' from module names
 * Docstrings
@@ -68,7 +70,7 @@ Make distributed
 * Geometry - needs complete docstrings
 * Logging - done
 * MOM
-	* Integral kernels
+	* Integral kernels _this is the challenge_
 	* Matrix construction
 	* RHS construction
 	* unknown -> domains -> eval pts & wts
