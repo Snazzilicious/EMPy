@@ -47,11 +47,7 @@ def test_RWG():
 	vertices, faces, groups, gnames = Mesh.load_by_extension( "meshes/Cylinder.vtk" )
 	
 	face_inds, origin_cols = MOM.assign_rwgs( faces )
-	origins, areas, edge_lengths = MOM.get_rwg_parameters( vertices, faces, face_inds, origin_cols )
-	n_unk = len(face_inds)//2
-	plus_minus = np.ones( (2,n_unk) )
-	plus_minus[1,:] = -1
-	plus_minus = plus_minus.reshape(-1)
+	origins, areas, edge_lengths, plus_minus = MOM.get_rwg_parameters( vertices, faces, face_inds, origin_cols )
 	
 	normals, v1s,v2s, areas_tru = Mesh.local_basis_areas( vertices, faces )
 	centroids = Mesh.get_centroids( vertices, faces )
@@ -98,7 +94,7 @@ def test_RWG():
 	
 	tru = np.vstack([[0.3*np.sqrt(2.0),0.3*np.sqrt(2.0),0.0],[0.1*np.sqrt(2.0),0.4*np.sqrt(2.0),0.0]])
 	
-	origins, areas, edge_lengths = MOM.get_rwg_parameters( vertices, faces, face_inds, origin_cols )
+	origins, areas, edge_lengths, plus_minus = MOM.get_rwg_parameters( vertices, faces, face_inds, origin_cols )
 	vals = MOM.RWG( X, origins, areas, edge_lengths, plus_minus )
 	
 	assert np.allclose( tru, vals )
