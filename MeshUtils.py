@@ -486,6 +486,11 @@ def load_obj( meshfilename ):
 			groups.append([])
 		elif line[0] == 'f' :
 			faces.append([ int(i) for i in re.findall( r"([0-9]+)(?://[0-9]+)?", line ) ])
+			
+			if len(groups) == 0:
+				groupnames.append("default")
+				groups.append([])
+			
 			groups[-1].append(ind)
 			ind += 1
 		line = f.readline()
