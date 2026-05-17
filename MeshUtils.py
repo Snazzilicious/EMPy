@@ -45,6 +45,26 @@ class Mesh :
 		self.tet_labels = tet_labels
 		if tets is not None and tet_labels is None:
 			tet_labels = np.zeros( len(tets), dtype=np.int64 )
+	
+	@property
+	def num_vertices(self):
+		return len(self.vertices)
+	
+	@property
+	def num_tris(self):
+		return len(self.tris) if self.tris is not None else 0
+	
+	@property
+	def num_tets(self):
+		return len(self.tets) if self.tets is not None else 0
+	
+	@property
+	def num_elements(self):
+		return self.num_tris + self.num_tets
+	
+	@property
+	def num_groups(self):
+		return len(self.groupnames)
 
 
 """ VTK Files
@@ -145,15 +165,6 @@ def load_legacy_vtk( meshfilename ):
 			
 	f.close()
 	
-	# Organize cells by type
-	key_map={ 5 : "Tri", 10 : "Tet" }
-	cell_inds_by_type={}
-	for t in np.unique(cell_types):
-		if t in key_map:
-			cell_inds_by_type[key_map[t]] = np.where(cell_types==t)[0]
-	
-	elements = { k : np.vstack([ raw_cells[i] for i in cell_inds_by_type[k] ]) for k in cell_inds_by_type }
-	
 	tris = None
 	tri_labels = None
 	cell_inds = np.where(cell_types==5)[0]
@@ -177,28 +188,26 @@ def load_legacy_vtk( meshfilename ):
 	return Mesh( vertices, tris=tris, tri_labels=tri_labels, tets=tets, tet_labels=tet_labels, groupnames=groupnames )
 
 
-def write_legacy_vtk( filename, vertices, faces, vertex_scalars={},vertex_vectors={}, face_scalars={},face_vectors={} ):
-	"""Writes a mesh (vertices, triangles) and fields defined on that mesh to legacy VTK format for e.g. visualization in Paraview.
+def write_legacy_vtk( filename, mesh, vertex_scalars={},vertex_vectors={}, element_scalars={},element_vectors={} ):
+	"""Writes a mesh and fields defined on that mesh to legacy VTK format for e.g. visualization in Paraview.
 	
 	Arguments
 		filename : string
 			Name of the VTK file to which to write the mesh. Must include the extension.
-		vertices : ndarray of floats with shape ( num_vertices, 3 )
-			The xyz coordinates in space of the nodes in the mesh
-		faces : ndarray of integers with shape ( num_faces, 3 )
-			The indices of mesh vertices defining each triangle in the mesh.
+		mesh : Mesh object
+			Vertices, elements, labels, and group names.
 		vertex_scalars : dictionary of field name : array of field data
 			Scalar fields defined at the mesh vertices. The keys of the dictionary are the names of the fields.
 			The values are arrays of one float value per mesh vertex.
 		vertex_vectors : dictionary of field name : ndarray (n,3) of field data
 			Vector fields defined at the mesh vertices. The keys of the dictionary are the names of the fields.
 			The values are ndarrays of shape ( num_vertices, 3 ) of floats defining the field.
-		face_scalars : dictionary of field name : array of field data
-			Scalar fields defined on the mesh faces. The keys of the dictionary are the names of the fields.
-			The values are arrays of one float value per mesh vertex.
-		face_vectors : dictionary of field name : ndarray (n,3) of field data
-			Vector fields defined on the mesh faces. The keys of the dictionary are the names of the fields.
-			The values are ndarrays of shape ( num_faces, 3 ) of floats defining the field.
+		element_scalars : dictionary of field name : array of field data
+			Scalar fields defined on the mesh elements. The keys of the dictionary are the names of the fields.
+			The values are arrays of one float value per mesh element.
+		element_vectors : dictionary of field name : ndarray (n,3) of field data
+			Vector fields defined on the mesh elements. The keys of the dictionary are the names of the fields.
+			The values are ndarrays of shape ( num_elements, 3 ) of floats defining the field.
 	"""
 	f = open(filename,'w')
 	
@@ -206,48 +215,54 @@ def write_legacy_vtk( filename, vertices, faces, vertex_scalars={},vertex_vector
 	f.write("# vtk DataFile Version 3.0\nvtk output\nASCII\nDATASET UNSTRUCTURED_GRID\n")
 	
 	# print coordinates of points
-	num_verts = len(vertices)
-	f.write("POINTS " + str(num_verts) + " float\n")
-	for p in vertices:
-		f.write( "{0} {1} {2}\n".format(p[0], p[1], p[2]) )
+	num_verts = mesh.num_vertices
+	f.write( f"POINTS {num_verts} float\n" )
+	for p in mesh.vertices:
+		f.write( f"{p[0]} {p[1]} {p[2]}\n" )
 	
-	# print coordinates of vertices
-	num_faces = len(faces)
-	f.write("CELLS " + str(num_faces) + " " + str(4*num_faces) + "\n")
-	for c in faces:
-		f.write( "3 {0} {1} {2}\n".format(c[0], c[1], c[2]) )
-
+	# print indices of vertices
+	num_tris = mesh.num_tris
+	num_tets = mesh.num_tets
+	num_elements = num_tris + num_tets
+	f.write( f"CELLS {num_tris+num_tets} {4*num_tris + 5*num_tets}\n" )
+	for i in range(num_tris):
+		f.write( f"3 {mesh.tris[i,0]} {mesh.tris[i,1]} {mesh.tris[i,2]}\n" )
+	for i in range(num_tets):
+		f.write( f"4 {mesh.tets[i,0]} {mesh.tets[i,1]} {mesh.tets[i,2]} {mesh.tets[i,3]}\n" )
+	
 	# cell types
-	f.write("CELL_TYPES " + str(num_faces) + "\n")
-	for _ in range(num_faces):
+	f.write( f"CELL_TYPES {num_elements}\n" )
+	for _ in range(num_tris):
 		f.write("5\n")
+	for _ in range(num_tets):
+		f.write("10\n")
 	
 	# actual values
 	if len(vertex_scalars) > 0 or len(vertex_vectors) > 0 :
-		f.write( "POINT_DATA " + str(num_verts) + "\n" )
+		f.write( f"POINT_DATA {num_verts}\n" )
 	
 		for name in vertex_scalars:
-			f.write("SCALARS {0} float\nLOOKUP_TABLE default\n".format(name))
+			f.write( f"SCALARS {name} float\nLOOKUP_TABLE default\n" )
 			for v in vertex_scalars[name]:
-				f.write("{0}\n".format(v))
+				f.write( f"{v}\n" )
 		
 		for name in vertex_vectors:
-			f.write("VECTORS {0} float\n".format(name))
+			f.write( f"VECTORS {name} float\n" )
 			for v in vertex_vectors[name]:
-				f.write("{0} {1} {2}\n".format(v[0],v[1],v[2]))
+				f.write( f"{v[0]} {v[1]} {v[2]}\n" )
 	
-	if len(face_scalars) > 0 or len(face_vectors) > 0 :
-		f.write( "CELL_DATA " + str(num_faces) + "\n" )
+	if len(element_scalars) > 0 or len(element_vectors) > 0 :
+		f.write( f"CELL_DATA {num_elements}\n" )
 	
-		for name in face_scalars:
-			f.write("SCALARS {0} float\nLOOKUP_TABLE default\n".format(name))
-			for v in face_scalars[name]:
-				f.write("{0}\n".format(v))
+		for name in element_scalars:
+			f.write( f"SCALARS {name} float\nLOOKUP_TABLE default\n")
+			for v in element_scalars[name]:
+				f.write( f"{v}\n" )
 		
-		for name in face_vectors:
-			f.write("VECTORS {0} float\n".format(name))
-			for v in face_vectors[name]:
-				f.write("{0} {1} {2}\n".format(v[0],v[1],v[2]))
+		for name in element_vectors:
+			f.write( f"VECTORS {name} float\n" )
+			for v in vertex_vectors[name]:
+				f.write( f"{v[0]} {v[1]} {v[2]}\n" )
 
 	f.close()
 
@@ -282,27 +297,27 @@ def add_data_array( parent, name, data_array, binary=True ):
 		darray.text = " ".join([ str(i) for i in data_array.reshape(-1) ])
 
 
-def write_vtk( filename, vertices, cells, vertex_values={}, face_values={} ):
+def write_vtk( filename, mesh, vertex_values={}, element_values={} ):
 	"""Writes a mesh (vertices, triangles) and fields defined on that mesh to VTK XML format for e.g. visualization in Paraview.
 	
 	Arguments
 		filename : string
 			Name of the VTK file to which to write the mesh. Must include the extension.
-		vertices : ndarray of floats with shape ( num_vertices, 3 )
-			The xyz coordinates in space of the nodes in the mesh
-		faces : ndarray of integers with shape ( num_faces, 3 )
-			The indices of mesh vertices defining each triangle in the mesh.
+		mesh : Mesh object
+			Vertices, elements, labels, and group names.
 		vertex_values : dictionary of field name : array of field data
 			Fields defined at the mesh vertices. The keys of the dictionary are the names of the fields.
 			The values are arrays field data. Scalar fields are indicated by arrays of length num_vertices of floats,
 			vector fields are indicated by ndarrays of shape ( num_vertices, 3 ) of floats.
-		face_values : dictionary of field name : array of field data
-			Fields defined on the mesh faces. The keys of the dictionary are the names of the fields.
-			The values are arrays field data. Scalar fields are indicated by arrays of length num_faces of floats,
-			vector fields are indicated by ndarrays of shape ( num_faces, 3 ) of floats.
+		element_values : dictionary of field name : array of field data
+			Fields defined on the mesh elements. The keys of the dictionary are the names of the fields.
+			The values are arrays field data. Scalar fields are indicated by arrays of length num_elements of floats,
+			vector fields are indicated by ndarrays of shape ( num_elements, 3 ) of floats.
 	"""
-	num_verts = len(vertices)
-	num_faces = len(cells)
+	num_verts = mesh.num_vertices
+	num_tris = mesh.num_tris
+	num_tets = mesh.num_tets
+	num_elements = num_tris + num_tets
 	
 	root = ET.Element( "VTKFile" )
 	root.set( "type", "UnstructuredGrid" )
@@ -314,15 +329,31 @@ def write_vtk( filename, vertices, cells, vertex_values={}, face_values={} ):
 	
 	piece0 = ET.SubElement( ugrid, "Piece" )
 	piece0.set( "NumberOfPoints", str(num_verts) )
-	piece0.set( "NumberOfCells", str(num_faces) )
+	piece0.set( "NumberOfCells", str(num_elements) )
 	
 	# Mesh
 	pts = ET.SubElement( piece0, "Points" )
-	add_data_array( pts, "Points", vertices )
+	add_data_array( pts, "Points", mesh.vertices )
 	cls = ET.SubElement( piece0, "Cells" )
-	add_data_array( cls, "connectivity", cells.reshape(-1) ) # vertices indices
-	add_data_array( cls, "offsets", 3*np.arange(num_faces)+3 ) # ends of cells in previous array
-	add_data_array( cls, "types", 5*np.ones(num_faces, dtype=np.uint8) ) # cell types
+	
+	all_cells = np.zeros( 3*num_tris + 4*num_tets, dtype=np.int64 )
+	if mesh.tris is not None:
+		all_cells[:3*num_tris] = mesh.tris.reshape(-1)
+	if mesh.tets is not None:
+		all_cells[3*num_tris:] = mesh.tets.reshape(-1)
+	
+	cell_offsets = np.zeros( num_tris + num_tets, dtype=np.int64 )
+	cell_offsets[:num_tris] = 3
+	cell_offsets[num_tris:] = 4
+	cell_offsets = np.cumsum( cell_offsets, out=cell_offsets )
+	
+	cell_types = np.ones(num_elements, dtype=np.uint8)
+	cell_offsets[:num_tris] = 5
+	cell_offsets[num_tris:] = 10
+	
+	add_data_array( cls, "connectivity", all_cells ) # vertices indices
+	add_data_array( cls, "offsets", cell_offsets ) # ends of cells in previous array
+	add_data_array( cls, "types", cell_types ) # cell types
 	
 	# Values
 	if len(vertex_values) > 0 :
@@ -330,10 +361,10 @@ def write_vtk( filename, vertices, cells, vertex_values={}, face_values={} ):
 		for name in vertex_values:
 			add_data_array( pt_data, name, vertex_values[name] )
 		
-	if len(face_values) > 0 :
+	if len(element_values) > 0 :
 		pt_data = ET.SubElement( piece0, "CellData" )
-		for name in face_values:			
-			add_data_array( pt_data, name, face_values[name] )
+		for name in element_values:			
+			add_data_array( pt_data, name, element_values[name] )
 
 	# Write to file
 	from xml.dom.minidom import parseString
@@ -377,13 +408,13 @@ def load_pat( meshfilename ):
 	vertices = np.vstack(vertices)
 
 	# XXX These indices are 1-based XXX
-	faces=[]
+	tris=[]
 	while nextline[:2] == ' 2' :
 		f.readline()
-		faces.append([int(i) for i in f.readline().split()])
+		tris.append([int(i) for i in f.readline().split()])
 		nextline = f.readline()
 
-	faces = np.vstack(faces)-1
+	tris = np.vstack(tris)-1
 
 	# XXX so are these XXX
 	groupnames=[]
@@ -400,7 +431,7 @@ def load_pat( meshfilename ):
 
 	f.close()
 	
-	return Mesh( vertices, tris=faces, tri_labels=groups, groupnames=groupnames )
+	return Mesh( vertices, tris=tris, tri_labels=groups, groupnames=groupnames )
 
 
 
@@ -427,12 +458,12 @@ def load_geo( filename ):
 		sline=f.readline().split()
 	vertices=np.array(vertices)
 
-	faces=[]
+	tris=[]
 	groups=[[]]
 	i=0
 	currGroup=0
 	while "'Triangle'" in sline:
-		faces.append([int(i)-1 for i in sline[-4:-1]])
+		tris.append([int(i)-1 for i in sline[-4:-1]])
 		group_i = int(sline[-1])-1
 		if group_i != currGroup:
 			groups.append([])
@@ -440,35 +471,27 @@ def load_geo( filename ):
 		groups[-1].append(i)
 		i+=1
 		sline=f.readline().split()
-	faces=np.array(faces)
+	tris=np.array(tris)
 
-	return Mesh( vertices, tris=faces, tri_labels=groups )
+	return Mesh( vertices, tris=tris, tri_labels=groups )
 
 
-def write_geo(filename, vertices, faces, groups ):
+def write_geo(filename, mesh ):
 	"""Writes a mesh (vertices, triangles, and groups) to the .geo format.
 	
 	Arguments
 		filename : string
 			Name of the file to which to write the mesh. Must include the extension.
-		vertices : ndarray of floats with shape ( num_vertices, 3 )
-			The xyz coordinates in space of the nodes in the mesh
-		faces : ndarray of integers with shape ( num_faces, 3 )
-			The indices of mesh vertices defining each triangle in the mesh.
-		groups : list of list
-			Members of each group of faces. groups[i] is a list of face indices belonging to group i.
+		mesh : Mesh object
+			Vertices, elements, labels, and group names.
 	"""
 	f=open(filename,'w')
 
-	for i,vert in enumerate(vertices):
-		f.write( "'Node' {0:>21d}   {1:15f}   {2:15f}   {3:15f}\n".format( i+1, vert[0],vert[1],vert[2] ) )
-
-	tri_i=1
-	for group_i,g in enumerate(groups):
-		for face_i in g:
-			face = faces[face_i]
-			f.write( "'Triangle' {0:>18d} 3 {1:10d} {2:10d} {3:10d} {4:10d}\n".format( tri_i, face[0]+1,face[1]+1,face[2]+1, group_i+1 ) )
-			tri_i += 1
+	for i,vert in enumerate(mesh.vertices):
+		f.write( f"'Node' {i+1:>21d}   {vert[0]:15f}   {vert[1]:15f}   {vert[2]:15f}\n" )
+	
+	for i, tri in enumerate(mesh.tris):
+		f.write( f"'Triangle' {i:>18d} 3 {tri[0]:10d} {tri[1]:10d} {tri[2]:10d} {mesh.tri_labels[i]:10d}\n" )
 	
 	f.close()
 
@@ -501,7 +524,7 @@ def load_obj( meshfilename ):
 	
 	# XXX normals indicated by line[:2] == 'vn'
 
-	faces=[]
+	tris=[]
 	groupnames=[]
 	groups=[]
 	ind=0
@@ -510,7 +533,7 @@ def load_obj( meshfilename ):
 			groupnames.append(line[2:-1])
 			groups.append([])
 		elif line[0] == 'f' :
-			faces.append([ int(i) for i in re.findall( r"([0-9]+)(?://[0-9]+)?", line ) ])
+			tris.append([ int(i) for i in re.findall( r"([0-9]+)(?://[0-9]+)?", line ) ])
 			
 			if len(groups) == 0:
 				groupnames.append("default")
@@ -523,36 +546,31 @@ def load_obj( meshfilename ):
 	f.close()
 
 	vertices = np.vstack(vertices)
-	faces = np.vstack(faces)-1
+	tris = np.vstack(tris)-1
 	
-	return Mesh( vertices, tris=faces, tri_labels=groups, groupnames=groupnames )
+	return Mesh( vertices, tris=tris, tri_labels=groups, groupnames=groupnames )
 
 
-def write_obj( filename, vertices, faces, groups, groupnames ):
+def write_obj( filename, mesh ):
 	"""Writes a mesh (vertices, triangles, groups, and groupnames) to the OBJ format.
 	
 	Arguments
 		filename : string
 			Name of the file to which to write the mesh. Must include the extension.
-		vertices : ndarray of floats with shape ( num_vertices, 3 )
-			The xyz coordinates in space of the nodes in the mesh
-		faces : ndarray of integers with shape ( num_faces, 3 )
-			The indices of mesh vertices defining each triangle in the mesh.
-		groups : list of list
-			Members of each group of faces. groups[i] is a list of face indices belonging to group i.
-		groupnames : list of string
-			The names of each group.
+		mesh : Mesh object
+			Vertices, elements, labels, and group names.
 	"""
 	f=open(filename,'w')
 
-	for vert in vertices:
-		f.write( "v {0} {1} {2}\n".format( vert[0],vert[1],vert[2] ) )
+	for vert in mesh.vertices:
+		f.write( f"v {vert[0]} {vert[1]} {vert[2]}\n" )
 
-	for gname,g in zip(groupnames,groups):
-		f.write( "g {0}\n".format(gname) )
-		for face_ind in g:
-			face = faces[face_ind]
-			f.write( "f {0} {1} {2}\n".format( face[0]+1,face[1]+1,face[2]+1 ) )
+	for i,gname in enumerate(mesh.groupnames):
+		f.write( f"g {gname}\n" )
+		tri_inds = np.where(mesh.tri_labels==i)[0]
+		for tri_i in tri_inds:
+			tri = mesh.tris[tri_i]
+			f.write( f"f {tri[0]+1} {tri[1]+1} {tri[2]+1}\n" )
 
 	f.close()
 
@@ -579,38 +597,36 @@ def load_by_extension( meshfilename ):
 	
 	else:
 		raise ValueError(f"Unknown mesh file extension '.{ext}'")
-	
-	return vertices, faces, groups, groupnames
 
 
 """ Geometry Calculations
 """
 
-def tri_basis_areas( vertices, faces ):
-	"""Computes an orthonormal vector basis for each face including the outward normal.
-	Also returns the area of each face since it is a byproduct of the basis calculation.
+def tri_basis_areas( vertices, tris ):
+	"""Computes an orthonormal vector basis for each triangle including the outward normal.
+	Also returns the area of each tri since it is a byproduct of the basis calculation.
 	
 	Arguments
 		vertices : ndarray of floats with shape ( num_vertices, 3 )
 			The xyz coordinates in space of the nodes in the mesh
-		faces : ndarray of integers with shape ( num_faces, 3 )
+		tris : ndarray of integers with shape ( num_tris, 3 )
 			The indices of mesh vertices defining each triangle in the mesh.
 	
 	Returns
-		normals : ndarray of shape ( num_faces, 3 )
-			The outward, unit normal of each face in the mesh.
-		v1 : ndarray of shape ( num_faces, 3 )
-			First unit basis vector in the plane of the face.
+		normals : ndarray of shape ( num_tris, 3 )
+			The outward, unit normal of each triangle in the mesh.
+		v1 : ndarray of shape ( num_tris, 3 )
+			First unit basis vector in the plane of the triangle.
 			Points from the first vertex to the second.
-		v2 : ndarray of shape ( num_faces, 3 )
-			Second unit basis vector in the plane of the face.
+		v2 : ndarray of shape ( num_tris, 3 )
+			Second unit basis vector in the plane of the triangle.
 			Is orthogonal to v1, but otherwise points towards the third vertex from the first.
-		areas : numpy array of length num_faces of floats
-			The area of each face in the mesh, in mesh units.
+		areas : numpy array of length num_tris of floats
+			The area of each triangle in the mesh, in mesh units.
 	"""
 	# Achieves outward normal
-	v1 = vertices[faces[:,1],:] - vertices[faces[:,0],:]
-	v2 = vertices[faces[:,2],:] - vertices[faces[:,0],:]
+	v1 = vertices[tris[:,1],:] - vertices[tris[:,0],:]
+	v2 = vertices[tris[:,2],:] - vertices[tris[:,0],:]
 	normals = np.cross( v1,v2 )
 	areas = np.linalg.norm(normals,axis=1) / 2.0
 	
@@ -624,49 +640,49 @@ def tri_basis_areas( vertices, faces ):
 	return normals, v1, v2, areas
 
 
-def get_centroids( vertices, cells ):
-	"""Computes the centroid (average of all vertices) of each cell.
+def get_centroids( vertices, elements ):
+	"""Computes the centroid (average of all vertices) of each element.
 	
 	Arguments
 		vertices : ndarray of floats with shape ( num_vertices, 3 )
 			The xyz coordinates in space of the nodes in the mesh
-		cells : ndarray of integers with shape ( num_cells, verts_per_cell )
-			The indices of mesh vertices defining each cell in the mesh.
+		elements : ndarray of integers with shape ( num_elements, verts_per_element )
+			The indices of mesh vertices defining each element in the mesh.
 	
 	Returns
-		centroids : ndarray of shape ( num_cells, 3 )
-			The centroid of each cell, computed as the mean of all vertices of the cell.
+		centroids : ndarray of shape ( num_elements, 3 )
+			The centroid of each element, computed as the mean of all vertices of the element.
 	"""
-	verts_per_cell = cells.shape[1]
-	centroids = vertices[cells[:,0]]
-	for i in range(1,verts_per_cell):
-		centroids += vertices[cells[:,i]]
-	return centroids / verts_per_cell
+	verts_per_element = elements.shape[1]
+	centroids = vertices[elements[:,0]]
+	for i in range(1,verts_per_element):
+		centroids += vertices[elements[:,i]]
+	return centroids / verts_per_element
 
 
 """ Connectivity
 """
-def get_nbr_map( faces ):
-	"""Produces a map from each face to its neighboring faces.
+def get_nbr_map( tris ):
+	"""Produces a map from each triangle to its neighboring tris.
 	
 	Arguments
-		faces : ndarray of integers with shape ( num_faces, 3 )
+		tris : ndarray of integers with shape ( num_tris, 3 )
 			The indices of mesh vertices defining each triangle in the mesh.
 	
 	Returns
 		nbr_map : list of lists
-			nbr_map[i] is a list of indices of faces that share vertices with face i.
+			nbr_map[i] is a list of indices of triangles that share vertices with tri i.
 	"""
-	# get faces attached to each vertex
-	n_vertices = np.max(faces)+1
+	# get tris attached to each vertex
+	n_vertices = np.max(tris)+1
 	vertex_members = [[] for _ in range(n_vertices)]
-	for i,f in enumerate(faces):
+	for i,f in enumerate(tris):
 		for v in f:
 			vertex_members[v].append(i)
 	
 	# construct neighbors list
-	nbr_map = [[] for _ in range(len(faces))]
-	for i,f in enumerate(faces):
+	nbr_map = [[] for _ in range(len(tris))]
+	for i,f in enumerate(tris):
 		for v in f:
 			nbr_map[i].extend([n for n in vertex_members[v] if n != i])
 		nbr_map[i] = np.unique(nbr_map[i])
@@ -674,21 +690,21 @@ def get_nbr_map( faces ):
 	return nbr_map
 
 
-def get_edges( faces ):
-	"""Produces a map from edge to the indices of faces to which it belongs.
+def get_edges( tris ):
+	"""Produces a map from edge to the indices of triangle to which it belongs.
 	
 	Arguments
-		faces : ndarray of integers with shape ( num_faces, 3 )
+		tris : ndarray of integers with shape ( num_tris, 3 )
 			The indices of mesh vertices defining each triangle in the mesh.
 	
 	Returns
-		edges : dictionary with edges as keys and list of face indices as values.
-			Maps from edges to faces including the edge. The edge is specified as a tuple of
+		edges : dictionary with edges as keys and list of triangle indices as values.
+			Maps from edges to triangles including the edge. The edge is specified as a tuple of
 			vertex indices defining the edge sorted least to greatest. The value is a list
-			of face indices. E.G. { (min_vertex_ind,max_vertex_index) : [face1 <, face2>] }
+			of triangle indices. E.G. { (min_vertex_ind,max_vertex_index) : [tri1 <, tri2>] }
 	"""
 	edges = {}
-	for i,f in enumerate(faces):
+	for i,f in enumerate(tris):
 		i0 = 0
 		i1 = 1
 		for _ in range(3):
@@ -823,66 +839,71 @@ def get_mom_regions( nbr_map, normals, tol=0.5, breadth=3 ):
 """ Symmetry
 """
 
-def remove_unused( vertices, index_list ):
+def remove_unused( mesh ):
 	"""Removes any unused vertices.
 	
 	Arguments
-		vertices : ndarray of floats with shape ( num_vertices, 3 )
-			The xyz coordinates in space of the nodes in the mesh.
-		index_list : ndarray of integers
-			The indices of mesh vertices defining the mesh.
+		mesh : Mesh object
+			Vertices, elements, labels, and group names.
 	
 	Returns
-		new_vertices : ndarray of floats with shape ( num_vertices, 3 )
-			The xyz coordinates in space of the nodes in the mesh,
-			with unused vertices eliminated.
-		new_index_list : ndarray of integers with shape index_list.shape
-			The indices of mesh vertices defining the mesh.
-			Indices have been adjusted to refer to the new list of vertices.
+		new_mesh : Mesh object
+			Only unique vertices, adjusted elements, and original labels and group names.
 	"""
-	unique_inds = np.unique(index_list)
+	num_tris = mesh.num_tris
+	num_tets = mesh.num_tets
+	
+	all_inds = np.zeros( 3*num_tris + 4*num_tets, dtype=np.int64 )
+	if mesh.tris is not None:
+		all_cells[:3*num_tris] = mesh.tris.reshape(-1)
+	if mesh.tets is not None:
+		all_cells[3*num_tris:] = mesh.tets.reshape(-1)
+	
+	unique_inds = np.unique(all_inds)
 	index_map = { old_i : new_i for new_i,old_i in enumerate(unique_inds) }
 	
 	new_vertices = vertices[unique_inds]
 	
-	list_shp = index_list.shape
-	new_index_list=index_list.reshape(-1).copy()
-	for i in range(len(new_index_list)):
-		new_index_list[i] = index_map[ new_index_list[i] ]
-	new_index_list=new_index_list.reshape(list_shp)
+	list_shape = index_list.shape
+	new_tris = mesh.tris.copy().reshape(-1)
+	for i in range(len(new_tris)):
+		new_tris[i] = index_map[ new_tris[i] ]
+	new_tris = new_tris.reshape(list_shape)
 	
-	return new_vertices, new_index_list
+	list_shape = index_list.shape
+	new_tets = mesh.tets.copy().reshape(-1)
+	for i in range(len(new_tets)):
+		new_tets[i] = index_map[ new_tets[i] ]
+	new_tets = new_tets.reshape(list_shape)
+	
+	return Mesh( new_vertices, tris=new_tris, tets=new_tets,
+	             tri_labels=mesh.tri_labels, tet_labels=mesh.tet_labels,
+	             groupnames=mesh.groupnames )
 	
 
 
-def mirror( plane, vertices, faces, groups, tol=1e-12 ):
+def mirror( plane, mesh, groups, tol=1e-12 ):
 	"""Mirrors a mesh about a specified plane.
 	
 	Arguments
 		plane : "YZ", "XZ", or "XY"
 			The plane about which to mirror the mesh.
-		vertices : ndarray of floats with shape ( num_vertices, 3 )
-			The xyz coordinates in space of the nodes in the mesh.
-		faces : ndarray of integers with shape ( num_faces, 3 )
-			The indices of mesh vertices defining each triangle in the mesh.
-		groups : list of list
-			Members of each group of faces. groups[i] is a list of face indices belonging to group i.
+		mesh : Mesh object
+			Vertices, elements, labels, and group names.
 		tol (optional, default=1e-12) : float
 			A point this close to another is considered a duplicate and is removed.
 	
 	Returns
-		new_vertices : ndarray of floats with shape ( num_vertices, 3 )
-			The xyz coordinates in space of the nodes in the mesh,
-			with unused vertices eliminated.
-		new_faces : ndarray of integers with shape ( num_faces, 3 )
-			The indices of mesh vertices defining each triangle in the mesh.
-			Inidices have been adjusted to refer to the new list of vertices.
-		new_groups : list of list
-			Expanded `groups` including mirrored faces.
-			new_groups[i] contains each face in groups[i] and its image.
+		new_mesh : Mesh object
+			Augmented vertices with unused ones removed, modified elements and labels, and group names.
 	"""
+	num_verts = mesh.num_vertices
+	num_tris = mesh.num_tris
+	num_tets = mesh.num_tets
+	num_elements = num_tris + num_tets
+	
 	# create mirrored points
-	vertices2 = vertices.copy()
+	vertices2 = mesh.vertices.copy()
 	if plane == "YZ":
 		vertices2[:,0] *= -1
 	elif plane == "XZ":
@@ -893,15 +914,15 @@ def mirror( plane, vertices, faces, groups, tol=1e-12 ):
 		print(f"Invalid plane: {plane}")
 		return None
 	
-	# create mirrored faces
-	faces2 = faces.copy()+len(vertices)
-	tmp = faces2[:,0].copy()
-	faces2[:,0] = faces2[:,1]
-	faces2[:,1] = tmp[:]
+	# create mirrored tris
+	tris2 = tris.copy()+len(vertices)
+	tmp = tris2[:,0].copy()
+	tris2[:,0] = tris2[:,1]
+	tris2[:,1] = tmp[:]
 	
-	# Expand groups to include new faces
-	n_faces = len(faces)
-	new_groups = [ [i for i in g] + [i+n_faces for i in g] for g in groups ]
+	# Expand groups to include new tris
+	n_tris = len(tris)
+	new_groups = [ [i for i in g] + [i+n_tris for i in g] for g in groups ]
 	
 	# find duplicate points
 	from sklearn.neighbors import KDTree
@@ -910,14 +931,14 @@ def mirror( plane, vertices, faces, groups, tol=1e-12 ):
 	comap = { i+len(vertices) : inds[i] for i in np.where(dists<=tol)[0] }
 
 	# reassign where duplicate points are used
-	faces2=faces2.reshape(-1)
-	for i in range(len(faces2)):
-		faces2[i] = comap.get( faces2[i], faces2[i] )
-	faces2=faces2.reshape((-1,3))
+	tris2=tris2.reshape(-1)
+	for i in range(len(tris2)):
+		tris2[i] = comap.get( tris2[i], tris2[i] )
+	tris2=tris2.reshape((-1,3))
 
 	new_vertices = np.vstack(( vertices,vertices2 ))
-	new_faces = np.vstack(( faces,faces2 ))
-	new_vertices,new_faces = remove_unused( new_vertices,new_faces )
+	new_tris = np.vstack(( tris,tris2 ))
+	new_vertices,new_tris = remove_unused( new_vertices,new_tris )
 	
-	return new_vertices, new_faces, new_groups
+	return new_vertices, new_tris, new_groups
 

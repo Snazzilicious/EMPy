@@ -4,10 +4,13 @@ Write generic MOM
 		write ACA algorithm
 	unk -> domains mapping
 		filler interface
+		Start with centroid method, then do RWGs
 		generic integration - offload pts and wts responsibility
 Make distributed
 	look up distributed graph
 	look up schedulers
+
+Revise connectivity & MOM regions
 
 * V&V Tests
 	* POSBR vs IPO not matching as well as expected
