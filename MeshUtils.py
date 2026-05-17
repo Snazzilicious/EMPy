@@ -8,6 +8,45 @@ Conventions:
 import numpy as np
 import regex as re
 
+
+class Mesh :
+	"""Mesh(vertices, tris=None, tri_labels=None, tets=None, tet_labels=None, groupnames=None)
+
+	Container for discrete mesh data. Currently supports triangle and tetrahedron elements.
+
+	Parameters
+	----------
+	vertices : ndarray of float64 with shape ( num_vertices, 3 )
+		The xyz coordinates in space of the nodes in the mesh
+	tris : ndarray of int64 with shape ( num_tris, 3 )
+		The indices of mesh vertices defining each triangle in the mesh.
+	tri_labels : array of int of length num_tris
+		Group index of each triangle.
+	tets : ndarray of int64 with shape ( num_tets, 4 )
+		The indices of mesh vertices defining each tetrahedron in the mesh.
+	tet_labels : array of int of length num_tets
+		Group index of each tetrahedron.
+	groupnames : list of string
+		The names of each group.
+	"""
+	def __init__( self, vertices, tris=None, tri_labels=None, tets=None, tet_labels=None, groupnames=None ):
+		self.vertices = vertices
+		
+		self.groupnames = groupnames
+		if groupnames is None:
+			self.groupnames = ["default"]
+		
+		self.tris = tris
+		self.tri_labels = tri_labels
+		if tris is not None and tri_labels is None:
+			tri_labels = np.zeros( len(tris), dtype=np.int64 )
+		
+		self.tets = tets
+		self.tet_labels = tet_labels
+		if tets is not None and tet_labels is None:
+			tet_labels = np.zeros( len(tets), dtype=np.int64 )
+
+
 """ VTK Files
 Vertex indices are 0-indexed in the file
 """
@@ -15,22 +54,18 @@ Vertex indices are 0-indexed in the file
 from re import search
 	
 def load_legacy_vtk( meshfilename ):
-	"""Loads a mesh (vertices, triangles, and tets) from a legacy VTK file
+	"""Loads a mesh (vertices, triangles, tets, and mesh groups) from a legacy VTK file
 	
 	Arguments
 		meshfilename : string
 			Name of the legacy VTK file from which to load the mesh.
 	
 	Returns
-		vertices : ndarray of float64 with shape ( num_vertices, 3 )
-			The xyz coordinates in space of the nodes in the mesh
-		faces : ndarray of int64 with shape ( num_faces, 3 )
-			The indices of mesh vertices defining each triangle in the mesh.
+		mesh : Mesh object
+			Vertices, elements, labels, and group names.
 	"""
 	f=open(meshfilename, "r")
 
-	found_labels=False
-	
 	mode = "FIND_POINTS"
 	for line in f:
 		if mode == "FIND_POINTS":
@@ -55,6 +90,7 @@ def load_legacy_vtk( meshfilename ):
 			if m is not None:
 				n_cells = int(m[1])
 				raw_cells=[None for _ in range(n_cells)]
+				labels=np.zeros( n_cells, dtype=np.int64 )
 				i_cell=0
 				mode = "GET_CELLS"
 		
@@ -86,8 +122,6 @@ def load_legacy_vtk( meshfilename ):
 		elif mode == "FIND_LABELS":
 		
 			if "CellEntityIds" in line:
-				found_labels=True
-				labels=np.zeros( n_cells, dtype=np.int64 )
 				i_cell=0
 				nskips = 1
 				next_mode = "GET_LABELS"
@@ -120,20 +154,27 @@ def load_legacy_vtk( meshfilename ):
 	
 	elements = { k : np.vstack([ raw_cells[i] for i in cell_inds_by_type[k] ]) for k in cell_inds_by_type }
 	
-	# create groups from labels
-	if found_labels:
-		tri_labels = np.array([ labels[i] for i in cell_inds_by_type["Tri"] ])
-		groups=[]
-		groupnames=[]
-		for l in np.unique(tri_labels):
-			groups.append(np.where(tri_labels==l)[0])
-			groupnames.append(str(l))
-	else:
-		groups = [ np.arange( len(elements["Tri"]), dtype=np.int64 ) ]
-		groupnames = ["default"]
+	tris = None
+	tri_labels = None
+	cell_inds = np.where(cell_types==5)[0]
+	if len(cell_inds) > 0:
+		tris = np.vstack([ raw_cells[i] for i in cell_inds ])
+		tri_labels = np.array([ labels[i] for i in cell_inds ])
+	
+	tets = None
+	tet_labels = None
+	cell_inds = np.where(cell_types==10)[0]
+	if len(cell_inds) > 0:
+		tets = np.vstack([ raw_cells[i] for i in cell_inds ])
+		tet_labels = np.array([ labels[i] for i in cell_inds ])
+	
+	groupnames = None
+	unique_labels = np.unique(labels)
+	if len(unique_labels) > 1 :
+		groupnames = [ str(i) for i in unique_labels ]
 
 	
-	return vertices, elements, groups, groupnames
+	return Mesh( vertices, tris=tris, tri_labels=tri_labels, tets=tets, tet_labels=tet_labels, groupnames=groupnames )
 
 
 def write_legacy_vtk( filename, vertices, faces, vertex_scalars={},vertex_vectors={}, face_scalars={},face_vectors={} ):
@@ -319,14 +360,8 @@ def load_pat( meshfilename ):
 			Name of the PATRAN file from which to load the mesh.
 	
 	Returns
-		vertices : ndarray of float64 with shape ( num_vertices, 3 )
-			The xyz coordinates in space of the nodes in the mesh
-		faces : ndarray of int64 with shape ( num_faces, 3 )
-			The indices of mesh vertices defining each triangle in the mesh.
-		groups : list of list
-			Members of each group of faces. groups[i] is a list of face indices belonging to group i.
-		groupnames : list of string
-			The names of each group.
+		mesh : Mesh object
+			Vertices, elements, labels, and group names.
 	"""
 	f=open(meshfilename,'r')
 	for _ in range(4):
@@ -365,7 +400,7 @@ def load_pat( meshfilename ):
 
 	f.close()
 	
-	return vertices, faces, groups, groupnames
+	return Mesh( vertices, tris=faces, tri_labels=groups, groupnames=groupnames )
 
 
 
@@ -380,12 +415,8 @@ def load_geo( filename ):
 			Name of the .geo file from which to load the mesh.
 	
 	Returns
-		vertices : ndarray of float64 with shape ( num_vertices, 3 )
-			The xyz coordinates in space of the nodes in the mesh
-		faces : ndarray of int64 with shape ( num_faces, 3 )
-			The indices of mesh vertices defining each triangle in the mesh.
-		groups : list of list
-			Members of each group of faces. groups[i] is a list of face indices belonging to group i.
+		mesh : Mesh object
+			Vertices, elements, labels, and group names.
 	"""
 	f=open(filename,"r")
 
@@ -411,7 +442,7 @@ def load_geo( filename ):
 		sline=f.readline().split()
 	faces=np.array(faces)
 
-	return vertices, faces, groups
+	return Mesh( vertices, tris=faces, tri_labels=groups )
 
 
 def write_geo(filename, vertices, faces, groups ):
@@ -455,14 +486,8 @@ def load_obj( meshfilename ):
 			Name of the OBJ file from which to load the mesh.
 	
 	Returns
-		vertices : ndarray of float64 with shape ( num_vertices, 3 )
-			The xyz coordinates in space of the nodes in the mesh
-		faces : ndarray of int64 with shape ( num_faces, 3 )
-			The indices of mesh vertices defining each triangle in the mesh.
-		groups : list of list
-			Members of each group of faces. groups[i] is a list of face indices belonging to group i.
-		groupnames : list of string
-			The names of each group.
+		mesh : Mesh object
+			Vertices, elements, labels, and group names.
 	"""
 	f = open(meshfilename,"r")
 	line = f.readline()
@@ -500,7 +525,7 @@ def load_obj( meshfilename ):
 	vertices = np.vstack(vertices)
 	faces = np.vstack(faces)-1
 	
-	return vertices, faces, groups, groupnames
+	return Mesh( vertices, tris=faces, tri_labels=groups, groupnames=groupnames )
 
 
 def write_obj( filename, vertices, faces, groups, groupnames ):
@@ -538,20 +563,19 @@ def load_by_extension( meshfilename ):
 	ext = Path(meshfilename).suffix[1:]
 	
 	if ext == "vtk":
-		vertices, elements, groups, groupnames = load_legacy_vtk( meshfilename )
-		faces = elements["Tri"]
+		return load_legacy_vtk( meshfilename )
 	
 	elif ext == "pat":
-		vertices, faces, groups, groupnames = load_pat( meshfilename )
+		return load_pat( meshfilename )
 		
 	elif ext == "geo":
-		vertices, faces, groups, groupnames = load_geo( meshfilename )
+		return load_geo( meshfilename )
 		
 	elif ext == "obj":
-		vertices, faces, groups, groupnames = load_obj( meshfilename )
+		return load_obj( meshfilename )
 		
 	elif ext == "STARS":
-		vertices, faces, groups, groupnames = load_stars( meshfilename )
+		return load_stars( meshfilename )
 	
 	else:
 		raise ValueError(f"Unknown mesh file extension '.{ext}'")
@@ -562,7 +586,7 @@ def load_by_extension( meshfilename ):
 """ Geometry Calculations
 """
 
-def local_basis_areas( vertices, faces ):
+def tri_basis_areas( vertices, faces ):
 	"""Computes an orthonormal vector basis for each face including the outward normal.
 	Also returns the area of each face since it is a byproduct of the basis calculation.
 	
@@ -600,21 +624,24 @@ def local_basis_areas( vertices, faces ):
 	return normals, v1, v2, areas
 
 
-def get_centroids( vertices, faces ):
-	"""Computes the centroid (average of all vertices) of each face.
+def get_centroids( vertices, cells ):
+	"""Computes the centroid (average of all vertices) of each cell.
 	
 	Arguments
 		vertices : ndarray of floats with shape ( num_vertices, 3 )
 			The xyz coordinates in space of the nodes in the mesh
-		faces : ndarray of integers with shape ( num_faces, 3 )
-			The indices of mesh vertices defining each triangle in the mesh.
+		cells : ndarray of integers with shape ( num_cells, verts_per_cell )
+			The indices of mesh vertices defining each cell in the mesh.
 	
 	Returns
-		centroids : ndarray of shape ( num_faces, 3 )
-			The centroid of each face, computed as the mean of all vertices of the face.
+		centroids : ndarray of shape ( num_cells, 3 )
+			The centroid of each cell, computed as the mean of all vertices of the cell.
 	"""
-	centroids = vertices[faces[:,0]] + vertices[faces[:,1]] + vertices[faces[:,2]]
-	return centroids / 3.0
+	verts_per_cell = cells.shape[1]
+	centroids = vertices[cells[:,0]]
+	for i in range(1,verts_per_cell):
+		centroids += vertices[cells[:,i]]
+	return centroids / verts_per_cell
 
 
 """ Connectivity
