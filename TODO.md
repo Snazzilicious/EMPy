@@ -1,16 +1,30 @@
 
 Write generic MOM
-	ACA (clustering)
-		write ACA algorithm
-	unk -> domains mapping
+	unk -> domains -> pts mapping
 		filler interface
 		Start with centroid method, then do RWGs
 		generic integration - offload pts and wts responsibility
-Make distributed
-	look up distributed graph
-	look up schedulers
+			make integrator class, i.e. slice
+			for each domain
+				get pts,wts
+				for each pt,wt
+					sum += wt * f( pt )
+			what about POSBR?
+		generic evaluation
+			make evaluator class, i.e. slice
+		Start with full dense evaluator/integrator
+			then make a slicable one and compare to full dense
+	EFIE filler
 
-Revise connectivity & MOM regions
+clustering (IPO) adm tests
+	test matrix is labelled correctly
+ACA tests
+
+Mesh class
+	use getattr/setattr instead of repeating code for tris & tets
+	update connectivity routines
+	and then MOM regions
+
 
 * V&V Tests
 	* POSBR vs IPO not matching as well as expected
@@ -25,7 +39,8 @@ Revise connectivity & MOM regions
 			* Freeze simple_* versions for instructional purposes (maybe move to Old/)
 			* Use hMatrix instead of dense or sparse
 			* Might want to add sparse matrices to hMatrix
-	* Map to domains
+	* Generic integrator
+		* update farfield calculations
 	* Integrate Green's function _this is the tough one_
 		* try to only evaluate R once for each pair of points
 		* test convergence in order
@@ -43,6 +58,7 @@ Revise connectivity & MOM regions
 	* MOM
 * PyTests
 	* Mesh readers & writers
+	* Mesh symmetry
 	* spherical to/from cartesian
 * MPI support
 	* Distributed Objects and RPCs

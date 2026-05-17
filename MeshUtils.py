@@ -882,7 +882,7 @@ def remove_unused( mesh ):
 	
 
 
-def mirror( plane, mesh, groups, tol=1e-12 ):
+def mirror( plane, mesh, tol=1e-12 ):
 	"""Mirrors a mesh about a specified plane.
 	
 	Arguments
@@ -898,9 +898,6 @@ def mirror( plane, mesh, groups, tol=1e-12 ):
 			Augmented vertices with unused ones removed, modified elements and labels, and group names.
 	"""
 	num_verts = mesh.num_vertices
-	num_tris = mesh.num_tris
-	num_tets = mesh.num_tets
-	num_elements = num_tris + num_tets
 	
 	# create mirrored points
 	vertices2 = mesh.vertices.copy()
@@ -914,31 +911,52 @@ def mirror( plane, mesh, groups, tol=1e-12 ):
 		print(f"Invalid plane: {plane}")
 		return None
 	
-	# create mirrored tris
-	tris2 = tris.copy()+len(vertices)
-	tmp = tris2[:,0].copy()
-	tris2[:,0] = tris2[:,1]
-	tris2[:,1] = tmp[:]
-	
-	# Expand groups to include new tris
-	n_tris = len(tris)
-	new_groups = [ [i for i in g] + [i+n_tris for i in g] for g in groups ]
-	
 	# find duplicate points
 	from sklearn.neighbors import KDTree
-	kdt = KDTree(vertices)
+	kdt = KDTree(mesh.vertices)
 	dists,inds = kdt.query( vertices2 )
-	comap = { i+len(vertices) : inds[i] for i in np.where(dists<=tol)[0] }
-
-	# reassign where duplicate points are used
-	tris2=tris2.reshape(-1)
-	for i in range(len(tris2)):
-		tris2[i] = comap.get( tris2[i], tris2[i] )
-	tris2=tris2.reshape((-1,3))
-
-	new_vertices = np.vstack(( vertices,vertices2 ))
-	new_tris = np.vstack(( tris,tris2 ))
-	new_vertices,new_tris = remove_unused( new_vertices,new_tris )
+	comap = { i+num_verts : inds[i] for i in np.where(dists<=tol)[0] }
 	
-	return new_vertices, new_tris, new_groups
+	new_vertices = np.vstack(( vertices,vertices2 ))
+	
+	# create mirrored tris
+	if mesh.tris is not None:
+		tris2 = tris.copy()+num_verts
+		
+		# re-orient normals
+		tmp = tris2[:,0].copy()
+		tris2[:,0] = tris2[:,1]
+		tris2[:,1] = tmp[:]
+
+		# reassign where duplicate points are used
+		og_shape = tris2.shape
+		tris2=tris2.reshape(-1)
+		for i in range(len(tris2)):
+			tris2[i] = comap.get( tris2[i], tris2[i] )
+		tris2=tris2.reshape(og_shape)
+		
+		new_tris = np.vstack(( mesh.tris,tris2 ))
+		new_tri_labels = np.concatenate(( mesh.tri_labels, mesh.tri_labels ))
+	
+	# create mirrored tets
+	if mesh.tets is not None:
+		tets2 = tets.copy()+num_verts
+
+		# reassign where duplicate points are used
+		og_shape = tets2.shape
+		tets2=tets2.reshape(-1)
+		for i in range(len(tets2)):
+			tets2[i] = comap.get( tets2[i], tets2[i] )
+		tets2=tets2.reshape(og_shape)
+		
+		new_tets = np.vstack(( mesh.tets,tets2 ))
+		new_tet_labels = np.concatenate(( mesh.tet_labels, mesh.tet_labels ))
+
+	new_mesh = Mesh( new_vertices,
+	                 tris=new_tris, tri_labels=new_tri_labels,
+	                 tets=new_tets, tet_labels=new_tet_labels,
+	                 groupnames=mesh.groupnames )
+	new_mesh = remove_unused( new_mesh )
+	
+	return new_mesh
 
