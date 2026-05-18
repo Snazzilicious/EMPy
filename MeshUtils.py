@@ -10,7 +10,7 @@ import regex as re
 
 
 class Mesh :
-	"""Mesh(vertices, tris=None, tri_labels=None, tets=None, tet_labels=None, groupnames=None)
+	"""Mesh(vertices, **kwargs)
 
 	Container for discrete mesh data. Currently supports triangle and tetrahedron elements.
 
@@ -29,26 +29,34 @@ class Mesh :
 	groupnames : list of string
 		The names of each group.
 	"""
-	def __init__( self, vertices, tris=None, tri_labels=None, tets=None, tet_labels=None, groupnames=None ):
+	
+	__slots__ = ["vertices", "groupnames", "tris", "tri_labels", "tets", "tet_labels"]
+	
+	def __init__( self, vertices, **kwargs ):
 		self.vertices = vertices
 		
-		self.groupnames = groupnames
-		if groupnames is None:
+		self.groupnames = kwargs.get( "groupnames", None )
+		if self.groupnames is None:
 			self.groupnames = ["default"]
 		
-		self.tris = tris
-		self.tri_labels = tri_labels
-		if tris is not None and tri_labels is None:
-			tri_labels = np.zeros( len(tris), dtype=np.int64 )
-		
-		self.tets = tets
-		self.tet_labels = tet_labels
-		if tets is not None and tet_labels is None:
-			tet_labels = np.zeros( len(tets), dtype=np.int64 )
-	
+		for element_type in ["tri","tet"]:
+			attr_name = f"{element_type}s"
+			elements = kwargs.get( attr_name, None )
+			setattr( self, attr_name, elements )
+			
+			attr_name = f"{element_type}_labels"
+			labels = kwargs.get( attr_name, None )
+			if elements is not None and labels is None:
+				labels = np.zeros( len(elements), dtype=np.int64 )
+			setattr( self, attr_name, labels )
+			
 	@property
 	def num_vertices(self):
 		return len(self.vertices)
+	
+	@property
+	def num_groups(self):
+		return len(self.groupnames)
 	
 	@property
 	def num_tris(self):
@@ -61,10 +69,6 @@ class Mesh :
 	@property
 	def num_elements(self):
 		return self.num_tris + self.num_tets
-	
-	@property
-	def num_groups(self):
-		return len(self.groupnames)
 
 
 """ VTK Files
@@ -165,27 +169,21 @@ def load_legacy_vtk( meshfilename ):
 			
 	f.close()
 	
-	tris = None
-	tri_labels = None
-	cell_inds = np.where(cell_types==5)[0]
-	if len(cell_inds) > 0:
-		tris = np.vstack([ raw_cells[i] for i in cell_inds ])
-		tri_labels = np.array([ labels[i] for i in cell_inds ])
+	mesh_dict = {}
+	element_types = { "tri" : 5 , "tet" : 10 }
+	for type_str in element_types:
+		type_val = element_types[ type_str ]
+		cell_inds = np.where(cell_types==type_val)[0]
+		if len(cell_inds) > 0 :
+			mesh_dict[f"{element_type}s"] = np.vstack([ raw_cells[i] for i in cell_inds ])
+			mesh_dict[f"{element_type}_labels"] = np.array([ labels[i] for i in cell_inds ])
 	
-	tets = None
-	tet_labels = None
-	cell_inds = np.where(cell_types==10)[0]
-	if len(cell_inds) > 0:
-		tets = np.vstack([ raw_cells[i] for i in cell_inds ])
-		tet_labels = np.array([ labels[i] for i in cell_inds ])
-	
-	groupnames = None
 	unique_labels = np.unique(labels)
 	if len(unique_labels) > 1 :
-		groupnames = [ str(i) for i in unique_labels ]
+		mesh_dict["groupnames"] = [ str(i) for i in unique_labels ]
 
 	
-	return Mesh( vertices, tris=tris, tri_labels=tri_labels, tets=tets, tet_labels=tet_labels, groupnames=groupnames )
+	return Mesh( vertices, mesh_dict )
 
 
 def write_legacy_vtk( filename, mesh, vertex_scalars={},vertex_vectors={}, element_scalars={},element_vectors={} ):
@@ -418,20 +416,20 @@ def load_pat( meshfilename ):
 
 	# XXX so are these XXX
 	groupnames=[]
-	groups=[]
+	tri_labels = np.zeros( len(tris), dtype=np.int64 )
+	group_id = 0
 	while nextline[:2] == '21' :
 		n_vals = int(nextline.split()[2])
-		tally=0
 		groupnames.append(f.readline()[:-1])
-		groups.append([])
-		while tally < n_vals :
-			groups[-1].extend([ int(v)-1 for i,v in enumerate(f.readline().split()) if i % 2 == 1 ])
-			tally += 10
+		for _ in range(0,n_vals,10):
+			inds_in_group = [ int(v)-1 for i,v in enumerate(f.readline().split()) if i % 2 == 1 ]
+			tri_labels[ inds_in_group ] = group_id
 		nextline = f.readline()
+		group_id += 1
 
 	f.close()
 	
-	return Mesh( vertices, tris=tris, tri_labels=groups, groupnames=groupnames )
+	return Mesh( vertices, tris=tris, tri_labels=tri_labels, groupnames=groupnames )
 
 
 
@@ -459,21 +457,15 @@ def load_geo( filename ):
 	vertices=np.array(vertices)
 
 	tris=[]
-	groups=[[]]
-	i=0
-	currGroup=0
+	tri_labels=[]
 	while "'Triangle'" in sline:
 		tris.append([int(i)-1 for i in sline[-4:-1]])
-		group_i = int(sline[-1])-1
-		if group_i != currGroup:
-			groups.append([])
-			currGroup = group_i # += 1
-		groups[-1].append(i)
-		i+=1
+		tri_labels.append( int(sline[-1])-1 )
 		sline=f.readline().split()
 	tris=np.array(tris)
+	tri_labels = np.array(tri_labels)
 
-	return Mesh( vertices, tris=tris, tri_labels=groups )
+	return Mesh( vertices, tris=tris, tri_labels=tri_labels )
 
 
 def write_geo(filename, mesh ):
@@ -525,28 +517,24 @@ def load_obj( meshfilename ):
 	# XXX normals indicated by line[:2] == 'vn'
 
 	tris=[]
+	tri_labels=[]
 	groupnames=[]
-	groups=[]
-	ind=0
 	while len(line) > 2:
 		if line[0] == 'g' :
 			groupnames.append(line[2:-1])
-			groups.append([])
 		elif line[0] == 'f' :
 			tris.append([ int(i) for i in re.findall( r"([0-9]+)(?://[0-9]+)?", line ) ])
+			tri_labels.append( max( 0, len(groupnames)-1 ) )
 			
-			if len(groups) == 0:
-				groupnames.append("default")
-				groups.append([])
-			
-			groups[-1].append(ind)
-			ind += 1
 		line = f.readline()
 
 	f.close()
 
 	vertices = np.vstack(vertices)
 	tris = np.vstack(tris)-1
+	tri_labels = np.array(tri_labels)
+	if len(groupnames) == 0
+		groupnames = None
 	
 	return Mesh( vertices, tris=tris, tri_labels=groups, groupnames=groupnames )
 
@@ -864,21 +852,22 @@ def remove_unused( mesh ):
 	
 	new_vertices = vertices[unique_inds]
 	
-	list_shape = index_list.shape
-	new_tris = mesh.tris.copy().reshape(-1)
-	for i in range(len(new_tris)):
-		new_tris[i] = index_map[ new_tris[i] ]
-	new_tris = new_tris.reshape(list_shape)
+	mesh_dict = {}
+	for element_type in ["tri","tet"]:
+		element_name = f"{element_type}s"
+		label_name = f"{element_type}_labels"
+		
+		new_elements = getattr( mesh, element_name ).copy()
+		previous_shape = new_elements.shape
+		new_elements = new_elements.reshape(-1)
+		for i in range(len(new_elements)):
+			new_elements[i] = index_map[ new_elements[i] ]
+		new_elements = new_elements.reshape(previous_shape)
+		
+		mesh_dict[element_name] = new_elements
+		mesh_dict[label_name] = getattr( mesh, label_name )
 	
-	list_shape = index_list.shape
-	new_tets = mesh.tets.copy().reshape(-1)
-	for i in range(len(new_tets)):
-		new_tets[i] = index_map[ new_tets[i] ]
-	new_tets = new_tets.reshape(list_shape)
-	
-	return Mesh( new_vertices, tris=new_tris, tets=new_tets,
-	             tri_labels=mesh.tri_labels, tet_labels=mesh.tet_labels,
-	             groupnames=mesh.groupnames )
+	return Mesh( new_vertices, mesh_dict )
 	
 
 
@@ -919,43 +908,35 @@ def mirror( plane, mesh, tol=1e-12 ):
 	
 	new_vertices = np.vstack(( vertices,vertices2 ))
 	
-	# create mirrored tris
-	if mesh.tris is not None:
-		tris2 = tris.copy()+num_verts
+	# create mirrored elements
+	mesh_dict = {}
+	for element_type in ["tri","tet"]:
+		element_name = f"{element_name}s"
+		current_elements = getattr( mesh, element_name )
 		
-		# re-orient normals
-		tmp = tris2[:,0].copy()
-		tris2[:,0] = tris2[:,1]
-		tris2[:,1] = tmp[:]
+		if current_elements is not None:
+			adtl_elements = current_elements.copy() + num_verts
+			
+			if element_type == "tri" :
+				# re-orient normals
+				tmp = adtl_elements[:,0].copy()
+				adtl_elements[:,0] = adtl_elements[:,1]
+				adtl_elements[:,1] = tmp[:]
+			
+			# reassign where duplicate points are used
+			previous_shape = adtl_elements.shape
+			adtl_elements = adtl_elements.reshape(-1)
+			for i in range(len(adtl_elements)):
+				adtl_elements[i] = comap.get( adtl_elements[i], adtl_elements[i] )
+			adtl_elements = adtl_elements.reshape(previous_shape)
+			
+			mesh_dict[ element_name ] = np.vstack(( current_elements, adtl_elements ))
+			
+			label_name = f"{element_name}_labels"
+			labels = getattr( mesh, label_name )
+			mesh_dict[ label_name ] = np.concatenate(( labels, labels ))
 
-		# reassign where duplicate points are used
-		og_shape = tris2.shape
-		tris2=tris2.reshape(-1)
-		for i in range(len(tris2)):
-			tris2[i] = comap.get( tris2[i], tris2[i] )
-		tris2=tris2.reshape(og_shape)
-		
-		new_tris = np.vstack(( mesh.tris,tris2 ))
-		new_tri_labels = np.concatenate(( mesh.tri_labels, mesh.tri_labels ))
-	
-	# create mirrored tets
-	if mesh.tets is not None:
-		tets2 = tets.copy()+num_verts
-
-		# reassign where duplicate points are used
-		og_shape = tets2.shape
-		tets2=tets2.reshape(-1)
-		for i in range(len(tets2)):
-			tets2[i] = comap.get( tets2[i], tets2[i] )
-		tets2=tets2.reshape(og_shape)
-		
-		new_tets = np.vstack(( mesh.tets,tets2 ))
-		new_tet_labels = np.concatenate(( mesh.tet_labels, mesh.tet_labels ))
-
-	new_mesh = Mesh( new_vertices,
-	                 tris=new_tris, tri_labels=new_tri_labels,
-	                 tets=new_tets, tet_labels=new_tet_labels,
-	                 groupnames=mesh.groupnames )
+	new_mesh = Mesh( new_vertices, mesh_dict )
 	new_mesh = remove_unused( new_mesh )
 	
 	return new_mesh
