@@ -7,7 +7,7 @@ Conventions:
 """
 import numpy as np
 import regex as re
-
+import h5py
 
 class Mesh :
 	"""Mesh(vertices, **kwargs)
@@ -171,8 +171,8 @@ def load_legacy_vtk( meshfilename ):
 	
 	mesh_dict = {}
 	element_types = { "tri" : 5 , "tet" : 10 }
-	for type_str in element_types:
-		type_val = element_types[ type_str ]
+	for element_type in element_types:
+		type_val = element_types[ element_type ]
 		cell_inds = np.where(cell_types==type_val)[0]
 		if len(cell_inds) > 0 :
 			mesh_dict[f"{element_type}s"] = np.vstack([ raw_cells[i] for i in cell_inds ])
@@ -183,7 +183,7 @@ def load_legacy_vtk( meshfilename ):
 		mesh_dict["groupnames"] = [ str(i) for i in unique_labels ]
 
 	
-	return Mesh( vertices, mesh_dict )
+	return Mesh( vertices, **mesh_dict )
 
 
 def write_legacy_vtk( filename, mesh, vertex_scalars={},vertex_vectors={}, element_scalars={},element_vectors={} ):
@@ -334,11 +334,12 @@ def write_vtk( filename, mesh, vertex_values={}, element_values={} ):
 	add_data_array( pts, "Points", mesh.vertices )
 	cls = ET.SubElement( piece0, "Cells" )
 	
-	all_cells = np.zeros( 3*num_tris + 4*num_tets, dtype=np.int64 )
+	all_cells = []
 	if mesh.tris is not None:
-		all_cells[:3*num_tris] = mesh.tris.reshape(-1)
+		all_cells.append( mesh.tris.reshape(-1) )
 	if mesh.tets is not None:
-		all_cells[3*num_tris:] = mesh.tets.reshape(-1)
+		all_cells.append( mesh.tets.reshape(-1) )
+	all_cells = np.concatenate( all_cells )
 	
 	cell_offsets = np.zeros( num_tris + num_tets, dtype=np.int64 )
 	cell_offsets[:num_tris] = 3
@@ -346,8 +347,8 @@ def write_vtk( filename, mesh, vertex_values={}, element_values={} ):
 	cell_offsets = np.cumsum( cell_offsets, out=cell_offsets )
 	
 	cell_types = np.ones(num_elements, dtype=np.uint8)
-	cell_offsets[:num_tris] = 5
-	cell_offsets[num_tris:] = 10
+	cell_types[:num_tris] = 5
+	cell_types[num_tris:] = 10
 	
 	add_data_array( cls, "connectivity", all_cells ) # vertices indices
 	add_data_array( cls, "offsets", cell_offsets ) # ends of cells in previous array
@@ -360,9 +361,9 @@ def write_vtk( filename, mesh, vertex_values={}, element_values={} ):
 			add_data_array( pt_data, name, vertex_values[name] )
 		
 	if len(element_values) > 0 :
-		pt_data = ET.SubElement( piece0, "CellData" )
-		for name in element_values:			
-			add_data_array( pt_data, name, element_values[name] )
+		el_data = ET.SubElement( piece0, "CellData" )
+		for name in element_values:
+			add_data_array( el_data, name, element_values[name] )
 
 	# Write to file
 	from xml.dom.minidom import parseString
@@ -375,6 +376,63 @@ def write_vtk( filename, mesh, vertex_values={}, element_values={} ):
 #	tree.write( filename, xml_declaration=True )
 
 
+
+def write_vtkhdf5( filename, mesh, vertex_values={}, element_values={} ):
+	"""Writes a mesh (vertices, triangles) and fields defined on that mesh to VTK XML format for e.g. visualization in Paraview.
+	
+	Arguments
+		filename : string
+			Name of the VTK file to which to write the mesh. Must include the extension.
+		mesh : Mesh object
+			Vertices, elements, labels, and group names.
+		vertex_values : dictionary of field name : array of field data
+			Fields defined at the mesh vertices. The keys of the dictionary are the names of the fields.
+			The values are arrays field data. Scalar fields are indicated by arrays of length num_vertices of floats,
+			vector fields are indicated by ndarrays of shape ( num_vertices, 3 ) of floats.
+		element_values : dictionary of field name : array of field data
+			Fields defined on the mesh elements. The keys of the dictionary are the names of the fields.
+			The values are arrays field data. Scalar fields are indicated by arrays of length num_elements of floats,
+	"""
+	F = h5py.File(filename, "w")
+	root = F.create_group("VTKHDF")
+	root.attrs["Version"] = (2, 3)
+	root.attrs["Type"] = "UnstructuredGrid"
+	
+	# Vertices
+	num_verts = mesh.num_vertices
+	root.create_dataset("NumberOfPoints", data=(num_verts,))
+	root.create_dataset("Points", data=mesh.vertices)
+	
+	# Cell types
+	num_tris = mesh.num_tris
+	num_tets = mesh.num_tets
+	num_elements = num_tris + num_tets
+	cell_types = np.ones(num_elements, dtype=np.uint8)
+	cell_types[:num_tris] = 5
+	cell_types[num_tris:] = 10
+	
+	root.create_dataset( "NumberOfCells", data=(num_elements,) )
+	root.create_dataset( "Types", data=cell_types )
+	
+	# All cells' connectivity
+	all_cells = []
+	if mesh.tris is not None:
+		all_cells.append( mesh.tris.reshape(-1) )
+	if mesh.tets is not None:
+		all_cells.append( mesh.tets.reshape(-1) )
+	all_cells = np.concatenate( all_cells )
+	
+	root.create_dataset( "NumberOfConnectivityIds", data=(len(all_cells),) )
+	root.create_dataset( "Connectivity", data=all_cells )
+	
+	cell_offsets = np.zeros( num_tris + num_tets, dtype=np.int64 )
+	cell_offsets[:num_tris] = 3
+	cell_offsets[num_tris:] = 4
+	cell_offsets = np.cumsum( cell_offsets, out=cell_offsets )
+	
+	root.create_dataset( "Offsets", data=cell_offsets )
+	
+	F.close()
 
 
 """ PAT Files
@@ -533,7 +591,7 @@ def load_obj( meshfilename ):
 	vertices = np.vstack(vertices)
 	tris = np.vstack(tris)-1
 	tri_labels = np.array(tri_labels)
-	if len(groupnames) == 0
+	if len(groupnames) == 0:
 		groupnames = None
 	
 	return Mesh( vertices, tris=tris, tri_labels=groups, groupnames=groupnames )
@@ -867,7 +925,7 @@ def remove_unused( mesh ):
 		mesh_dict[element_name] = new_elements
 		mesh_dict[label_name] = getattr( mesh, label_name )
 	
-	return Mesh( new_vertices, mesh_dict )
+	return Mesh( new_vertices, **mesh_dict )
 	
 
 
@@ -936,7 +994,7 @@ def mirror( plane, mesh, tol=1e-12 ):
 			labels = getattr( mesh, label_name )
 			mesh_dict[ label_name ] = np.concatenate(( labels, labels ))
 
-	new_mesh = Mesh( new_vertices, mesh_dict )
+	new_mesh = Mesh( new_vertices, **mesh_dict )
 	new_mesh = remove_unused( new_mesh )
 	
 	return new_mesh
