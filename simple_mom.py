@@ -27,11 +27,6 @@ mesh_filename, freq, output = ep.Inputs.get_case_settings( user_inputs )
 if args.mesh is not None:
 	mesh_filename = args.mesh
 vertices, faces, groups, gnames = ep.Mesh.load_by_extension( mesh_filename )
-n_faces = len(faces)
-
-
-# TODO assign basis functions to mesh
-# TODO get integration pts and wts
 
 
 ep.Logging.stdout("Mesh Loaded")
@@ -58,10 +53,30 @@ ep.Logging.stdout("Observations and Excitations Parsed")
 
 
 # Construct impedance matrix
-# TODO get cluster tree
+# assign basis functions to mesh
+face_inds, origin_cols = ep.MOM.assign_rwgs( faces )
+n_unk = len(face_inds)
+origins, areas, edge_lengths = ep.MOM.get_rwg_parameters( vertices, faces, face_inds, origin_cols )
+
+# TODO get integration pts and wts
+int_pts, int_wts = ...
+
+# get cluster tree TODO use generic integrator with f(x) = x
+unk_centers = np.zeros(( n_unk, 3 ))
+for i in range(n_pts):
+	unk_centers += int_pts[i,:,:].T * wts[i,:]
+unk_centers = ( unk_centers.T / np.sum(wts,axis=0) ).T
+root, sorted_inds = ep.hmath.clustering.get_cluster_tree( unk_centers, min_block_size )
+
 # TODO get appropriate Admissibility evaluator
-# TODO get hMatrix
-# TODO fill hMatrix
+
+# TODO get filler
+
+# get hMatrix
+M = ep.hmath.hMatrix( n_unks, n_unks, min_block_size )
+ep.hmath.clustering.partition_matrix( M, root, root, admisibility_eval )
+ep.hmath.fill( M, fill_func )
+
 # TODO fill RHS
 
 
@@ -69,9 +84,9 @@ ep.Logging.stdout("Impedance matrix and RHS constructed")
 
 
 p = np.zeros( M.shape[0], dtype = np.uint64 )
-hmath.GETRF( p, M )
-hmath.TRSM( "L", "L", p, M, B )
-hmath.TRSM( "L", "U", p, M, B )
+ep.hmath.GETRF( p, M )
+ep.hmath.TRSM( "L", "L", p, M, B )
+ep.hmath.TRSM( "L", "U", p, M, B )
 
 
 ep.Logging.stdout("Solution computed")
