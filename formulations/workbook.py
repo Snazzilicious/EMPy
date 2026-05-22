@@ -115,6 +115,59 @@ hess = [[sp.simplify(sp.diff(df,var)) for var in [y1,y2]] for df in grad]
 
 
 
+# Stationary phase for volumes
+import sympy as sp
+
+x1, x2, x3, y1, y2, y3 = sp.symbols("x1 x2 x3 y1 y2 y3", real=True)
+S = sp.Function('S')
+
+f = -sp.sqrt( (x1-y1)**2 + (x2-y2)**2 + (x3-y3)**2 ) - S(y1,y2,y3)
+
+y_vars = [y1,y2,y3]
+grad = [sp.simplify(sp.diff(f,var)) for var in y_vars]
+
+hess = [[sp.simplify(sp.diff(df,var)) for var in y_vars] for df in grad]
+# equals [ ri*rj / R**3 ] - (1/R)*I - hess(S)
+
+
+r1, r2, r3, R, s11, s12, s13, s21, s22, s23, s31, s32, s33 = sp.symbols("r1 r2 r3 R s11 s12 s13 s21 s22 s23 s31 s32 s33", real=True)
+sp.Q.positive(R)
+
+Ss = [ [ s11, s12, s13 ], [ s21, s22, s23 ], [ s31, s32, s33 ] ]
+
+r_vars = [r1,r2,r3]
+nice_hess = [ [ (a*b)/R**3 for b in r_vars ] for a in r_vars ]
+for i in range(3):
+	nice_hess[i][i] -= 1/R
+for i in range(3):
+	for j in range(3):
+		nice_hess[i][j] -= sp.Derivative( S(y1, y2, y3), y_vars[i], y_vars[j] )
+
+H = sp.Matrix(nice_hess)
+determinant = sp.simplify(H.det())
+
+
+nice_hess = [ [ -Ss[min(i,j)][max(i,j)] for j in range(3) ] for i in range(3) ]
+for i in range(1,3):
+	nice_hess[i][i] -= 1/R
+
+H = sp.Matrix(nice_hess)
+determinant = sp.simplify(H.det())
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
