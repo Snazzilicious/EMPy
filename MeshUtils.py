@@ -708,7 +708,7 @@ def get_centroids( vertices, elements ):
 
 """ Connectivity
 """
-def get_nbr_map( tris ):
+def old_get_nbr_map( tris ):
 	"""Produces a map from each triangle to its neighboring tris.
 	
 	Arguments
@@ -736,6 +736,38 @@ def get_nbr_map( tris ):
 	return nbr_map
 
 
+from itertools import combinations
+
+def get_interfaces( elements, n_interface_vertices=2 ):
+	"""Produces a map from interface between elements to the indices of elements to which it belongs.
+	
+	Arguments
+		elements : ndarray of integers with shape ( num_tris, n_vertices )
+			The indices of mesh vertices defining each element in the mesh.
+		n_interface_vertices : int
+			The number of vertices defining an interface. Must be < n_vertices.
+			E.g. for getting all edges of a triangle mesh, n_interface_vertices = 2.
+	
+	Returns
+		edges : dictionary with edges as keys and list of element indices as values.
+			Maps from interface to elements including the interface. The interface is specified as a list of
+			vertex indices defining the interface sorted least to greatest. The value is a list
+			of element indices. E.G. { (min_vertex_ind,max_vertex_index) : [tri1 <, tri2>] }
+	"""
+	interfaces = {}
+	for i,e in enumerate(elements):
+		for c in combinations( e, n_interface_vertices ):
+			key = tuple(sorted(c))
+			
+			interface = interfaces.get( key, None )
+			if interface is None:
+				interfaces[key] = [i]
+			else:
+				interface.append( i )
+	
+	return interfaces
+
+
 def get_edges( tris ):
 	"""Produces a map from edge to the indices of triangle to which it belongs.
 	
@@ -745,57 +777,31 @@ def get_edges( tris ):
 	
 	Returns
 		edges : dictionary with edges as keys and list of triangle indices as values.
-			Maps from edges to triangles including the edge. The edge is specified as a tuple of
+			Maps from edges to triangles including the edge. The edge is specified as a list of
 			vertex indices defining the edge sorted least to greatest. The value is a list
 			of triangle indices. E.G. { (min_vertex_ind,max_vertex_index) : [tri1 <, tri2>] }
 	"""
-	edges = {}
-	for i,f in enumerate(tris):
-		i0 = 0
-		i1 = 1
-		for _ in range(3):
-			key = ( min( f[i0], f[i1] ), max( f[i0], f[i1] ) )
-			
-			edge = edges.get( key, None )
-			if edge is None:
-				edges[key] = [i]
-			else:
-				edge.append( i )
-			
-			i0 += 1
-			i1 += 1
-			i1 %= 3
-
-	return edges
+	return get_interfaces( tris, n_interface_vertices=2 )
 
 
-def get_edge_nbr_map( n_faces, edges ):
-	"""Produces a map from each face to faces with which it shares and edge.
+def get_nbr_map( graph, interfaces ):
+	"""Produces a map from each element to elements with which it shares an interface.
 	
 	Arguments
-		n_faces : integer
-			The number of faces in the mesh.
+		graph : Object supporting the Graph interface
+			Will represent the connectivity among mesh elements upon return.
 		edges : output of get_edges
-			Map from edge to faces including it.
+			Map from interface to elements including it, as returned by get_interfaces.
 	
 	Returns
-		nbr_map : list of lists
-			nbr_map[i] is a list of indices of faces that share edges with face i.
+		graph : 
+			pointer to the graph that was passed in.
 	"""
-	nbr_map = [[] for _ in range(n_faces)]
+	for interface in interfaces:
+		for i,j in combinations(interfaces[interface], 2):
+			graph.add_edge(i,j)
 	
-	for e in edges:
-		if len(edges[e]) > 1:
-			i = edges[e][0]
-			j = edges[e][1]
-			
-			nbr_map[i].append( j )
-			nbr_map[j].append( i )
-	
-	for i in nbr_map:
-		i.sort()
-	
-	return nbr_map
+	return graph
 
 
 
