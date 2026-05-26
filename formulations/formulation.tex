@@ -950,15 +950,50 @@ The system of equations is now
 \end{equation}
 where we have defined $\epsilon = \left(1+\frac{\sigma_E}{i\omega\epsilon_0}\right)$
 and $\mu = \left(1+\frac{\sigma_H}{i\omega\mu_0}\right)$.
-We also assume solutions of the form $\mathbf{E}(x)=\mathbf{A}(x)e^{-ikS(x)}$ and $\mathbf{H}(x)=\mathbf{B}(x)e^{-ikS(x)}$.
-
-GET TO EIKONAL EQUATION
-expand derviative
-keep highest order term
-plug equations in
-
+We also assume solutions of the form $\mathbf{E}(x)=\mathbf{e}(x)e^{-ik_0S(x)}$ and $\mathbf{H}(x)=\mathbf{h}(x)e^{-ik_0S(x)}$.
+Plugging this in gives the system
 \begin{equation}
-	\nabla S^T \nabla S = \mu\epsilon
+	-ik_0\epsilon\mathbf{e}\cdot\nabla S
+	+ \epsilon\Div\mathbf{e}
+	+ \mathbf{e}\cdot\nabla\epsilon
+	= 0
+\end{equation}
+\begin{equation}
+	-ik_0\mu\mathbf{h}\cdot\nabla S
+	+ \mu\Div\mathbf{h}
+	+ \mathbf{h}\cdot\nabla\mu
+	 = 0
+\end{equation}
+\begin{equation}
+	\Curl\mathbf{e} - ik_0\nabla S\times\mathbf{e} = -ik_0\sqrt{\frac{\mu_0}{\epsilon_0}}\mu\mathbf{h}
+\end{equation}
+\begin{equation}
+	\Curl\mathbf{h} - ik_0\nabla S\times\mathbf{h} = ik_0\sqrt{\frac{\epsilon_0}{\mu_0}}\epsilon\mathbf{e},
+\end{equation}
+in which we keep only the terms proportional to $k_0 >> 1$.
+\begin{equation}
+	\mathbf{e}\cdot\nabla S
+	= 0
+\end{equation}
+\begin{equation}
+	\mathbf{h}\cdot\nabla S
+	= 0
+\end{equation}
+\begin{equation}
+	\nabla S\times\mathbf{e} = \sqrt{\frac{\mu_0}{\epsilon_0}}\mu\mathbf{h}
+\end{equation}
+\begin{equation}
+	\nabla S\times\mathbf{h} = -\sqrt{\frac{\epsilon_0}{\mu_0}}\epsilon\mathbf{e},
+\end{equation}
+Combining the curl equations, we get
+\begin{equation}
+	\left(\nabla S\cdot\nabla S\right)\mathbf{e}
+	+ \left( \mathbf{e}\cdot\nabla S \right)\nabla S
+	= \mu\epsilon\mathbf{e}.
+\end{equation}
+Invoking the divergence equations give us
+\begin{equation}
+	\nabla S\cdot\nabla S = \mu\epsilon.
 \end{equation}
 In the event that the product $\mu\epsilon$ is complex,
 the phase function must also be complex.
@@ -1005,11 +1040,11 @@ The streamline equation,
 \end{equation}
 results in an exponential decay term
 \begin{equation}
-	\mathbf{E} \propto e^{-k\frac{n_e q_e^2\tau}{m_e\omega\epsilon_0}s}.
+	\mathbf{E} \propto e^{-k_0\frac{n_e q_e^2\tau}{m_e\omega\epsilon_0}s}.
 \end{equation}
 The depth into the plasma that the wave penetrates can then be given by e.g.
 \begin{equation}
-	D = -\frac{m_e\omega\epsilon_0}{k n_e q_e^2\tau}\log{0.1}.
+	D = -\frac{m_e\omega\epsilon_0}{k_0 n_e q_e^2\tau}\log{0.1}.
 \end{equation}
 
 
@@ -1020,26 +1055,31 @@ The method works on a 3D mesh and is outlined in Algorithm \ref{alg:fastmarching
 \begin{algorithm}
 \caption{Fast Marching}\label{alg:fastmarching}
 \begin{algorithmic}[1]
-\State $boundaryElements \gets U^0$
+\State Find all $boundaryElements$ via e.g. ray tracing
+\State Initialize the value of all $boundaryElements$
 \State $wasUpdated \gets boundaryElements$
 \While{$wasUpdated.size > 0$}
+	\State $wasUpdated \gets \emptyset$
 	\For {$element \text{ in } wasUpdated$}
-		\State $toUpdate \gets toUpdate \cup neighbors(element)$
+		\State $toUpdate \gets toUpdate \cup neighbors(element) \setminus boundaryElements$
 	\EndFor
 	\State $wasUpdated \gets \emptyset$
 	\For {$element \text{ in } toUpdate$}
-		\State $newValue = update(element)$
+		\State $newValue = \text{EikonalUpdate}(element)$
 		\If{ $newValue < element.value$ }
 			\State $element.value \gets newValue$
 			\State $wasUpdated \gets wasUpdated \cup \{ element \}$
 		\EndIf
 	\EndFor
 \EndWhile
+%\Procedure {EikonalUpdate}{$element$}
+%\State $sortedNeighbors \gets sort(neighbors(element))$
+%\State 
+%\EndProcedure
 \end{algorithmic}
 \end{algorithm}
-
 The method successively refines the estimate of the value in each mesh element using an upwind scheme.
-That is the value in a mesh cell is computed by an operator only involving it and its neighbors with lesser values.
+The value in a mesh cell is computed by an operator only involving it and its neighbors with lesser values.
 Due to this, the following "bounded below" property can be proven
 \begin{equation}
 	\forall i, \quad U_i^* \geq \min U\in\partial\Omega.
@@ -1050,11 +1090,41 @@ As a result, it can be proven that the iterates are monotone decreasing,
 	\forall i,k \quad U_i^{k+1} < U_i^{k}.
 \end{equation}
 These two properties guarantee that the iterations will converge.
-Since we use a discrete operator consistent with the true operator,
-the Algorithm produces a discrete solution that converges to the true solution
+Since we update the value to satisfy a discrete operator consistent with the true operator,
+the Fast Marching method produces a discrete solution that converges to the true solution
 as the mesh spacing shrinks to zero.
 
-augmented fast marching method
+In the event that one is solving the Eikonal equation coupled to the streamline equation
+for the imaginary part of the phase, the Fast Marching method must be augmented.
+We propose iteratively solving the Eikonal equation and streamline equation until both converge.
+An initial guess should be provided for the imaginary part of the phase.
+Then the Eikonal equation can be solved via the Fast Marching method.
+Then the imaginary part of the phase can be re-estimated by integrating along streamlines.
+The process then can be repeated.
+Note however that this method has not been tested.
+
+
+\subsection{Method of Solution}
+
+To compute the RCS of a plasma, we need to compute the induced currents everywhere
+and compute their farfield radiation.
+The Fast Marching method computes the phase of our solution function $\mathbf{E}(x) = \mathbf{A}(x)e^{-ik_0S(x)}$.
+Treating the amplitude $\mathbf{A}(x)$ as constant gives us the field everywhere in the plasma.
+From that and a dielectric model we can compute the currents via $\mathbf{E}=\sigma_E\mathbf{J}$,
+which gives us everything we need.
+
+For non-collisional plasmas, the plasma frequency model for the dielectric constant is most appropriate.
+We therefore expect that the plasma will contain a hypersurface,
+defined by the dielectric constant being equal to zero,
+which behaves as a PEC surface.
+All waves which strike this surface will induce a surface current and reflect off.
+The Fast Marching method does not naturally account for this behavior and so must be embedded in a larger procedure.
+
+We perform the Fast Marching method starting at the exterior of the plasma and allow it to terminate when it encounters
+the zero-crossing.
+We use the physical optics formulas to compute the currents and reflected field on the surface.
+We then perform the Fast Marching method again for the reflected field.
+We finally radiate the original volume, reflected volume, and PEC surface currents to the farfield.
 
 
 \end{document}
