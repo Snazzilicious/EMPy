@@ -923,6 +923,137 @@ Equation in MOM regions:
 
 
 
+\section{Plasma}
+
+This section presents a method for modeling the EM scattering from asymptotically large plasma volumes,
+such as the sheaths that form around and trail behind hypersonic objects.
+
+
+\subsection{Derivation of Eikonal equation}
+
+The following derivation is from Principles of Optics by Wolf and Born.
+We start with the time-harmonic Maxwell's equations
+and assume the induced currents are proportional to the corresponding field,
+$\mathbf{E}=\sigma_E\mathbf{J}$ and $\mathbf{H}=\sigma_H\mathbf{M}$.
+The system of equations is now
+\begin{equation}
+	\Div\epsilon\mathbf{E} = 0
+\end{equation}
+\begin{equation}
+	\Div\mu\mathbf{H} = 0
+\end{equation}
+\begin{equation}
+	\Curl\mathbf{E} = -i\omega\mu_0\mu\mathbf{H}
+\end{equation}
+\begin{equation}
+	\Curl\mathbf{H} = i\omega\epsilon_0\epsilon\mathbf{E}
+\end{equation}
+where we have defined $\epsilon = \left(1+\frac{\sigma_E}{i\omega\epsilon_0}\right)$
+and $\mu = \left(1+\frac{\sigma_H}{i\omega\mu_0}\right)$.
+We also assume solutions of the form $\mathbf{E}(x)=\mathbf{A}(x)e^{-ikS(x)}$ and $\mathbf{H}(x)=\mathbf{B}(x)e^{-ikS(x)}$.
+
+GET TO EIKONAL EQUATION
+expand derviative
+keep highest order term
+plug equations in
+
+\begin{equation}
+	\nabla S^T \nabla S = \mu\epsilon
+\end{equation}
+In the event that the product $\mu\epsilon$ is complex,
+the phase function must also be complex.
+Let $\mu\epsilon=a+ib$ and $S=S_R+iS_I$, then we have two equations that have to be solved simultaneously.
+\begin{equation}
+	\norm{\nabla S_R}^2 = a + \norm{\nabla S_I}^2
+\end{equation}
+\begin{equation}
+	\nabla S_R^T \nabla S_I = b/2
+\end{equation}
+The first is called the Eikonal equation and is a canonical problem in mathematics.
+The second is just the directional derivative for the imaginary part of the phase.
+
+
+
+\subsection{Plasma Models}
+
+Two main models for the electrical constants of plasma are under consideration.
+The first is the plasma frequency model defined by
+\begin{equation}
+	\epsilon = 1 - \frac{\omega_p^2}{\omega^2},
+\end{equation}
+\begin{equation}
+	\omega_p^2 = \frac{n_eq_e^2}{\epsilon_0 m_e},
+\end{equation}
+where $n_e$ is the electron density, $q_e$ is the charge of an electron, and $m_e$ is the mass of an electron.
+This model has a completely real dielectric constant,
+but one which can become negative.
+It is known from physics that the hypersurface where this changes from positive to negative acts like a PEC surface.
+Solution of the Eikonal equation should be achieved by separating the domain in two,
+dividing it by the zero-crossing surface.
+
+The second model is the Drude model defined by
+\begin{equation}
+	\epsilon = 1 - \frac{i\sigma_E}{\omega\epsilon_0}
+\end{equation}
+\begin{equation}
+	\sigma_E = \frac{n_eq_e^2\tau}{m_e}
+\end{equation}
+where $\tau$ is the mean free time between collisions.
+The streamline equation,
+\begin{equation}
+	\frac{dS_I}{ds} = -\frac{n_eq_e^2\tau}{m_e\omega\epsilon_0},
+\end{equation}
+results in an exponential decay term
+\begin{equation}
+	\mathbf{E} \propto e^{-k\frac{n_e q_e^2\tau}{m_e\omega\epsilon_0}s}.
+\end{equation}
+The depth into the plasma that the wave penetrates can then be given by e.g.
+\begin{equation}
+	D = -\frac{m_e\omega\epsilon_0}{k n_e q_e^2\tau}\log{0.1}.
+\end{equation}
+
+
+\subsection{Fast Marching Method}
+
+A numerical solution of the Eikonal equation can be attained via the Fast Marching method.
+The method works on a 3D mesh and is outlined in Algorithm \ref{alg:fastmarching}.
+\begin{algorithm}
+\caption{Fast Marching}\label{alg:fastmarching}
+\begin{algorithmic}[1]
+\State $currents \gets \emptyset$
+\State $rayBuffer \gets \emptyset$
+\State $rayBuffer.push( excitation.rays )$
+\While{$rayBuffer.size > 0$}
+\State $ray \gets rayBuffer.pop()$
+\State $facet \gets trace(ray)$
+\If{$facet$ is not None}
+    \State $J \gets 2*facet.normal \times ray.amplitude(facet)$
+    \State $currents.push(J)$
+    \State $newRay.direction \gets ray.direction - 2*(ray.direction \cdot facet.normal)*facet.normal$
+    \State $newRay.amplitude \gets \frac{0.5}{\left(facet.normal\cdot newRay.direction\right)} J \times newRay.direction$
+    \State $rayBuffer.push( newRay )$
+\EndIf
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+
+The method successively refines the estimate of the value in each mesh element using an upwind scheme.
+That is the value in a mesh cell is computed by an operator only involving it and its neighbors with lesser values.
+Due to this, the following "bounded below" property can be proven
+\begin{equation}
+	\forall i, \quad U_i^* \geq \min U\in\partial\Omega.
+\end{equation}
+The successive updates always decrease the latest estimates of each value of the solution.
+As a result, it can be proven that the iterates are monotone decreasing,
+\begin{equation}
+	\forall i,k \quad U_i^{k+1} < U_i^{k}.
+\end{equation}
+These two properties guarantee that the iterations will converge.
+Since we use a discrete operator consistent with the true operator,
+the Algorithm produces a discrete solution that converges to the true solution
+as the mesh spacing shrinks to zero.
+
+augmented fast marching method
 
 
 \end{document}
