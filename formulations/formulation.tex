@@ -1020,19 +1020,20 @@ The method works on a 3D mesh and is outlined in Algorithm \ref{alg:fastmarching
 \begin{algorithm}
 \caption{Fast Marching}\label{alg:fastmarching}
 \begin{algorithmic}[1]
-\State $currents \gets \emptyset$
-\State $rayBuffer \gets \emptyset$
-\State $rayBuffer.push( excitation.rays )$
-\While{$rayBuffer.size > 0$}
-\State $ray \gets rayBuffer.pop()$
-\State $facet \gets trace(ray)$
-\If{$facet$ is not None}
-    \State $J \gets 2*facet.normal \times ray.amplitude(facet)$
-    \State $currents.push(J)$
-    \State $newRay.direction \gets ray.direction - 2*(ray.direction \cdot facet.normal)*facet.normal$
-    \State $newRay.amplitude \gets \frac{0.5}{\left(facet.normal\cdot newRay.direction\right)} J \times newRay.direction$
-    \State $rayBuffer.push( newRay )$
-\EndIf
+\State $boundaryElements \gets U^0$
+\State $wasUpdated \gets boundaryElements$
+\While{$wasUpdated.size > 0$}
+	\For {$element \text{ in } wasUpdated$}
+		\State $toUpdate \gets toUpdate \cup neighbors(element)$
+	\EndFor
+	\State $wasUpdated \gets \emptyset$
+	\For {$element \text{ in } toUpdate$}
+		\State $newValue = update(element)$
+		\If{ $newValue < element.value$ }
+			\State $element.value \gets newValue$
+			\State $wasUpdated \gets wasUpdated \cup \{ element \}$
+		\EndIf
+	\EndFor
 \EndWhile
 \end{algorithmic}
 \end{algorithm}
