@@ -541,7 +541,7 @@ def write_geo(filename, mesh ):
 		f.write( f"'Node' {i+1:>21d}   {vert[0]:15f}   {vert[1]:15f}   {vert[2]:15f}\n" )
 	
 	for i, tri in enumerate(mesh.tris):
-		f.write( f"'Triangle' {i:>18d} 3 {tri[0]:10d} {tri[1]:10d} {tri[2]:10d} {mesh.tri_labels[i]:10d}\n" )
+		f.write( f"'Triangle' {i:>18d} 3 {tri[0]+1:10d} {tri[1]+1:10d} {tri[2]+1:10d} {mesh.tri_labels[i]+1:10d}\n" )
 	
 	f.close()
 

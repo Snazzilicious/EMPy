@@ -119,3 +119,36 @@ def test_obj(tmp_path):
 	
 	# OBJ loader extracts groupnames from the file
 	assert loaded_mesh.groupnames == mesh.groupnames
+
+def test_geo(tmp_path):
+	# Create a triangle mesh
+	vertices = np.array([
+		[0.0, 0.0, 0.0],
+		[1.0, 0.0, 0.0],
+		[0.0, 1.0, 0.0],
+		[1.0, 1.0, 0.0]
+	])
+	tris = np.array([
+		[0, 1, 2],
+		[1, 3, 2]
+	])
+	tri_labels = np.array([0, 1])
+	
+	mesh = mu.Mesh(vertices, tris=tris, tri_labels=tri_labels)
+	
+	# Path for temp geo file
+	geo_file = tmp_path / "test_mesh.geo"
+	
+	# Write GEO
+	mu.write_geo(str(geo_file), mesh)
+	
+	# Load GEO back
+	loaded_mesh = mu.load_geo(str(geo_file))
+	
+	# Assertions
+	assert loaded_mesh.num_vertices == mesh.num_vertices
+	assert np.allclose(loaded_mesh.vertices, mesh.vertices)
+	
+	assert loaded_mesh.num_tris == mesh.num_tris
+	assert np.array_equal(loaded_mesh.tris, mesh.tris)
+	assert np.array_equal(loaded_mesh.tri_labels, mesh.tri_labels)
