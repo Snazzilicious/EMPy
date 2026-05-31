@@ -594,7 +594,7 @@ def load_obj( meshfilename ):
 	if len(groupnames) == 0:
 		groupnames = None
 	
-	return Mesh( vertices, tris=tris, tri_labels=groups, groupnames=groupnames )
+	return Mesh( vertices, tris=tris, tri_labels=tri_labels, groupnames=groupnames )
 
 
 def write_obj( filename, mesh ):
