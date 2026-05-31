@@ -907,29 +907,31 @@ def remove_unused( mesh ):
 	
 	all_inds = np.zeros( 3*num_tris + 4*num_tets, dtype=np.int64 )
 	if mesh.tris is not None:
-		all_cells[:3*num_tris] = mesh.tris.reshape(-1)
+		all_inds[:3*num_tris] = mesh.tris.reshape(-1)
 	if mesh.tets is not None:
-		all_cells[3*num_tris:] = mesh.tets.reshape(-1)
+		all_inds[3*num_tris:] = mesh.tets.reshape(-1)
 	
 	unique_inds = np.unique(all_inds)
 	index_map = { old_i : new_i for new_i,old_i in enumerate(unique_inds) }
 	
-	new_vertices = vertices[unique_inds]
+	new_vertices = mesh.vertices[unique_inds]
 	
 	mesh_dict = {}
 	for element_type in ["tri","tet"]:
 		element_name = f"{element_type}s"
 		label_name = f"{element_type}_labels"
 		
-		new_elements = getattr( mesh, element_name ).copy()
-		previous_shape = new_elements.shape
-		new_elements = new_elements.reshape(-1)
-		for i in range(len(new_elements)):
-			new_elements[i] = index_map[ new_elements[i] ]
-		new_elements = new_elements.reshape(previous_shape)
-		
-		mesh_dict[element_name] = new_elements
-		mesh_dict[label_name] = getattr( mesh, label_name )
+		elements = getattr( mesh, element_name )
+		if elements is not None:
+			new_elements = elements.copy()
+			previous_shape = new_elements.shape
+			new_elements = new_elements.reshape(-1)
+			for i in range(len(new_elements)):
+				new_elements[i] = index_map[ new_elements[i] ]
+			new_elements = new_elements.reshape(previous_shape)
+			
+			mesh_dict[element_name] = new_elements
+			mesh_dict[label_name] = getattr( mesh, label_name )
 	
 	return Mesh( new_vertices, **mesh_dict )
 	

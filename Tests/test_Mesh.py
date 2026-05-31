@@ -152,3 +152,47 @@ def test_geo(tmp_path):
 	assert loaded_mesh.num_tris == mesh.num_tris
 	assert np.array_equal(loaded_mesh.tris, mesh.tris)
 	assert np.array_equal(loaded_mesh.tri_labels, mesh.tri_labels)
+
+def test_remove_unused():
+	# Create a mesh with unused vertices
+	# Vertices: 0, 1, 2 are used by a triangle, 3 is unused, 4 is unused, 5, 6, 7, 8 are used by a tetrahedron
+	vertices = np.array([
+		[0.0, 0.0, 0.0],    # 0 (used by tri)
+		[1.0, 0.0, 0.0],    # 1 (used by tri)
+		[0.0, 1.0, 0.0],    # 2 (used by tri)
+		[9.9, 9.9, 9.9],    # 3 (unused)
+		[-9.9, -9.9, -9.9],  # 4 (unused)
+		[0.0, 0.0, 1.0],    # 5 (used by tet)
+		[1.0, 0.0, 1.0],    # 6 (used by tet)
+		[0.0, 1.0, 1.0],    # 7 (used by tet)
+		[0.0, 0.0, 2.0]     # 8 (used by tet)
+	])
+	tris = np.array([[0, 1, 2]])
+	tri_labels = np.array([10])
+	tets = np.array([[5, 6, 7, 8]])
+	tet_labels = np.array([20])
+	
+	mesh = mu.Mesh(vertices, tris=tris, tri_labels=tri_labels, tets=tets, tet_labels=tet_labels)
+	
+	# Call remove_unused
+	new_mesh = mu.remove_unused(mesh)
+	
+	# Expected vertices (compacted)
+	expected_vertices = np.array([
+		[0.0, 0.0, 0.0],
+		[1.0, 0.0, 0.0],
+		[0.0, 1.0, 0.0],
+		[0.0, 0.0, 1.0],
+		[1.0, 0.0, 1.0],
+		[0.0, 1.0, 1.0],
+		[0.0, 0.0, 2.0]
+	])
+	expected_tris = np.array([[0, 1, 2]])
+	expected_tets = np.array([[3, 4, 5, 6]])
+	
+	assert new_mesh.num_vertices == 7
+	assert np.allclose(new_mesh.vertices, expected_vertices)
+	assert np.array_equal(new_mesh.tris, expected_tris)
+	assert np.array_equal(new_mesh.tri_labels, tri_labels)
+	assert np.array_equal(new_mesh.tets, expected_tets)
+	assert np.array_equal(new_mesh.tet_labels, tet_labels)
