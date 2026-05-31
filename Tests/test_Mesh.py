@@ -196,3 +196,76 @@ def test_remove_unused():
 	assert np.array_equal(new_mesh.tri_labels, tri_labels)
 	assert np.array_equal(new_mesh.tets, expected_tets)
 	assert np.array_equal(new_mesh.tet_labels, tet_labels)
+
+def test_mirror():
+	# Create a simple triangle mesh on the YZ boundary
+	vertices = np.array([
+		[0.0, 0.0, 0.0],  # 0
+		[1.0, 0.0, 0.0],  # 1
+		[0.0, 1.0, 0.0]   # 2
+	])
+	tris = np.array([[0, 1, 2]])
+	tri_labels = np.array([5])
+	
+	mesh = mu.Mesh(vertices, tris=tris, tri_labels=tri_labels)
+	
+	# Mirror about YZ plane
+	mirrored = mu.mirror("YZ", mesh)
+	
+	# Expected vertices: 
+	# Original points: [0,0,0], [1,0,0], [0,1,0]
+	# Mirrored point: [-1,0,0]
+	expected_vertices = np.array([
+		[0.0, 0.0, 0.0],
+		[1.0, 0.0, 0.0],
+		[0.0, 1.0, 0.0],
+		[-1.0, 0.0, 0.0]
+	])
+	
+	# Expected tris:
+	# Original: [0, 1, 2]
+	# Mirrored: [3, 0, 2]
+	expected_tris = np.array([
+		[0, 1, 2],
+		[3, 0, 2]
+	])
+	expected_labels = np.array([5, 5])
+	
+	assert mirrored.num_vertices == 4
+	assert np.allclose(mirrored.vertices, expected_vertices)
+	assert np.array_equal(mirrored.tris, expected_tris)
+	assert np.array_equal(mirrored.tri_labels, expected_labels)
+
+	# Test mirror on XZ plane
+	vertices_xz = np.array([
+		[0.0, 0.0, 0.0],
+		[0.0, 1.0, 0.0],
+		[1.0, 0.0, 0.0]
+	])
+	mesh_xz = mu.Mesh(vertices_xz, tris=tris, tri_labels=tri_labels)
+	mirrored_xz = mu.mirror("XZ", mesh_xz)
+	expected_vertices_xz = np.array([
+		[0.0, 0.0, 0.0],
+		[0.0, 1.0, 0.0],
+		[1.0, 0.0, 0.0],
+		[0.0, -1.0, 0.0]
+	])
+	assert mirrored_xz.num_vertices == 4
+	assert np.allclose(mirrored_xz.vertices, expected_vertices_xz)
+
+	# Test mirror on XY plane
+	vertices_xy = np.array([
+		[0.0, 0.0, 0.0],
+		[0.0, 0.0, 1.0],
+		[1.0, 0.0, 0.0]
+	])
+	mesh_xy = mu.Mesh(vertices_xy, tris=tris, tri_labels=tri_labels)
+	mirrored_xy = mu.mirror("XY", mesh_xy)
+	expected_vertices_xy = np.array([
+		[0.0, 0.0, 0.0],
+		[0.0, 0.0, 1.0],
+		[1.0, 0.0, 0.0],
+		[0.0, 0.0, -1.0]
+	])
+	assert mirrored_xy.num_vertices == 4
+	assert np.allclose(mirrored_xy.vertices, expected_vertices_xy)

@@ -970,14 +970,14 @@ def mirror( plane, mesh, tol=1e-12 ):
 	from sklearn.neighbors import KDTree
 	kdt = KDTree(mesh.vertices)
 	dists,inds = kdt.query( vertices2 )
-	comap = { i+num_verts : inds[i] for i in np.where(dists<=tol)[0] }
+	comap = { i+num_verts : inds[i,0] for i in np.where(dists.ravel()<=tol)[0] }
 	
-	new_vertices = np.vstack(( vertices,vertices2 ))
+	new_vertices = np.vstack(( mesh.vertices,vertices2 ))
 	
 	# create mirrored elements
 	mesh_dict = {}
 	for element_type in ["tri","tet"]:
-		element_name = f"{element_name}s"
+		element_name = f"{element_type}s"
 		current_elements = getattr( mesh, element_name )
 		
 		if current_elements is not None:
@@ -998,7 +998,7 @@ def mirror( plane, mesh, tol=1e-12 ):
 			
 			mesh_dict[ element_name ] = np.vstack(( current_elements, adtl_elements ))
 			
-			label_name = f"{element_name}_labels"
+			label_name = f"{element_type}_labels"
 			labels = getattr( mesh, label_name )
 			mesh_dict[ label_name ] = np.concatenate(( labels, labels ))
 
