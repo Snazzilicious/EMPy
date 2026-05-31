@@ -21,7 +21,7 @@ clustering (IPO) adm tests
 ACA tests
 
 Mesh class
-	use getattr/setattr instead of repeating code for tris & tets
+	use getattr/setattr to reduce duplication for tris & tets
 	update connectivity routines
 	and then MOM regions
 
@@ -56,10 +56,6 @@ Mesh class
 	* IPO
 	* hmath
 	* MOM
-* PyTests
-	* Mesh readers & writers
-	* Mesh symmetry
-	* spherical to/from cartesian
 * MPI support
 	* Distributed Objects and RPCs
 		* Pyro and Ray
@@ -70,7 +66,6 @@ Mesh class
 * Performance profiling and improvement
 	* Use out= in numpy routines
 	* lineprofiler
-* Replace `faces` with `elements`
 * Time domain method
 	* formulate admissiblity condition first
 	* then write the code
@@ -86,7 +81,6 @@ Mesh class
 * Results
 	* make visualizations
 	* Handle multiple frequencies in output files
-* Geometry - needs complete docstrings
 * Logging - done
 * MOM
 	* Integral kernels _this is the challenge_

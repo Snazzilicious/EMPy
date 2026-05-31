@@ -460,11 +460,11 @@ class InputWriter :
 	def __init__( self, mesh_filename, freq, output ):
 		self.settings_dict = {}
 		if mesh_filename is not None:
-			settings_dict["mesh_filename"] = mesh_filename
+			self.settings_dict["mesh_filename"] = mesh_filename
 		if freq is not None:
-			settings_dict["mesh_filename"] = freq
+			self.settings_dict["mesh_filename"] = freq
 		if output is not None:
-			settings_dict["mesh_filename"] = output
+			self.settings_dict["mesh_filename"] = output
 		
 		self.settings_dict["observations"] = []
 	
