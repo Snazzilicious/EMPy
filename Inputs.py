@@ -67,40 +67,40 @@ class PlanewaveDescriptor :
 	Attributes
 	----------
 	type_string : str
-	    Identifier used when serialising (always ``"planewave"``).
+		Identifier used when serialising (always ``"planewave"``).
 
 	Parameters
 	----------
 	x_angle : float
-	    Angle from the x‑axis (radians).
+		Angle from the x‑axis (radians).
 	z_angle : float
-	    Angle from the z‑axis (radians).
+		Angle from the z‑axis (radians).
 	x_component : float
-	    Amplitude of the field component along the local x‑angle-direction.
+		Amplitude of the field component along the local x‑angle-direction.
 	z_component : float
-	    Amplitude of the field component along the local z‑angle-direction.
+		Amplitude of the field component along the local z‑angle-direction.
 
 	Example usage
 	-------------
-    # Create a descriptor for a wave pointing +x with a 45 degree tilt in z,
-    # polarized along the local y‑axis.
-    pw = PlanewaveDescriptor(x_angle=0.0, z_angle=np.pi/4,
-                             x_component=1.0, z_component=0.0)
+	# Create a descriptor for a wave pointing +x with a 45 degree tilt in z,
+	# polarized along the local y‑axis.
+	pw = PlanewaveDescriptor(x_angle=0.0, z_angle=np.pi/4,
+							 x_component=1.0, z_component=0.0)
 
-    # Propagation direction and polarization vectors
-    d = pw.direction
-    p = pw.polarization
+	# Propagation direction and polarization vectors
+	d = pw.direction
+	p = pw.polarization
 
-    # Evaluate the field on a point cloud `pts` with wavenumber `k`
-    E = pw(pts, k)
+	# Evaluate the field on a point cloud `pts` with wavenumber `k`
+	E = pw(pts, k)
 
-    # For ray‑based far‑field calculations:
-    ray_dirs, ray_orgs, ray_pols = pw.get_rays(
-    	mesh_center=np.array([0,0,0]),
-    	mesh_diam=0.01,
-    	ray_spacing=0.001,
-    	k=k
-    )
+	# For ray‑based far‑field calculations:
+	ray_dirs, ray_orgs, ray_pols = pw.get_rays(
+		mesh_center=np.array([0,0,0]),
+		mesh_diam=0.01,
+		ray_spacing=0.001,
+		k=k
+	)
 	"""
 	type_string = "planewave"
 
@@ -110,13 +110,13 @@ class PlanewaveDescriptor :
 		Parameters
 		----------
 		x_angle : float
-		    Angle from the x‑axis (radians).
+			Angle from the x‑axis (radians).
 		z_angle : float
-		    Angle from the z‑axis (radians).
+			Angle from the z‑axis (radians).
 		x_component : float
-		    Amplitude along the local x‑angle-direction.
+			Amplitude along the local x‑angle-direction.
 		z_component : float
-		    Amplitude along the local z‑angle-direction.
+			Amplitude along the local z‑angle-direction.
 		"""
 		self.x_angle = x_angle
 		self.z_angle = z_angle
@@ -130,7 +130,7 @@ class PlanewaveDescriptor :
 		Returns
 		-------
 		np.ndarray
-		    3‑element unit vector derived from ``x_angle`` and ``z_angle``.
+			3‑element unit vector derived from ``x_angle`` and ``z_angle``.
 		"""
 		return Geometry.x_angle_z_angle_to_dir( self.x_angle, self.z_angle )
 
@@ -141,7 +141,7 @@ class PlanewaveDescriptor :
 		Returns
 		-------
 		np.ndarray
-		    Vector equal to ``x_component * x_angle_hat + z_component * z_angle_hat``.
+			Vector equal to ``x_component * x_angle_hat + z_component * z_angle_hat``.
 		"""
 		x_angle_hat = Geometry.x_angle_hat( self.x_angle, self.z_angle )
 		z_angle_hat = Geometry.z_angle_hat( self.x_angle, self.z_angle )
@@ -153,14 +153,14 @@ class PlanewaveDescriptor :
 		Parameters
 		----------
 		pts : np.ndarray
-		    Array of observation points (shape ``(..., 3)``).
+			Array of observation points (shape ``(..., 3)``).
 		k : float
-		    Wavenumber (2 pi / wavelength).
+			Wavenumber (2 pi / wavelength).
 
 		Returns
 		-------
 		np.ndarray
-		    Field values at ``pts``.
+			Field values at ``pts``.
 		"""
 		return EM.planewave( k, self.direction, self.polarization, pts )
 
@@ -170,7 +170,7 @@ class PlanewaveDescriptor :
 		Returns
 		-------
 		str
-		    ``"planewave:x_angle:z_angle:x_component:z_component"``
+			``"planewave:x_angle:z_angle:x_component:z_component"``
 		"""
 		return f"{self.type_string}:{self.x_angle}:{self.z_angle}:{self.x_component}:{self.z_component}"
 
@@ -180,13 +180,13 @@ class PlanewaveDescriptor :
 		Parameters
 		----------
 		mesh_center : np.ndarray
-		    Center of the mesh (3‑vector).
+			Center of the mesh (3‑vector).
 		mesh_diam : float
-		    Diameter of the mesh region.
+			Diameter of the mesh region.
 		ray_spacing : float
-		    Desired spacing between adjacent rays (must be < ``mesh_diam``).
+			Desired spacing between adjacent rays (must be < ``mesh_diam``).
 		k : float
-		    Wavenumber.
+			Wavenumber.
 
 		Returns
 		-------
@@ -226,10 +226,33 @@ class PlanewaveDescriptor :
 
 
 class MonostaticDescriptor :
+	"""Descriptor for a monostatic far‑field sweep, i.e., the same antenna (or source) both transmits and receives.
+	Each sweep consists of a collection of observation angles (x‑ and z‑angles) at which the far‑field is evaluated.
+
+	Attributes
+	----------
+	type_string : str
+		Identifier used when serialising (always ``"monostatic_sweep"``).
+	n_monostatic : int
+		Class‑level counter of how many monostatic descriptors have been created.
+		Used for default labeling.
+	"""
 	type_string = "monostatic_sweep"
 	n_monostatic=0
 
 	def from_dict( d ):
+		"""Factory method that creates a MonostaticDescriptor from a dictionary (JSON‑like) representation.
+
+		Parameters
+		----------
+		d : dict
+			Dictionary containing ``x_angles``, ``z_angles`` and optional ``angle_units``.
+
+		Returns
+		-------
+		MonostaticDescriptor
+			Instance populated with the supplied angles and a generated label if none is provided.
+		"""
 		MonostaticDescriptor.n_monostatic += 1
 		label = d.get( "label", str(MonostaticDescriptor.n_monostatic) )
 
@@ -249,6 +272,19 @@ class MonostaticDescriptor :
 
 
 	def __init__( self, xz_angles, label ):
+		"""Initialise the descriptor.
+
+		Parameters
+		----------
+		xz_angles : np.ndarray
+			Array of shape (N, 2) containing x- and z-angles (in radians).
+		label : str, optional
+			Human‑readable label for the sweep.
+
+		Notes
+		-----
+		The method also computes the list of excitations and builds an index mapping.
+		"""
 		self.label = label
 		self.angles=xz_angles
 
@@ -257,6 +293,13 @@ class MonostaticDescriptor :
 
 
 	def to_dict( self ):
+		"""Serialise back to a dictionary containing the type, label, and angle lists (converted to degrees).
+
+		Returns
+		-------
+		d : dict
+			Dictionary containing ``x_angles``, ``z_angles``, from which this instance can be reconstructed.
+		"""
 		d = {
 			"type" : MonostaticDescriptor.type_string,
 			"label" : self.label,
@@ -270,9 +313,19 @@ class MonostaticDescriptor :
 
 	@property
 	def n_angles(self):
+		"""Number of observation angles
+		"""
 		return len(self.angles)
 
 	def get_excitations( self ):
+		"""Creates two plane‑wave excitations (one x-angle‑polarised, one z‑angle-polarised)
+		for each [x, z] angle pair in self.angles.
+		
+		Returns
+		-------
+		excs : list of PlanewaveDescriptors
+			All the excitations needed to compute the sweep.
+		"""
 		excs=[]
 
 		for x,z in self.angles:
@@ -286,7 +339,31 @@ class MonostaticDescriptor :
 
 
 	def compute_observation( self, k, J_dict, pts, wts, fld_type="E", out=None ):
-
+		"""Evaluates the far‑field for all excitations.
+		
+		Parameters
+		----------
+		k : float
+			Wavenumber (2 pi / wavelength).
+		J_dict : dict
+			Dictionary of currents induced by each excitation.
+			The keys should be the string representation of each of this object's excitations
+			and the value should be an ndarray of complex of shape (N,3).
+		pts : np.ndarray of float shape (N,3)
+			Quadrature points corresponding to the current values in J_dict.
+		wts : np.ndarray of float shape (N,3)
+			Quadrature weights corresponding to the current values in J_dict at points in pts.
+		fld_type : str, optional, default "E"
+			Selects electric ("E") or magnetic ("H") field.
+		out : ndarray of complex of shape (n_angles, 4)
+			If provided, the observations will be written to it.
+			Otherwise a new array will be allocated.
+		
+		Returns
+		-------
+		out : ndarray of complex of shape (n_angles, 4)
+			The populated farfield observations.
+		"""
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 
@@ -296,7 +373,31 @@ class MonostaticDescriptor :
 		return out
 
 	def update_observation( self, k, exc_str, J, pts, wts, fld_type="E", out=None ):
-
+		"""Evaluates the farfield from a single excitation.
+		
+		Parameters
+		----------
+		k : float
+			Wavenumber (2 pi / wavelength).
+		exc_str : str
+			The string representation of the excitation which induced the current.
+		J : complex of shape (N,3)
+			Currents induced by the excitation.
+		pts : np.ndarray of float shape (N,3)
+			Quadrature points corresponding to the current values in J_dict.
+		wts : np.ndarray of float shape (N,3)
+			Quadrature weights corresponding to the current values in J_dict at points in pts.
+		fld_type : str, optional, default "E"
+			Selects electric ("E") or magnetic ("H") field.
+		out : ndarray of complex of shape (n_angles, 4)
+			If provided, the observations will be written to it.
+			Otherwise a new array will be allocated.
+		
+		Returns
+		-------
+		out : ndarray of complex of shape (n_angles, 4)
+			The populated farfield observations.
+		"""
 		if fld_type == "E":
 			fld_evaluator = EM.E_farfield
 		elif fld_type == "H":
