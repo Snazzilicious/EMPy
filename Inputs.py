@@ -56,9 +56,45 @@ from . import EM
 from . import Geometry
 
 class PlanewaveDescriptor :
+	"""Descriptor for a plane‑wave excitation.
+
+	Attributes
+	----------
+	type_string : str
+	    Identifier used when serialising (always ``"planewave"``).
+
+	Parameters
+	----------
+	x_angle : float
+	    Angle from the x‑axis (radians).
+	z_angle : float
+	    Angle from the z‑axis (radians).
+	x_component : float
+	    Amplitude of the field component along the local x‑angle-direction.
+	z_component : float
+	    Amplitude of the field component along the local z‑angle-direction.
+
+	The class provides properties for the propagation direction and
+	polarization vectors, a callable interface to evaluate the field on
+	a set of points, and a helper to generate a grid of rays for far‑field
+	calculations.
+	"""
 	type_string = "planewave"
 
 	def __init__( self, x_angle, z_angle, x_component, z_component ):
+		"""Initialize a plane‑wave descriptor.
+
+		Parameters
+		----------
+		x_angle : float
+		    Angle from the x‑axis (radians).
+		z_angle : float
+		    Angle from the z‑axis (radians).
+		x_component : float
+		    Amplitude along the local x‑angle-direction.
+		z_component : float
+		    Amplitude along the local z‑angle-direction.
+		"""
 		self.x_angle = x_angle
 		self.z_angle = z_angle
 		self.x_component = x_component
@@ -66,21 +102,78 @@ class PlanewaveDescriptor :
 	
 	@property
 	def direction(self):
+		"""Propagation direction unit vector.
+
+		Returns
+		-------
+		np.ndarray
+		    3‑element unit vector derived from ``x_angle`` and ``z_angle``.
+		"""
 		return Geometry.x_angle_z_angle_to_dir( self.x_angle, self.z_angle )
 	
 	@property
 	def polarization(self):
-		x_hat = Geometry.x_angle_hat( self.x_angle, self.z_angle )
-		z_hat = Geometry.z_angle_hat( self.x_angle, self.z_angle )
-		return self.x_component*x_hat + self.z_component*z_hat
+		"""Polarization vector of the plane wave.
+
+		Returns
+		-------
+		np.ndarray
+		    Vector equal to ``x_component * x_angle_hat + z_component * z_angle_hat``.
+		"""
+		x_angle_hat = Geometry.x_angle_hat( self.x_angle, self.z_angle )
+		z_angle_hat = Geometry.z_angle_hat( self.x_angle, self.z_angle )
+		return self.x_component*x_angle_hat + self.z_component*z_angle_hat
 	
 	def __call__( self, pts, k ):
+		"""Evaluate the plane‑wave field at given points.
+
+		Parameters
+		----------
+		pts : np.ndarray
+		    Array of observation points (shape ``(..., 3)``).
+		k : float
+		    Wavenumber (2 pi / wavelength).
+
+		Returns
+		-------
+		np.ndarray
+		    Field values at ``pts``.
+		"""
 		return EM.planewave( k, self.direction, self.polarization, pts )
 	
 	def __str__(self):
+		"""String representation of the descriptor.
+
+		Returns
+		-------
+		str
+		    ``"planewave:x_angle:z_angle:x_component:z_component"``
+		"""
 		return f"{self.type_string}:{self.x_angle}:{self.z_angle}:{self.x_component}:{self.z_component}"
 	
 	def get_rays( self, mesh_center, mesh_diam, ray_spacing, k ):
+		"""Generate a uniform grid of rays sampling the plane wave.
+
+		Parameters
+		----------
+		mesh_center : np.ndarray
+		    Center of the mesh (3‑vector).
+		mesh_diam : float
+		    Diameter of the mesh region.
+		ray_spacing : float
+		    Desired spacing between adjacent rays (must be < ``mesh_diam``).
+		k : float
+		    Wavenumber.
+
+		Returns
+		-------
+		ray_dirs : np.ndarray of floats of shape ( n_rays, 3 )
+			Array of direction vectors (identical for all rays).
+		ray_orgs : np.ndarray of floats of shape ( n_rays, 3 )
+			Origins of each ray on the mesh front.
+		ray_pols : np.ndarray of complex of shape ( n_rays, 3 )
+			Polarization vectors evaluated at each origin.
+		"""
 		if ray_spacing > mesh_diam :
 			raise ValueError(f"Ray spacing, {ray_spacing}, must be smaller than mesh diameter, {mesh_diam}.")
 		
