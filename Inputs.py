@@ -11,23 +11,23 @@ def parse_si_prefix(s):
 		return float(s[:-1]) * prefixes[s[-1]]
 	else:
 		return float(s)
-		
+
 
 def get_standard_arg_parser():
 	"""Returns an argparse.ArgumentParser with arguments common to all applications.
 	"""
 	p = ArgumentParser()
-	
+
 	p.add_argument('input', help='name of input file')
-	
+
 	p.add_argument('--version', action='store_true', help='print version and exit')
-	
+
 	p.add_argument('--mesh', help='name of mesh file')
-	
+
 	p.add_argument('--frequency', type=parse_si_prefix, help='excitation frequency in Hz')
-	
+
 	p.add_argument('--output', help='name for output files')
-	
+
 	return p
 
 
@@ -36,7 +36,7 @@ import json
 
 def read_input_file( fname ):
 	"""Parses input file.
-	
+
 	Returns
 		content : dict
 			Content of the input file organized by the json module.
@@ -45,9 +45,9 @@ def read_input_file( fname ):
 	f = open( fname, "r" )
 	content = json.load( f )
 	f.close()
-	
+
 	# TODO validate content
-	
+
 	return content
 
 import numpy as np
@@ -57,6 +57,12 @@ from . import Geometry
 
 class PlanewaveDescriptor :
 	"""Descriptor for a plane‑wave excitation.
+
+	This class encapsulates the definition of a single plane‑wave excitation.
+	It stores the geometric orientation (angles) and the polarization components, and
+	provides properties for the propagation direction and polarization vectors,
+	as well as a callable interface to evaluate the field on a set of points,
+	and a helper to generate a grid of rays for far‑field calculations.
 
 	Attributes
 	----------
@@ -74,10 +80,27 @@ class PlanewaveDescriptor :
 	z_component : float
 	    Amplitude of the field component along the local z‑angle-direction.
 
-	The class provides properties for the propagation direction and
-	polarization vectors, a callable interface to evaluate the field on
-	a set of points, and a helper to generate a grid of rays for far‑field
-	calculations.
+	Example usage
+	-------------
+    # Create a descriptor for a wave pointing +x with a 45 degree tilt in z,
+    # polarized along the local y‑axis.
+    pw = PlanewaveDescriptor(x_angle=0.0, z_angle=np.pi/4,
+                             x_component=1.0, z_component=0.0)
+
+    # Propagation direction and polarization vectors
+    d = pw.direction
+    p = pw.polarization
+
+    # Evaluate the field on a point cloud `pts` with wavenumber `k`
+    E = pw(pts, k)
+
+    # For ray‑based far‑field calculations:
+    ray_dirs, ray_orgs, ray_pols = pw.get_rays(
+    	mesh_center=np.array([0,0,0]),
+    	mesh_diam=0.01,
+    	ray_spacing=0.001,
+    	k=k
+    )
 	"""
 	type_string = "planewave"
 
@@ -99,7 +122,7 @@ class PlanewaveDescriptor :
 		self.z_angle = z_angle
 		self.x_component = x_component
 		self.z_component = z_component
-	
+
 	@property
 	def direction(self):
 		"""Propagation direction unit vector.
@@ -110,7 +133,7 @@ class PlanewaveDescriptor :
 		    3‑element unit vector derived from ``x_angle`` and ``z_angle``.
 		"""
 		return Geometry.x_angle_z_angle_to_dir( self.x_angle, self.z_angle )
-	
+
 	@property
 	def polarization(self):
 		"""Polarization vector of the plane wave.
@@ -123,7 +146,7 @@ class PlanewaveDescriptor :
 		x_angle_hat = Geometry.x_angle_hat( self.x_angle, self.z_angle )
 		z_angle_hat = Geometry.z_angle_hat( self.x_angle, self.z_angle )
 		return self.x_component*x_angle_hat + self.z_component*z_angle_hat
-	
+
 	def __call__( self, pts, k ):
 		"""Evaluate the plane‑wave field at given points.
 
@@ -140,7 +163,7 @@ class PlanewaveDescriptor :
 		    Field values at ``pts``.
 		"""
 		return EM.planewave( k, self.direction, self.polarization, pts )
-	
+
 	def __str__(self):
 		"""String representation of the descriptor.
 
@@ -150,7 +173,7 @@ class PlanewaveDescriptor :
 		    ``"planewave:x_angle:z_angle:x_component:z_component"``
 		"""
 		return f"{self.type_string}:{self.x_angle}:{self.z_angle}:{self.x_component}:{self.z_component}"
-	
+
 	def get_rays( self, mesh_center, mesh_diam, ray_spacing, k ):
 		"""Generate a uniform grid of rays sampling the plane wave.
 
@@ -176,18 +199,18 @@ class PlanewaveDescriptor :
 		"""
 		if ray_spacing > mesh_diam :
 			raise ValueError(f"Ray spacing, {ray_spacing}, must be smaller than mesh diameter, {mesh_diam}.")
-		
+
 		rays_u = int( mesh_diam / ray_spacing ) +1
 		rays_v = int( mesh_diam / ray_spacing ) +1
 		n_init_rays = rays_u * rays_v
-		
+
 		d = self.direction
 		ray_dirs = np.tile( d, (n_init_rays,1) )
-		
+
 		wave_front_center = mesh_center - mesh_diam * d
 		wave_front_u = np.array([ np.sin(self.x_angle), -np.cos(self.x_angle), 0.0 ]) # TODO use x_hat, z_hat
 		wave_front_v = np.array([ -np.cos(self.x_angle)*np.cos(self.z_angle), -np.sin(self.x_angle)*np.cos(self.z_angle), np.sin(self.z_angle) ])
-		
+
 		ray_orgs = np.tile( wave_front_center, (n_init_rays,1) )
 		inds = np.arange( n_init_rays )
 		i_inds = inds // rays_u
@@ -195,44 +218,44 @@ class PlanewaveDescriptor :
 		u = ( i_inds * ray_spacing ) - ( rays_u * ray_spacing )/2.0
 		v = ( j_inds * ray_spacing ) - ( rays_u * ray_spacing )/2.0
 		ray_orgs += np.outer( u, wave_front_u ) + np.outer( v, wave_front_v )
-		
+
 		ray_pols = EM.planewave( k, self.direction, self.polarization, ray_orgs )
-		
+
 		return ray_dirs, ray_orgs, ray_pols
-		
-		
+
+
 
 class MonostaticDescriptor :
 	type_string = "monostatic_sweep"
 	n_monostatic=0
-	
+
 	def from_dict( d ):
 		MonostaticDescriptor.n_monostatic += 1
 		label = d.get( "label", str(MonostaticDescriptor.n_monostatic) )
-		
+
 		xz_angles = []
 		for x,z in zip(d["x_angles"],d["z_angles"]):
 			xz_angles.append([x,z])
 		xz_angles = np.vstack( xz_angles )
-		
+
 		units = d.get( "angle_units", "radians" )
 		if not units in ["radians","degrees"]:
 			raise ValueError(f"Invalid angle units {units}.")
-		
+
 		if units == "degrees":
 			xz_angles = np.deg2rad( xz_angles, out=xz_angles )
-		
+
 		return MonostaticDescriptor( xz_angles, label )
-	
-	
+
+
 	def __init__( self, xz_angles, label ):
 		self.label = label
 		self.angles=xz_angles
-		
+
 		excs = self.get_excitations()
 		self.exc_inds= { str(e) : i for i,e in enumerate(excs) }
-	
-	
+
+
 	def to_dict( self ):
 		d = {
 			"type" : MonostaticDescriptor.type_string,
@@ -241,39 +264,39 @@ class MonostaticDescriptor :
 			"z_angles" : list( np.rad2deg( self.angles[:,1] ) ),
 			"angle_units" : "degrees"
 		}
-		
+
 		return d
-		
-	
+
+
 	@property
 	def n_angles(self):
 		return len(self.angles)
-	
+
 	def get_excitations( self ):
 		excs=[]
-		
+
 		for x,z in self.angles:
 			x_ang = x + np.pi
 			z_ang = np.pi - z
-			
+
 			excs.append( PlanewaveDescriptor( x_ang, z_ang, -1.0, 0.0 ) )
 			excs.append( PlanewaveDescriptor( x_ang, z_ang, 0.0, 1.0 ) )
-		
+
 		return excs
-	
-	
+
+
 	def compute_observation( self, k, J_dict, pts, wts, fld_type="E", out=None ):
-		
+
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 
 		for exc_str in self.exc_inds:
 			self.update_observation( k, exc_str, J_dict[exc_str][:,:], pts, wts, fld_type, out )
-		
+
 		return out
-	
+
 	def update_observation( self, k, exc_str, J, pts, wts, fld_type="E", out=None ):
-		
+
 		if fld_type == "E":
 			fld_evaluator = EM.E_farfield
 		elif fld_type == "H":
@@ -282,68 +305,68 @@ class MonostaticDescriptor :
 			raise ValueError(f"Invalid value for fld_type, {fld_type}, must be 'E' or 'H'.")
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
-		
+
 		i = self.exc_inds[exc_str]
 		i_ang = i//2
 		i_coord = i%2
-		
+
 		obs_x_ang, obs_z_ang = self.angles[ i_ang, : ]
 		obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
 		tmp_ff = fld_evaluator( obs_dir, k, J, pts, wts )
 		ff_x, ff_z = EM.projected_farfield( self.angles[i_ang,:].reshape((1,2)), tmp_ff.reshape((1,3)) )
-		
+
 		out[ i_ang, 2*i_coord + 0 ] += ff_x
 		out[ i_ang, 2*i_coord + 1 ] += ff_z
-	
+
 		return out
-		
-		
+
+
 
 
 class BistaticDescriptor :
 	type_string = "bistatic_sweep"
 	n_bistatic=0
-	
+
 	def from_dict( d ):
 		BistaticDescriptor.n_bistatic += 1
 		label = d.get( "label", str(BistaticDescriptor.n_bistatic) )
-	
+
 		xz_angles = []
 		for x,z in zip(d["x_angles"],d["z_angles"]):
 			xz_angles.append([x,z])
 		xz_angles = np.vstack( xz_angles )
-		
+
 		units = d.get( "angle_units", "radians" )
 		if not units in ["radians","degrees"]:
 			raise ValueError(f"Invalid angle units {units}.")
-		
+
 		if units == "degrees":
 			xz_angles = np.deg2rad( xz_angles, out=xz_angles )
-		
+
 		# get incident angles
 		x_in = d["excitation"]["x_angle"]
 		z_in = d["excitation"]["z_angle"]
-	
+
 		units = d["excitation"].get( "angle_units", "radians" )
 		if not units in ["radians","degrees"]:
 			raise ValueError(f"Invalid angle units {units}.")
-	
+
 		if units == "degrees":
 			(x_in,z_in) = np.deg2rad(( x_in, z_in ))
-		
+
 		return BistaticDescriptor( x_in, z_in, xz_angles, label )
-	
-	
+
+
 	def __init__( self, x_in, z_in, xz_angles, label ):
 		self.x_in = x_in
 		self.z_in = z_in
 		self.angles=xz_angles
 		self.label=label
-		
+
 		excs = self.get_excitations()
 		self.exc_inds= { str(e) : i for i,e in enumerate(excs) }
-	
-	
+
+
 	def to_dict( self ):
 		d = {
 			"type" : BistaticDescriptor.type_string,
@@ -357,34 +380,34 @@ class BistaticDescriptor :
 				"angle_units" : "degrees"
 			}
 		}
-		
+
 		return d
 
 	@property
 	def n_angles(self):
 		return len(self.angles)
-	
+
 	@property
 	def incident_angles(self):
 		return self.x_in, self.z_in
-	
+
 	def get_excitations( self ):
 		pw_x_ang = self.x_in + np.pi
 		pw_z_ang = np.pi - self.z_in
 		return [ PlanewaveDescriptor( pw_x_ang, pw_z_ang, -1.0, 0.0), PlanewaveDescriptor( pw_x_ang, pw_z_ang, 0.0, 1.0) ]
-	
+
 	def compute_observation( self, k, J_dict, pts, wts, fld_type="E", out=None ):
-		
+
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
-		
+
 		for exc_str in self.exc_inds:
 			self.update_observation( k, exc_str, J_dict[exc_str][:,:], pts, wts, fld_type, out )
 
 		return out
-	
+
 	def update_observation( self, k, exc_str, J, pts, wts, fld_type="E", out=None ):
-		
+
 		if fld_type == "E":
 			fld_evaluator = EM.E_farfield
 		elif fld_type == "H":
@@ -394,19 +417,19 @@ class BistaticDescriptor :
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 		tmp_ffs = np.zeros( (self.n_angles,3), dtype=np.complex128 )
-		
+
 		exc_i = self.exc_inds[exc_str]
-		
+
 		for i, (obs_x_ang, obs_z_ang) in enumerate(self.angles):
 			obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
 			tmp_ffs[i,:] = fld_evaluator( obs_dir, k, J, pts, wts )
-		
+
 		ff_x, ff_z = EM.projected_farfield( self.angles, tmp_ffs )
 		out[:,0 + 2*exc_i] += ff_x
 		out[:,1 + 2*exc_i] += ff_z
-		
+
 		return out
-		
+
 
 
 
@@ -414,34 +437,34 @@ class BistaticDescriptor :
 class TrajectoryDescriptor :
 	type_string = "trajectory"
 	n_trajectory=0
-	
+
 	def from_dict( d ):
 		TrajectoryDescriptor.n_trajectory += 1
 		label = d.get( "label", str(TrajectoryDescriptor.n_trajectory) )
-		
+
 		xzxz_angles = []
 		for x_in,z_in, x_out,z_out in zip(d["in_x_angles"],d["in_z_angles"],d["out_x_angles"],d["out_z_angles"]):
 			xzxz_angles.append([x_in,z_in,x_out,z_out])
 		xzxz_angles = np.vstack( xzxz_angles )
-		
+
 		units = d.get( "angle_units", "radians" )
 		if not units in ["radians","degrees"]:
 			raise ValueError(f"Invalid angle units {units}.")
-		
+
 		if units == "degrees":
 			xzxz_angles = np.deg2rad( xzxz_angles, out=xzxz_angles )
-		
+
 		return TrajectoryDescriptor( xzxz_angles, label )
-	
-	
+
+
 	def __init__( self, xzxz_angles, label ):
 		self.label = label
 		self.angles=xzxz_angles
-		
+
 		excs = self.get_excitations()
 		self.exc_inds= { str(e) : i for i,e in enumerate(excs) }
-	
-	
+
+
 	def to_dict( self ):
 		d = {
 			"type" : TrajectoryDescriptor.type_string,
@@ -452,39 +475,39 @@ class TrajectoryDescriptor :
 			"out_z_angles" : list( np.rad2deg( self.angles[:,1] ) ),
 			"angle_units" : "degrees"
 		}
-		
+
 		return d
-		
-	
+
+
 	@property
 	def n_angles(self):
 		return len(self.angles)
-	
+
 	def get_excitations( self ):
 		excs=[]
-		
+
 		for x,z in self.angles[:,:2]:
 			x_ang = x + np.pi
 			z_ang = np.pi - z
-			
+
 			excs.append( PlanewaveDescriptor( x_ang, z_ang, -1.0, 0.0 ) )
 			excs.append( PlanewaveDescriptor( x_ang, z_ang, 0.0, 1.0 ) )
-		
+
 		return excs
-	
-	
+
+
 	def compute_observation( self, k, J_dict, pts, wts, fld_type="E", out=None ):
-		
+
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 
 		for exc_str in self.exc_inds:
 			self.update_observation( k, exc_str, J_dict[exc_str][:,:], pts, wts, fld_type, out )
-		
+
 		return out
-	
+
 	def update_observation( self, k, exc_str, J, pts, wts, fld_type="E", out=None ):
-		
+
 		if fld_type == "E":
 			fld_evaluator = EM.E_farfield
 		elif fld_type == "H":
@@ -493,19 +516,19 @@ class TrajectoryDescriptor :
 			raise ValueError(f"Invalid value for fld_type, {fld_type}, must be 'E' or 'H'.")
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
-		
+
 		i = self.exc_inds[exc_str]
 		i_ang = i//2
 		i_coord = i%2
-		
+
 		obs_x_ang, obs_z_ang = self.angles[ i_ang, 2: ]
 		obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
 		tmp_ff = fld_evaluator( obs_dir, k, J, pts, wts )
 		ff_x, ff_z = EM.projected_farfield( self.angles[i_ang,:].reshape((1,2)), tmp_ff.reshape((1,3)) )
-		
+
 		out[ i_ang, 2*i_coord + 0 ] += ff_x
 		out[ i_ang, 2*i_coord + 1 ] += ff_z
-	
+
 		return out
 
 
@@ -513,42 +536,42 @@ class TrajectoryDescriptor :
 # TODO
 class SuperpositionDescriptor :
 	type_string = "superposition_farfield"
-	
+
 	def __init__( self, xz_angles, excitation_indices ):
 		self.angles=xz_angles.copy()
 		self.excitation_list=excitation_indices.copy()
-		
+
 
 
 
 def get_case_settings( user_inputs ):
-	
+
 	mesh_filename = user_inputs["mesh_filename"]
 	freq = user_inputs["frequency"]
 	output = user_inputs["output"]
-	
+
 	return mesh_filename, freq, output
 
-	
+
 valid_observation_types = { i.type_string : i for i in [ MonostaticDescriptor, BistaticDescriptor, SuperpositionDescriptor ] }
 
 def get_observations( user_inputs ):
 	observations={}
-	
+
 	for obs in user_inputs["observations"]:
 		obs_type = valid_observation_types.get( obs["type"], None )
-		
+
 		if obs_type is None:
 			raise ValueError(f"Unknown observation type in input file: {obs['type']}")
-		
+
 		if not obs_type.type_string in observations:
 			observations[ obs_type.type_string ] = []
-		
+
 		observations[ obs_type.type_string ].append( obs_type.from_dict( obs ) )
-	
+
 	return observations
 
-	
+
 class InputWriter :
 	def __init__( self, mesh_filename, freq, output ):
 		self.settings_dict = {}
@@ -558,12 +581,12 @@ class InputWriter :
 			self.settings_dict["mesh_filename"] = freq
 		if output is not None:
 			self.settings_dict["mesh_filename"] = output
-		
+
 		self.settings_dict["observations"] = []
-	
+
 	def add_observation( obs ):
 		self.settings_dict["observations"].append( obs.to_dict() )
-	
+
 	def write( filename ):
 		with open( filename, "w" ) as f:
 			json.dump( self.settings_dict )
