@@ -685,6 +685,30 @@ def tri_basis_areas( vertices, tris ):
 
 	return normals, v1, v2, areas
 
+def tet_volumes( vertices, tets ):
+	"""Computes the volume of each tetrahedron in a mesh,
+	
+	Arguments
+		vertices : ndarray of floats with shape ( num_vertices, 3 )
+			The xyz coordinates in space of the nodes in the mesh
+		tets : ndarray of integers with shape ( num_tris, 4 )
+			The indices of mesh vertices defining each tetrahedron in the mesh.
+	
+	Returns
+		volumes : numpy array of length num_tets of floats
+			The volume of each tetrahedorn in the mesh, in mesh units.
+	"""
+	v1 = vertices[tets[:,1],:] - vertices[tets[:,0],:]
+	v2 = vertices[tets[:,2],:] - vertices[tets[:,0],:]
+	v3 = vertices[tets[:,3],:] - vertices[tets[:,0],:]
+	
+	cross1 = np.cross( v1,v2 )
+	dot1 = np.vecdot( v3, cross1 )
+	volumes = np.abs( dot1 ) / 6.0
+
+	return volumes
+
+
 
 def get_centroids( vertices, elements ):
 	"""Computes the centroid (average of all vertices) of each element.
