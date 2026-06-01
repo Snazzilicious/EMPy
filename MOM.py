@@ -59,7 +59,7 @@ def get_quadrature_pts_wts( vertices, faces, order=3, areas=None ):
 		pts[i,:,:] += cs
 	
 	if areas is None:
-		_,_,_,areas = Mesh.local_basis_areas( vertices, faces )
+		_,_,_,areas = Mesh.tri_basis_areas( vertices, faces )
 	wts = np.outer( ref_wts, areas )
 	
 	return pts,wts
@@ -126,7 +126,7 @@ def get_rwg_parameters( vertices, faces, face_inds, origin_cols ):
 	
 	origins = vertices[rwg_faces[:,0]]
 	
-	_,_,_, areas = Mesh.local_basis_areas( vertices, rwg_faces )
+	_,_,_, areas = Mesh.tri_basis_areas( vertices, rwg_faces )
 	
 	edge_lengths = np.linalg.norm( vertices[ rwg_faces[:,1] ] - vertices[ rwg_faces[:,2] ], axis=1 )
 	
@@ -170,13 +170,107 @@ def RWG( x, origins, areas, edge_lengths, plus_minus, compute_divergence=False )
 
 
 
+# TODO
+# Algorithm for filling a subset of the impedance matrix
+#	integrate green's function
+#	identify when domains overlap
+# Optional: Algorithm for filling a stiffness matrix
+
+class BasisOnMesh :
+	
+	def __init__( self, basis_inds, subfunc_inds, element_inds, subfuncs ):
+		
+		# TODO validate inputs
+		# basis_inds cover 0-n_basis
+		# sub_func_inds are unique and cover 0-n_subfuncs
+		# element_inds cover 0-n_elements
+		
+		# get basis function -> subfunctions map
+		self.basis_to_func = coo_matrix(( np.ones(self.n_subfuncs), (basis_inds, subfunc_inds) )).tocsr()
+		
+		# get mesh element -> subfunctions map
+		self.element_to_func = coo_matrix(( np.ones(self.n_subfuncs), (element_inds, subfunc_inds) )).tocsr()
+		
+		self.funcs = subfuncs
+		
+		
+	@property
+	def n_basis(self):
+		return self.basis_to_func.shape[0]
+	
+	@property
+	def n_elements(self):
+		return self.element_to_func.shape[0]
+	
+	
+	def __getitem__( self, k ):
+		# TODO to slice, slice csr maps, need to gather funcs, then remap
+		pass
+
+	def evaluate_on_mesh( self, pts, coefs ):
+		
+		p = np.argsort( self.element_to_func.indices )
+		element_inds = np.repeat( np.arange(self.n_elements), np.diff(self.element_to_func.indptr) )
+		element_inds = element_inds[p]
+		scattered_pts = pts[ element_inds ]
+		
+		p = np.argsort( self.basis_to_func.indices )
+		basis_inds = np.repeat( np.arange(self.n_basis), np.diff(self.basis_to_func.indptr) )
+		basis_inds = basis_inds[p]
+		scattered_coefs = coefs[ basis_inds ]
+		
+		tmp_result = ( scattered_coefs * self.funcs( scattered_pts ).T ).T
+		
+		result = self.element_to_func @ tmp_result
+		
+		return result
+	
+	
+	
+	def integrate_bases( self, pts, wts, f ):
+		
+		p = np.argsort( self.basis_to_func.indices )
+		basis_inds = np.repeat( np.arange(self.n_basis), np.diff(self.basis_to_func.indptr) )
+		basis_inds = basis_inds[p]
+		
+		result = None
+		for pt_i in range(pts.shape[0]):
+			scattered_pts = pts[ pt_i, basis_inds, : ]
+			scattered_wts = wts[ pt_i, basis_inds ]
+			
+			if result is None:
+				result = scattered_wts * f( scattered_pts, self.funcs( scattered_pts ) )
+			else:
+				result += scattered_wts * f( scattered_pts, self.funcs( scattered_pts ) )
+		
+		result = self.basis_to_func @ result.T
+		
+		return result.T
 
 
 
-
-
-
-
+class FillerImpedanceCentroidMFIE :
+	def __init__( self, k, fld_centroids, src_centroids, fld_vs, src_vs, fld_areas, src_areas, fld_normals ):
+		pass
+	
+	def evaluate( self ):
+		for i in range(len(self.fld_centroids)):
+			test_centroid = fld_centroids[i].copy()
+			singular_srcs = np.where( np.linalg.norm(test_centroid-src_centroids,axis=1) < 1e-12 )[0]
+			centroids[i] += 1 # to avoid divide by zero
+			
+			_, dG = ep.EM.Helmholtz_G( test_centroid, centroids, k, compute_dG=True )
+			centroids[i,:] = test_centroid[:]
+			dG[i,:] = 0.0
+			
+			cross = np.cross( normals[i], np.cross( src_vs, dG ) )
+			
+			row = 2 * cross.dot( fld_vs[i] ) * areas
+			
+			M[i,:n_faces] -= row11
+			M[i,n_faces:] -= row12
+			M[i+n_faces,:n_faces] -= row21
+			M[i+n_faces,n_faces:] -= row22
 
 
 

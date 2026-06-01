@@ -7,18 +7,18 @@ from .. import Mesh
 def test_tri_quad_pts_wts():
 	
 	# load mesh
-	vertices, faces, groups, gnames = Mesh.load_by_extension( "meshes/Cylinder.vtk" )
-	normals, v1s,v2s, areas = Mesh.local_basis_areas( vertices, faces )
+	mesh = Mesh.load_by_extension( "meshes/Cylinder.vtk" )
+	normals, v1s,v2s, areas = Mesh.tri_basis_areas( mesh.vertices, mesh.tris )
 	
 	# get pts, wts
-	pts,wts = MOM.get_quadrature_pts_wts( vertices, faces, order=2 )
+	pts,wts = MOM.get_quadrature_pts_wts( mesh.vertices, mesh.tris, order=2 )
 	
 	assert np.allclose( areas, np.sum(wts,axis=0) )
 	
 	# get displacement from pt0
-	pt0s = vertices[faces[:,0]]
-	pt1s = vertices[faces[:,1]]
-	pt2s = vertices[faces[:,2]]
+	pt0s = mesh.vertices[mesh.tris[:,0]]
+	pt1s = mesh.vertices[mesh.tris[:,1]]
+	pt2s = mesh.vertices[mesh.tris[:,2]]
 	V01s = pt1s - pt0s
 	V02s = pt2s - pt0s
 	V12s = pt2s - pt1s
@@ -44,13 +44,13 @@ def test_tri_quad_pts_wts():
 def test_RWG():
 	
 	# load mesh
-	vertices, faces, groups, gnames = Mesh.load_by_extension( "meshes/Cylinder.vtk" )
+	mesh = Mesh.load_by_extension( "meshes/Cylinder.vtk" )
 	
-	face_inds, origin_cols = MOM.assign_rwgs( faces )
-	origins, areas, edge_lengths, plus_minus = MOM.get_rwg_parameters( vertices, faces, face_inds, origin_cols )
+	face_inds, origin_cols = MOM.assign_rwgs( mesh.tris )
+	origins, areas, edge_lengths, plus_minus = MOM.get_rwg_parameters( mesh.vertices, mesh.tris, face_inds, origin_cols )
 	
-	normals, v1s,v2s, areas_tru = Mesh.local_basis_areas( vertices, faces )
-	centroids = Mesh.get_centroids( vertices, faces )
+	normals, v1s,v2s, areas_tru = Mesh.tri_basis_areas( mesh.vertices, mesh.tris )
+	centroids = Mesh.get_centroids( mesh.vertices, mesh.tris )
 	normals = normals[face_inds]
 	v1s = v1s[face_inds]
 	v2s = v2s[face_inds]
@@ -86,7 +86,7 @@ def test_RWG():
 	
 	# test case of known values
 	vertices = np.vstack([[0.,0.,0.],[1.,0.,0.],[0.,1.,0.],[1.,1.,0.]])
-	faces = np.vstack([[0,1,2],[3,2,1]])
+	tris = np.vstack([[0,1,2],[3,2,1]])
 	face_inds = np.array([0,1])
 	origin_cols = np.array([0,0])
 	X = np.vstack([[0.3,0.3,0.0],[0.9,0.6,0.0]])
@@ -94,7 +94,7 @@ def test_RWG():
 	
 	tru = np.vstack([[0.3*np.sqrt(2.0),0.3*np.sqrt(2.0),0.0],[0.1*np.sqrt(2.0),0.4*np.sqrt(2.0),0.0]])
 	
-	origins, areas, edge_lengths, plus_minus = MOM.get_rwg_parameters( vertices, faces, face_inds, origin_cols )
+	origins, areas, edge_lengths, plus_minus = MOM.get_rwg_parameters( vertices, tris, face_inds, origin_cols )
 	vals = MOM.RWG( X, origins, areas, edge_lengths, plus_minus )
 	
 	assert np.allclose( tru, vals )
