@@ -665,10 +665,47 @@ class BistaticDescriptor :
 
 
 class TrajectoryDescriptor :
+	"""Descriptor for a far‑field sweep where each point has its own unique
+	incident and observation angle pair (a trajectory through angle space).
+
+	Unlike ``MonostaticDescriptor`` (incident == observation) or
+	``BistaticDescriptor`` (fixed incident, sweep of observation angles),
+	each entry in a trajectory sweep independently specifies both the
+	transmitter direction (``in_x``, ``in_z``) and the receiver direction
+	(``out_x``, ``out_z``).
+
+	Attributes
+	----------
+	type_string : str
+	    Identifier used when serialising (always ``"trajectory"``).
+	n_trajectory : int
+	    Class‑level counter of how many trajectory descriptors have been created.
+	"""
 	type_string = "trajectory"
 	n_trajectory=0
 
 	def from_dict( d ):
+		"""Construct a TrajectoryDescriptor from a JSON‑compatible dictionary.
+
+		Parameters
+		----------
+		d : dict
+		    Dictionary containing:
+		    - ``in_x_angles``, ``in_z_angles`` : lists of incident angle values.
+		    - ``out_x_angles``, ``out_z_angles`` : lists of observation angle values.
+		    - ``angle_units`` : ``"radians"`` or ``"degrees"`` (default ``"radians"``).
+		    - ``label`` : optional human‑readable label.
+
+		Returns
+		-------
+		TrajectoryDescriptor
+		    A new instance populated from the dictionary.
+
+		Raises
+		------
+		ValueError
+		    If ``angle_units`` is not ``"radians"`` or ``"degrees"``.
+		"""
 		TrajectoryDescriptor.n_trajectory += 1
 		label = d.get( "label", str(TrajectoryDescriptor.n_trajectory) )
 
@@ -688,6 +725,22 @@ class TrajectoryDescriptor :
 
 
 	def __init__( self, xzxz_angles, label ):
+		"""Initialise a TrajectoryDescriptor.
+
+		Parameters
+		----------
+		xzxz_angles : np.ndarray
+		    Array of shape (N, 4) where each row is
+		    ``[in_x, in_z, out_x, out_z]`` in radians.
+		label : str
+		    Human‑readable label for the sweep.
+
+		Notes
+		-----
+		The constructor also generates the plane‑wave excitations from the
+		incident angles and builds an index mapping from excitation string
+		to its integer index.
+		"""
 		self.label = label
 		self.angles=xzxz_angles
 
@@ -696,6 +749,17 @@ class TrajectoryDescriptor :
 
 
 	def to_dict( self ):
+		"""Serialise the descriptor to a JSON‑compatible dictionary.
+
+		All angles are converted to degrees before writing.
+
+		Returns
+		-------
+		dict
+		    Dictionary with keys ``type``, ``label``,
+		    ``in_x_angles``, ``in_z_angles``, ``out_x_angles``, ``out_z_angles``,
+		    and ``angle_units`` (``"degrees"``).
+		"""
 		d = {
 			"type" : TrajectoryDescriptor.type_string,
 			"label" : self.label,
@@ -711,11 +775,26 @@ class TrajectoryDescriptor :
 
 	@property
 	def n_angles(self):
-		"""Number of observation angles
+		"""Number of angle pairs in the trajectory.
+
+		Returns
+		-------
+		int
+		    Length of the internal ``angles`` array.
 		"""
 		return len(self.angles)
 
 	def get_excitations( self ):
+		"""Generate plane‑wave excitations from the incident angles.
+
+		For each row in ``self.angles``, two excitations are created from the
+		incident angles (columns 0 and 1): one x‑polarised and one z‑polarised.
+
+		Returns
+		-------
+		list[PlanewaveDescriptor]
+		    Two excitations per trajectory point (2N total).
+		"""
 		excs=[]
 
 		for x,z in self.angles[:,:2]:
@@ -729,7 +808,28 @@ class TrajectoryDescriptor :
 
 
 	def compute_observation( self, k, J_dict, pts, wts, fld_type="E", out=None ):
+		"""Evaluate the far‑field observation for all excitations in the trajectory.
 
+		Parameters
+		----------
+		k : float
+		    Wavenumber (2π / wavelength).
+		J_dict : dict
+		    Mapping from excitation string to current density array of shape (N, 3).
+		pts : np.ndarray of shape (N, 3)
+		    Quadrature points.
+		wts : np.ndarray of shape (N, 3)
+		    Quadrature weights.
+		fld_type : {"E", "H"}, optional
+		    Selects electric (default) or magnetic far‑field evaluator.
+		out : np.ndarray of shape (n_angles, 4), optional
+		    Pre‑allocated output array; created if not provided.
+
+		Returns
+		-------
+		np.ndarray of shape (n_angles, 4)
+		    Complex far‑field observations.
+		"""
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 
@@ -739,7 +839,39 @@ class TrajectoryDescriptor :
 		return out
 
 	def update_observation( self, k, exc_str, J, pts, wts, fld_type="E", out=None ):
+		"""Update the observation matrix for a single excitation.
 
+		Uses the **output** angles (columns 2 & 3 of ``self.angles``) for the
+		observation direction, which distinguishes this from
+		``MonostaticDescriptor.update_observation``.
+
+		Parameters
+		----------
+		k : float
+		    Wavenumber.
+		exc_str : str
+		    String identifier of the excitation (key in ``self.exc_inds``).
+		J : np.ndarray of shape (N, 3)
+		    Current density induced by this excitation.
+		pts : np.ndarray of shape (N, 3)
+		    Quadrature points.
+		wts : np.ndarray of shape (N, 3)
+		    Quadrature weights.
+		fld_type : {"E", "H"}, optional
+		    Selects electric (default) or magnetic far‑field evaluator.
+		out : np.ndarray of shape (n_angles, 4), optional
+		    Output array to accumulate results into; created if ``None``.
+
+		Returns
+		-------
+		np.ndarray of shape (n_angles, 4)
+		    The updated output array.
+
+		Raises
+		------
+		ValueError
+		    If ``fld_type`` is not ``"E"`` or ``"H"``.
+		"""
 		if fld_type == "E":
 			fld_evaluator = EM.E_farfield
 		elif fld_type == "H":
@@ -804,8 +936,6 @@ valid_observation_types = { i.type_string : i for i in [ MonostaticDescriptor, B
 
 def get_observations( user_inputs ):
 	"""Gets all observations from input dictionary.
-	
-	
 	"""
 	observations={}
 
