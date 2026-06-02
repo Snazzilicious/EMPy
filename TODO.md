@@ -51,7 +51,7 @@ Mesh class
 	* Need `filler` interface
 * Remove 'Util' from module names
 * Docstrings
-	* Inputs
+	* Inputs - need to review
 	* POSBR
 	* IPO
 	* hmath
@@ -73,7 +73,6 @@ Mesh class
 
 #### Modules
 * Inputs
-	* docstrings
 	* handle duplicate excitations in monostatic_sweep and trajectory
 * Mesh - done
 * EM
