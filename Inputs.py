@@ -777,7 +777,22 @@ class SuperpositionDescriptor :
 
 
 def get_case_settings( user_inputs ):
-
+	"""Extracts basic run case parameters from input dictionary
+	
+	Parameters
+	----------
+	user_inputs : dict
+		Dictionary returned by read_input_file.
+	
+	Returns
+	-------
+	mesh_filename : str
+		Path the the mesh file.
+	freq : float
+		Frequency of the simulation in Hz.
+	output : str
+		Path to outputs.
+	"""
 	mesh_filename = user_inputs["mesh_filename"]
 	freq = user_inputs["frequency"]
 	output = user_inputs["output"]
@@ -788,6 +803,10 @@ def get_case_settings( user_inputs ):
 valid_observation_types = { i.type_string : i for i in [ MonostaticDescriptor, BistaticDescriptor, SuperpositionDescriptor ] }
 
 def get_observations( user_inputs ):
+	"""Gets all observations from input dictionary.
+	
+	
+	"""
 	observations={}
 
 	for obs in user_inputs["observations"]:
