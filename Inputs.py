@@ -439,6 +439,28 @@ class BistaticDescriptor :
 	n_bistatic=0
 
 	def from_dict( d ):
+		"""Construct a BistaticDescriptor from a JSON‑compatible dictionary.
+
+		Parameters
+		----------
+		d : dict
+		    Dictionary containing:
+		    - ``x_angles``, ``z_angles`` : lists of observation angles.
+		    - ``angle_units`` : ``"radians"`` or ``"degrees"`` (default ``"radians"``).
+		    - ``excitation`` : sub‑dict with ``x_angle``, ``z_angle``, and optional ``angle_units``
+		      specifying the incident (transmitter) direction.
+		    - ``label`` : optional human‑readable label for the sweep.
+
+		Returns
+		-------
+		BistaticDescriptor
+		    A new instance populated from the dictionary.
+
+		Raises
+		------
+		ValueError
+		    If ``angle_units`` is not ``"radians"`` or ``"degrees"``.
+		"""
 		BistaticDescriptor.n_bistatic += 1
 		label = d.get( "label", str(BistaticDescriptor.n_bistatic) )
 
@@ -498,6 +520,17 @@ class BistaticDescriptor :
 
 
 	def to_dict( self ):
+		"""Serialise the descriptor to a JSON‑compatible dictionary.
+
+		All angles are converted to degrees before writing.
+
+		Returns
+		-------
+		dict
+		    Dictionary with keys ``type``, ``label``, ``x_angles``, ``z_angles``,
+		    ``angle_units`` (``"degrees"``), and ``excitation`` (a sub‑dict with
+		    ``x_angle``, ``z_angle``, and ``angle_units``).
+		"""
 		d = {
 			"type" : BistaticDescriptor.type_string,
 			"label" : self.label,
