@@ -935,7 +935,38 @@ def get_case_settings( user_inputs ):
 valid_observation_types = { i.type_string : i for i in [ MonostaticDescriptor, BistaticDescriptor, SuperpositionDescriptor ] }
 
 def get_observations( user_inputs ):
-	"""Gets all observations from input dictionary.
+	"""Parse and instantiate all observation descriptors from an input dictionary.
+
+	Iterates over the ``"observations"`` list in ``user_inputs``, looks up
+	the appropriate descriptor class by its ``"type"`` string, and delegates
+	construction to that class's ``from_dict`` factory method.  Results are
+	grouped by observation type.
+
+	Parameters
+	----------
+	user_inputs : dict
+	    Dictionary returned by ``read_input_file``.  Must contain an
+	    ``"observations"`` key whose value is a list of dicts, each with at
+	    least a ``"type"`` key matching one of the valid observation type
+	    strings (e.g. ``"monostatic_sweep"``, ``"bistatic_sweep"``,
+	    ``"superposition_farfield"``).
+
+	Returns
+	-------
+	dict
+	    A dictionary keyed by observation type string.  Each value is a list
+	    of the corresponding descriptor objects constructed from the input,
+	    e.g.::
+
+	        {
+	            "monostatic_sweep": [MonostaticDescriptor, ...],
+	            "bistatic_sweep":   [BistaticDescriptor, ...],
+	        }
+
+	Raises
+	------
+	ValueError
+	    If an observation dict contains an unrecognised ``"type"`` string.
 	"""
 	observations={}
 
@@ -954,7 +985,30 @@ def get_observations( user_inputs ):
 
 
 class InputWriter :
+	"""Builds and writes an EMPy JSON input file.
+
+	Provides a programmatic interface for constructing an input file from
+	scratch by accumulating case settings and observation descriptors, then
+	serialising everything to a JSON file readable by ``read_input_file``.
+
+	Attributes
+	----------
+	settings_dict : dict
+	    Internal dictionary that accumulates all settings and observations
+	    before being written to disk.
+	"""
 	def __init__( self, mesh_filename, freq, output ):
+		"""Initialise an InputWriter with basic case settings.
+
+		Parameters
+		----------
+		mesh_filename : str or None
+		    Path to the mesh file. Skipped if ``None``.
+		freq : float or None
+		    Excitation frequency in Hz. Skipped if ``None``.
+		output : str or None
+		    Base name for output files. Skipped if ``None``.
+		"""
 		self.settings_dict = {}
 		if mesh_filename is not None:
 			self.settings_dict["mesh_filename"] = mesh_filename
@@ -966,9 +1020,23 @@ class InputWriter :
 		self.settings_dict["observations"] = []
 
 	def add_observation( obs ):
+		"""Append an observation descriptor to the input file.
+
+		Parameters
+		----------
+		obs : MonostaticDescriptor | BistaticDescriptor | TrajectoryDescriptor
+		    Any observation descriptor that implements a ``to_dict()`` method.
+		"""
 		self.settings_dict["observations"].append( obs.to_dict() )
 
 	def write( filename ):
+		"""Serialise the accumulated settings to a JSON file.
+
+		Parameters
+		----------
+		filename : str
+		    Path of the output JSON file to create or overwrite.
+		"""
 		with open( filename, "w" ) as f:
 			json.dump( self.settings_dict )
 
