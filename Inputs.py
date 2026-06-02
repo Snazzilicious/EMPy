@@ -425,6 +425,16 @@ class MonostaticDescriptor :
 
 
 class BistaticDescriptor :
+	"""Descriptor for a bistatic far‑field sweep, where the transmitter and receiver are at different positions.
+
+	Attributes
+	----------
+	type_string : str
+	    Identifier used when serialising (always "bistatic_sweep").
+	n_bistatic : int
+	    Class‑level counter of how many bistatic descriptors have been created.
+	    Used for default labeling.
+	"""
 	type_string = "bistatic_sweep"
 	n_bistatic=0
 
@@ -459,6 +469,30 @@ class BistaticDescriptor :
 
 
 	def __init__( self, x_in, z_in, xz_angles, label ):
+		"""Initialise a BistaticDescriptor.
+
+		Parameters
+		----------
+		x_in : float
+		    Incident angle from the x‑axis (radians).
+		z_in : float
+		    Incident angle from the z‑axis (radians).
+		xz_angles : np.ndarray
+		    Observation angle pairs (shape (N, 2)) in radians.
+		label : str
+		    Human‑readable label for the sweep.
+
+		The constructor stores the incident angles, observation angles, and label.
+		It also creates the plane‑wave excitations for the incident direction and
+		builds an index mapping from each excitation string to its integer index.
+		"""
+		self.x_in = x_in
+		self.z_in = z_in
+		self.angles = xz_angles
+		self.label = label
+
+		excs = self.get_excitations()
+		self.exc_inds = { str(e) : i for i, e in enumerate(excs) }
 		self.x_in = x_in
 		self.z_in = z_in
 		self.angles=xz_angles
@@ -486,6 +520,8 @@ class BistaticDescriptor :
 
 	@property
 	def n_angles(self):
+		"""Number of observation angles
+		"""
 		return len(self.angles)
 
 	@property
@@ -493,12 +529,44 @@ class BistaticDescriptor :
 		return self.x_in, self.z_in
 
 	def get_excitations( self ):
+		"""Creates two plane‑wave excitations (one x-angle‑polarised, one z‑angle-polarised)
+		in the direction by the excitation x and z angles.
+		
+		Returns
+		-------
+		excs : list of 2 PlanewaveDescriptors
+			The x and z polarized planewave excitations.
+		"""
 		pw_x_ang = self.x_in + np.pi
 		pw_z_ang = np.pi - self.z_in
 		return [ PlanewaveDescriptor( pw_x_ang, pw_z_ang, -1.0, 0.0), PlanewaveDescriptor( pw_x_ang, pw_z_ang, 0.0, 1.0) ]
 
 	def compute_observation( self, k, J_dict, pts, wts, fld_type="E", out=None ):
-
+		"""Evaluates the far‑field for all excitations.
+		
+		Parameters
+		----------
+		k : float
+			Wavenumber (2 pi / wavelength).
+		J_dict : dict
+			Dictionary of currents induced by each excitation.
+			The keys should be the string representation of each of this object's excitations
+			and the value should be an ndarray of complex of shape (N,3).
+		pts : np.ndarray of float shape (N,3)
+			Quadrature points corresponding to the current values in J_dict.
+		wts : np.ndarray of float shape (N,3)
+			Quadrature weights corresponding to the current values in J_dict at points in pts.
+		fld_type : str, optional, default "E"
+			Selects electric ("E") or magnetic ("H") field.
+		out : ndarray of complex of shape (n_angles, 4)
+			If provided, the observations will be written to it.
+			Otherwise a new array will be allocated.
+		
+		Returns
+		-------
+		out : ndarray of complex of shape (n_angles, 4)
+			The populated farfield observations.
+		"""
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 
@@ -508,7 +576,31 @@ class BistaticDescriptor :
 		return out
 
 	def update_observation( self, k, exc_str, J, pts, wts, fld_type="E", out=None ):
-
+		"""Evaluates the farfield from a single excitation.
+		
+		Parameters
+		----------
+		k : float
+			Wavenumber (2 pi / wavelength).
+		exc_str : str
+			The string representation of the excitation which induced the current.
+		J : complex of shape (N,3)
+			Currents induced by the excitation.
+		pts : np.ndarray of float shape (N,3)
+			Quadrature points corresponding to the current values in J_dict.
+		wts : np.ndarray of float shape (N,3)
+			Quadrature weights corresponding to the current values in J_dict at points in pts.
+		fld_type : str, optional, default "E"
+			Selects electric ("E") or magnetic ("H") field.
+		out : ndarray of complex of shape (n_angles, 4)
+			If provided, the observations will be written to it.
+			Otherwise a new array will be allocated.
+		
+		Returns
+		-------
+		out : ndarray of complex of shape (n_angles, 4)
+			The populated farfield observations.
+		"""
 		if fld_type == "E":
 			fld_evaluator = EM.E_farfield
 		elif fld_type == "H":
@@ -582,6 +674,8 @@ class TrajectoryDescriptor :
 
 	@property
 	def n_angles(self):
+		"""Number of observation angles
+		"""
 		return len(self.angles)
 
 	def get_excitations( self ):
