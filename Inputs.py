@@ -493,13 +493,8 @@ class BistaticDescriptor :
 
 		excs = self.get_excitations()
 		self.exc_inds = { str(e) : i for i, e in enumerate(excs) }
-		self.x_in = x_in
-		self.z_in = z_in
-		self.angles=xz_angles
-		self.label=label
 
-		excs = self.get_excitations()
-		self.exc_inds= { str(e) : i for i,e in enumerate(excs) }
+
 
 
 	def to_dict( self ):
@@ -526,6 +521,15 @@ class BistaticDescriptor :
 
 	@property
 	def incident_angles(self):
+		"""Returns the angles defining the excitation for this sweep.
+		
+		Returns
+		----------
+		x_in : float
+		    Incident angle from the x‑axis (radians).
+		z_in : float
+		    Incident angle from the z‑axis (radians).
+		"""
 		return self.x_in, self.z_in
 
 	def get_excitations( self ):
