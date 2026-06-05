@@ -214,6 +214,19 @@ class hMatrix:
         return TreeIterator( self, 0 )
         
     def __getitem__( self, key ):
+        """Slice the matrix using ``matrix[row_slice, col_slice]`` syntax.
+
+        Parameters
+        ----------
+        key : tuple of slices
+            A pair of Python slices specifying the row and column ranges.
+            Only unit‑stride slices are supported.
+
+        Returns
+        -------
+        Slice
+            A ``Slice`` object representing the requested sub‑matrix region.
+        """
         (nr,nc) = self.shape()
         row_begin, row_end, col_begin, col_end = parse_slice_key( key, nr, nc )
         return self.slice( self.root_node(), row_begin, row_end, col_begin, col_end )
@@ -518,6 +531,26 @@ class hMatrix:
             return bounds
 
     def slice( self, node, row_begin, row_end, col_begin, col_end ):
+        """Extract a sub‑matrix view by walking down the tree.
+
+        Descends through hierarchical nodes as long as the requested region
+        fits entirely within a single child block. Returns a ``Slice`` object
+        anchored at the deepest node that fully contains the region.
+
+        Parameters
+        ----------
+        node : TreeIterator
+            Starting node for the descent.
+        row_begin, row_end : int
+            Row range of the desired sub‑matrix (0‑indexed, exclusive end).
+        col_begin, col_end : int
+            Column range of the desired sub‑matrix (0‑indexed, exclusive end).
+
+        Returns
+        -------
+        Slice
+            A ``Slice`` object representing the requested sub‑matrix region.
+        """
         # find lowest node in tree which contains the whole slice
         fits_in_child = True
         while fits_in_child and self.block_type( node ) == "H" :
