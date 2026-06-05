@@ -445,9 +445,37 @@ class hMatrix:
         return self._connectivity[ node._node_index ].shape
     
     def get_child( self, node, i, j ):
+        """Return a TreeIterator for the child block at position *(i, j)*.
+
+        Parameters
+        ----------
+        node : TreeIterator
+            Parent hierarchical node whose children are being accessed.
+        i, j : int
+            Row and column indices into the parent's connectivity matrix.
+
+        Returns
+        -------
+        TreeIterator
+            Iterator pointing to the specified child block.
+        """
         return TreeIterator( self, self._connectivity[ node._node_index ][i,j] )
     
     def get_row_bounds( self, node ):
+        """Return the cumulative row partition boundaries for a node.
+
+        Parameters
+        ----------
+        node : TreeIterator
+            The node whose row boundaries are queried.
+
+        Returns
+        -------
+        np.ndarray of uint64
+            For an ``"H"`` node, an array of length ``n_row_children + 1`` giving
+            cumulative row offsets (starting at 0). For any other node type,
+            returns ``[0, n_rows]``.
+        """
         self.validate_iterator( node )
         
         if self.block_type( node ) != "H" :
@@ -462,6 +490,20 @@ class hMatrix:
             return bounds
             
     def get_col_bounds( self, node ):
+        """Return the cumulative column partition boundaries for a node.
+
+        Parameters
+        ----------
+        node : TreeIterator
+            The node whose column boundaries are queried.
+
+        Returns
+        -------
+        np.ndarray of uint64
+            For an ``"H"`` node, an array of length ``n_col_children + 1`` giving
+            cumulative column offsets (starting at 0). For any other node type,
+            returns ``[0, n_cols]``.
+        """
         self.validate_iterator( node )
         
         if self.block_type( node ) != "H" :
