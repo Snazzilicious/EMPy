@@ -529,7 +529,7 @@ class hMatrix:
             for i in range(nchild):
                 bounds[i+1] = bounds[i] + self.shape( self.get_child( node, 0, i ) )[1]
             return bounds
-
+    
     def slice( self, node, row_begin, row_end, col_begin, col_end ):
         """Extract a sub‑matrix view by walking down the tree.
 
@@ -551,6 +551,16 @@ class hMatrix:
         Slice
             A ``Slice`` object representing the requested sub‑matrix region.
         """
+        self.validate_iterator(node)
+        
+        # ensure limits are on block boundaries
+        nrows, ncols = self.shape(node)
+        block_size = self.min_block_size()
+        if not all([ on_block_boundary( block_size, nrows, v ) for v in [row_begin, row_end] ]) :
+            raise ValueError("Row slice limit not on block boundary")
+        if not all([ on_block_boundary( block_size, ncols, v ) for v in [col_begin, col_end] ]) :
+            raise ValueError("Col slice limit not on block boundary")
+        
         # find lowest node in tree which contains the whole slice
         fits_in_child = True
         while fits_in_child and self.block_type( node ) == "H" :
