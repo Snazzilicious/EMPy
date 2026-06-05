@@ -215,6 +215,7 @@ class hMatrix:
         
     def __getitem__( self, key ):
         """Slice the matrix using ``matrix[row_slice, col_slice]`` syntax.
+        Slice limits must fall on block boundaries.
 
         Parameters
         ----------
@@ -532,6 +533,7 @@ class hMatrix:
     
     def slice( self, node, row_begin, row_end, col_begin, col_end ):
         """Extract a sub‑matrix view by walking down the tree.
+        Slice limits must fall on block boundaries.
 
         Descends through hierarchical nodes as long as the requested region
         fits entirely within a single child block. Returns a ``Slice`` object
@@ -550,6 +552,11 @@ class hMatrix:
         -------
         Slice
             A ``Slice`` object representing the requested sub‑matrix region.
+        
+        Raises
+        ------
+        ValueError
+            If any of the slice limits are not on a block boundary.
         """
         self.validate_iterator(node)
         
