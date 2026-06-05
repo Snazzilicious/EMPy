@@ -374,6 +374,27 @@ class hMatrix:
 		self._types[ node._node_index ] = "Dense"
 	
 	def insert_lowrank( self, node, L=None, R=None ):
+		"""Insert low‑rank factors (L, R) into a hierarchical matrix leaf.
+
+		Parameters
+		----------
+		node : TreeIterator
+			Iterator pointing to the leaf node where the factors will be stored.
+		L, R : ndarray, optional
+			Low‑rank factor matrices such that the product ``L @ R`` matches the node's shape.
+			Both must be provided together; providing only one raises a ``ValueError``.
+
+		Raises
+		------
+		ValueError
+			If the node type is not "Zero" or "LowRank", if only one of the factors is supplied,
+			or if the shapes of ``L`` and ``R`` are incompatible with the node's dimensions.
+
+		Notes
+		-----
+		The method validates the iterator, checks compatibility, and stores the
+		factors in the internal ``_matrices`` pool, updating the node's type to "LowRank".
+		"""
 		self.validate_iterator( node )
 		
 		btype = self.block_type( node )
@@ -464,14 +485,52 @@ class hMatrix:
 			
 		return Slice( node, row_begin, row_end, col_begin, col_end )
 	
-	def get_dense_data( self, node ):
-		if self.block_type( node ) != "Dense" :
-			raise ValueError("Requested dense data from non-Dense node.")
-			
+	def get_dense_data(self, node):
+		"""Retrieve the dense NumPy matrix stored in a leaf node.
+
+		Parameters
+		----------
+		node : TreeIterator
+		    Iterator pointing to a leaf node of type ``"Dense"``.
+
+		Returns
+		-------
+		np.ndarray
+		    The dense matrix associated with the node.
+
+		Raises
+		------
+		ValueError
+		    If the node is not of type ``"Dense"``.
+		"""
+		if self.block_type(node) != "Dense":
+		    raise ValueError("Requested dense data from non-Dense node.")
 		mat_ind = self._connectivity[node._node_index][0,0]
 		return self._matrices[mat_ind]
-	
+			if self.block_type( node ) != "Dense" :
+				raise ValueError("Requested dense data from non-Dense node.")
+				
+			mat_ind = self._connectivity[node._node_index][0,0]
+			return self._matrices[mat_ind]
+		
 	def get_lowrank_data( self, node ):
+		"""Retrieve the NumPy low rank factor matrices stored in a leaf node.
+
+		Parameters
+		----------
+		node : TreeIterator
+		    Iterator pointing to a leaf node of type ``"LowRank"``.
+
+		Returns
+		-------
+		L, R : np.ndarray
+		    The low rank factor matrices in the product ``L @ R`` associated with the node.
+
+		Raises
+		------
+		ValueError
+		    If the node is not of type ``"LowRank"``.
+		"""
 		if self.block_type( node ) != "LowRank" :
 			raise ValueError("Requested low rank data from non-LowRank node.")
 			
