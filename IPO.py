@@ -10,16 +10,75 @@ import numpy as np
 from . import POSBR
 
 def is_illuminated_pw( prop_dir, normals, tol=1e-1 ):
-	return np.vecdot( normals, prop_dir ) <= -tol
+    """Determine which facets are illuminated for a plane wave.
+
+    Parameters
+    ----------
+    prop_dir : array_like
+        Propagation direction vector (shape (3,)).
+    normals : ndarray
+        Facet normal vectors (shape (N, 3)).
+    tol : float, optional
+        Tolerance for the illumination test; a facet is considered illuminated
+        when ``np.vecdot(normals, prop_dir) <= -tol``. Default is ``1e-1``.
+
+    Returns
+    -------
+    ndarray of bool
+        Boolean array indicating illumination status for each facet.
+    """
+    return np.vecdot( normals, prop_dir ) <= -tol
 
 
-def IPO_current_from_H( prop_dir, H_pol, normals, tol=1e-1 ):
-	illuminated = is_illuminated_pw( prop_dir, normals, tol )
-	currents = POSBR.PO_current_from_H( H_pol, normals )
-	return ( currents.T * illuminated ).T
+def IPO_current_from_H(prop_dir, H_pol, normals, tol=1e-1):
+    """Compute the asymptotic surface current for a magnetic field.
+
+    Parameters
+    ----------
+    prop_dir : array_like
+        Propagation direction vector (shape ``(3,)``).
+    H_pol : ndarray
+        Magnetic field vectors at each facet (shape ``(N, 3)``).
+    normals : ndarray
+        Facet normal vectors (shape ``(N, 3)``).
+    tol : float, optional
+        Tolerance for the illumination test; facets with
+        ``np.vecdot(normals, prop_dir) <= -tol`` are considered illuminated.
+        Default is ``1e-1``.
+
+    Returns
+    -------
+    ndarray
+        Current vectors (shape ``(N, 3)``) for illuminated facets; non‑illuminated
+        facets are set to zero.
+    """
+    illuminated = is_illuminated_pw(prop_dir, normals, tol)
+    currents = POSBR.PO_current_from_H(H_pol, normals)
+    return (currents.T * illuminated).T
 
 
 def IPO_current_from_E( prop_dir, E_pol, normals, tol=1e-1 ):
+    """Compute the asymptotic surface current for a magnetic field.
+
+    Parameters
+    ----------
+    prop_dir : array_like
+        Propagation direction vector (shape ``(3,)``).
+    E_pol : ndarray
+        Electric field vectors at each facet (shape ``(N, 3)``).
+    normals : ndarray
+        Facet normal vectors (shape ``(N, 3)``).
+    tol : float, optional
+        Tolerance for the illumination test; facets with
+        ``np.vecdot(normals, prop_dir) <= -tol`` are considered illuminated.
+        Default is ``1e-1``.
+
+    Returns
+    -------
+    ndarray
+        Current vectors (shape ``(N, 3)``) for illuminated facets; non‑illuminated
+        facets are set to zero.
+    """
 	illuminated = is_illuminated_pw( prop_dir, normals, tol )
 	currents = POSBR.PO_current_from_E( prop_dir, E_pol, normals )
 	return ( currents.T * illuminated ).T
