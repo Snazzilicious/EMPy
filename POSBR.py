@@ -1,3 +1,6 @@
+""" This module contains functions and classes to support the
+Physical Optics Shooting and Bouncing Rays.
+"""
 
 import os
 import sys

@@ -1,3 +1,5 @@
+""" This module contains the basic hierarchical matrix class and supporting functions and strucutres.
+"""
 
 # TODO
 # Constructing hMatrices

@@ -1,3 +1,8 @@
+""" This module contains classes and methods supporting the
+Iterative Physical Optics method.
+That is a matrix-based asymptotic method.
+"""
+
 
 import numpy as np
 
