@@ -34,7 +34,23 @@ except OSError:
 
 
 class RayTracerNanoRT:
+    """Ray‑tracer backed by the native *nanort* library.
+
+    This implementation creates a C‑level handle to the geometry using
+    ``nanort_lib.get_handle`` and calls ``nanort_lib.intersects_first_interface``
+    for batch ray‑intersection queries. It is significantly faster than the
+    pure‑Python fallback when the compiled library is available.
+    """
 	def __init__( self, vertices, faces ):
+        """Create a nanort handle for the supplied mesh.
+
+        Parameters
+        ----------
+        vertices : np.ndarray
+            Array of shape *(N, 3)* containing vertex coordinates.
+        faces : np.ndarray
+            Integer array of shape *(M, 3)* specifying triangle indices.
+        """
 		
 		n_faces = len(faces)
 		vertices_ptr = vertices.ctypes.data_as( ctypes.POINTER(ctypes.c_double) )
@@ -44,6 +60,21 @@ class RayTracerNanoRT:
 		self.nanort_handle = nanort_lib.get_handle( n_faces, vertices_ptr, faces_ptr )
 	
 	def intersects_first( self, ray_orgs, ray_dirs ):
+        """Return the index of the first intersected triangle for each ray.
+
+        Parameters
+        ----------
+        ray_orgs : np.ndarray
+            Origins of the rays, shape *(R, 3)*.
+        ray_dirs : np.ndarray
+            Directions of the rays, shape *(R, 3)*.
+
+        Returns
+        -------
+        np.ndarray
+            Integer array of length *R* where each entry is the triangle
+            index (or ``-1`` if no intersection occurred).
+        """
 		
 		n_rays = len(ray_orgs)
 		hit_indices = -np.ones( n_rays, dtype=np.int64 ) # consistent with c_long according to np.ctypeslib.as_ctypes_type(np.int64)
@@ -58,16 +89,46 @@ class RayTracerNanoRT:
 	
 	
 	def __del__(self):
+        """Release the native nanort handle when the tracer is garbage‑collected."""
 		nanort_lib.free_handle( self.nanort_handle )
 
 
 import trimesh
 
 class RayTracerTrimesh:
+    """Fallback ray‑tracer that uses the pure‑Python *trimesh* library.
+
+    It provides the same ``intersects_first`` API as ``RayTracerNanoRT``
+    but is slower because the intersection logic runs in Python/NumPy.
+    """
 	def __init__( self, vertices, faces ):
+        """Construct a ``trimesh.Trimesh`` object from vertex and face arrays.
+
+        Parameters
+        ----------
+        vertices : np.ndarray
+            Array of shape *(N, 3)* containing vertex coordinates.
+        faces : np.ndarray
+            Integer array of shape *(M, 3)* specifying triangle indices.
+        """
 		self.trimesh_handle = trimesh.Trimesh( vertices=vertices, faces=faces )
 	
 	def intersects_first( self, ray_orgs, ray_dirs ):
+        """Return the index of the first intersected triangle for each ray.
+
+        Parameters
+        ----------
+        ray_orgs : np.ndarray
+            Origins of the rays, shape *(R, 3)*.
+        ray_dirs : np.ndarray
+            Directions of the rays, shape *(R, 3)*.
+
+        Returns
+        -------
+        np.ndarray
+            Integer array of length *R* where each entry is the triangle
+            index (or ``-1`` if no intersection occurred).
+        """
 		return self.trimesh_handle.ray.intersects_first( ray_origins=ray_orgs, ray_directions=ray_dirs )
 
 
@@ -85,9 +146,20 @@ else:
 from .EM_Utils import H_from_E
 
 def PO_current_from_H( H_pol, normals ):
+    """Calculate the asymptotic surface current from a magnetic field.
+
+    The formula used is ``J = 2 * (n × H)`` where ``n`` are the surface
+    normals and ``H`` is the magnetic field vector.
+    """
 	return 2 * np.cross( normals, H_pol )
 
 def PO_current_from_E( prop_dir, E_pol, normals ):
+    """Compute surface current from an electric field.
+
+    The electric field ``E`` is first converted to a magnetic field using
+    :func:`EM_Utils.H_from_E`, then the current is obtained via
+    ``PO_current_from_H``.
+    """
 	H_pol = H_from_E( prop_dir, E_pol )
 	return PO_current_from_H( H_pol, normals )
 
