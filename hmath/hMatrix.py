@@ -168,8 +168,24 @@ class Slice :
 
 
 
-class hMatrix :
-	def __init__( self, n_rows, n_cols, min_block_size=256, dtype=np.complex128 ):
+class hMatrix:
+    """Hierarchical matrix (H‑matrix) container.
+
+    Stores a tree of blocks that can be *Zero*, *Dense*, *LowRank* or hierarchical (*H*).
+    Supports recursive partitioning, insertion of dense/low‑rank blocks, and
+    efficient slicing via ``Slice`` objects. Designed for large structured matrices
+    where low‑rank approximations reduce memory and computational cost.
+
+    Parameters
+    ----------
+    n_rows, n_cols : int
+        Overall dimensions of the matrix.
+    min_block_size : int, optional
+        Minimum block size for hierarchical partitioning (default 256).
+    dtype : np.dtype, optional
+        Data type for stored matrices (default ``np.complex128``).
+    """
+    def __init__( self, n_rows, n_cols, min_block_size=256, dtype=np.complex128 ):
 		self._min_block_size = min_block_size
 		
 		self._connectivity = [None]
@@ -223,14 +239,35 @@ class hMatrix :
 	
 	"""Tree construction routines
 	"""
-	def partition( self, node, row_parts, col_parts ):
-		self.validate_iterator( node )
-		
-		nrows,ncols = self.shape( node )
-		block_size = self.min_block_size()
-		
-		if self.block_type( node ) != "Zero" :
-			raise ValueError("Cannot partition non-Zero node")
+	    def partition(self, node, row_parts, col_parts):
+        """Partition a Zero leaf node into a hierarchical (H) node.
+
+        Parameters
+        ----------
+        node : TreeIterator
+            Iterator pointing to a Zero leaf that will be split.
+        row_parts, col_parts : array‑like
+            Sorted split positions for rows and columns. 0 and the full size are
+            implicitly added; positions must lie on block boundaries.
+
+        Returns
+        -------
+        None
+            The matrix structure is updated in‑place.
+
+        Raises
+        ------
+        ValueError
+            If the node is not a Zero block, if partitions are unsorted,
+            out of bounds, or not aligned with block boundaries.
+        """
+        self.validate_iterator(node)
+        
+        nrows, ncols = self.shape(node)
+        block_size = self.min_block_size()
+        
+        if self.block_type(node) != "Zero":
+            raise ValueError("Cannot partition non-Zero node")
 		# check sorted
 		if not all([ v < row_parts[i+1] for i,v in enumerate(row_parts[:-1]) ]) :
 			raise ValueError("Row partitions are not strictly increasing")
@@ -287,11 +324,33 @@ class hMatrix :
 		self._matrices[ind] = None
 		self._free_mat_inds.append(ind)
 	
-	def insert_dense( self, node, D=None ):
-		self.validate_iterator( node )
-		
-		btype = self.block_type( node )
-		
+	def insert_dense(self, node, D=None):
+		"""Insert a dense matrix into a hierarchical matrix leaf.
+
+		Parameters
+		----------
+		node : TreeIterator
+		    Iterator pointing to the target leaf node.
+		D : ndarray or None, optional
+		    Dense NumPy array to store in the node. If ``None`` the node type is
+		    simply changed to ``Dense`` without data.
+
+		Raises
+		------
+		ValueError
+		    If the node currently contains a low‑rank block (converted to zero
+		    before insertion) or if the node is not of type ``Zero`` or ``Dense``.
+
+		Notes
+		-----
+		If the node holds a low‑rank representation, that data is removed and the
+		dense matrix is inserted. The method also validates that the shape of ``D``
+		matches the node's shape.
+		"""
+		self.validate_iterator(node)
+
+		btype = self.block_type(node)
+
 		if btype == "LowRank": # for converting low rank to dense
 			self.remove_matrix( self._connectivity[ node._node_index ][0,0] )
 			self.remove_matrix( self._connectivity[ node._node_index ][0,1] )
