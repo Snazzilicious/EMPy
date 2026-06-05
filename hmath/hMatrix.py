@@ -81,6 +81,20 @@ def parse_slice_key( key, nrows, ncols ):
 
 
 class TreeIterator :
+    """An iterator or handle representing a node in the hierarchical matrix tree.
+
+    This class serves as a pointer to a specific node within the H-matrix tree.
+    It contains a reference to the parent `hMatrix` and the index of the node.
+    Any calls to methods not directly defined on `TreeIterator` are forwarded
+    automatically to the parent `hMatrix`, passing the iterator as the first argument.
+
+    Parameters
+    ----------
+    parent_matrix : hMatrix
+        The parent hierarchical matrix containing this node.
+    node_index : int
+        The internal index of the node within the parent matrix's tree structure.
+    """
     def __init__( self, parent_matrix, node_index ):
         self._parent_matrix = parent_matrix
         self._node_index = node_index
@@ -108,6 +122,26 @@ class TreeIterator :
         
 
 class Slice :
+    """A sub-matrix view of a hierarchical node.
+
+    This class represents a sliced region (sub-matrix) of a parent hierarchical
+    node (either a `TreeIterator` or another `Slice`). It provides the same
+    interface as a standard H-matrix node, including shape, dtype, block type,
+    and boundary/slicing methods, mapping them to coordinates relative to the slice.
+
+    Parameters
+    ----------
+    parent_matrix : TreeIterator or Slice
+        The parent node or slice from which this sub-matrix is sliced.
+    row_begin : int
+        The starting row index of this slice relative to the parent.
+    row_end : int
+        The ending row index of this slice relative to the parent.
+    col_begin : int
+        The starting column index of this slice relative to the parent.
+    col_end : int
+        The ending column index of this slice relative to the parent.
+    """
     def __init__( self, parent_matrix, row_begin, row_end, col_begin, col_end ):
         self._parent_node = parent_matrix
         self._row_begin = row_begin

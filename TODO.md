@@ -16,9 +16,7 @@ Write generic MOM
 			then make a slicable one and compare to full dense
 	EFIE filler
 
-clustering (IPO) adm tests
-	test matrix is labelled correctly
-ACA tests
+See "unit tests"
 
 Mesh class
 	use getattr/setattr to reduce duplication for tris & tets
@@ -50,12 +48,14 @@ Mesh class
 	* need to write ACA - Need to test
 	* Need `filler` interface
 * Remove 'Util' from module names
+* Unit tests
+	* ACA
+	* clustering
+		* Plain ACA
+		* IPO
 * Docstrings
 	* Inputs - need to review
-	* POSBR
-	* IPO
-	* hmath
-	* MOM
+	* IPO - admissiblity evaluator
 * MPI support
 	* Distributed Objects and RPCs
 		* Pyro and Ray
@@ -123,6 +123,5 @@ Mesh class
 			* OOC ACA
 		* Integrals
 		* Filler object interface
-
 
 
