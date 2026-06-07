@@ -1,11 +1,9 @@
 
 # TODO short term
 # complete fillers
-#	slicing, compile
-# add new user inputs
-#	min_block_size, max_diam_over_dist
+#	compile
 # verify fill
-#	admissibility, clustering, partitioning, ACA, fillers, hMatrix_fill
+#	basic admissibility, clustering*, partitioning*, ACA, fillers, hMatrix_fill
 # compare to simple_mfie
 # add IPO
 # add Hybrid
@@ -44,7 +42,7 @@ mesh_filename, freq, output = ep.Inputs.get_case_settings( user_inputs )
 # load mesh
 if args.mesh is not None:
 	mesh_filename = args.mesh
-vertices, faces, groups, gnames = ep.Mesh.load_by_extension( mesh_filename )
+mesh = ep.Mesh.load_by_extension( mesh_filename )
 
 
 ep.Logging.stdout("Mesh Loaded")
@@ -70,12 +68,12 @@ ep.Logging.stdout("Observations and Excitations Parsed")
 
 
 # assign basis functions to mesh TODO generalize
-normals, v1s,v2s, areas = ep.Mesh.local_basis_areas( vertices, faces )
+normals, v1s,v2s, areas = ep.Mesh.local_basis_areas( mesh.vertices, mesh.tris )
 basis = np.vstack(( v1s, v2s ))
 normals = np.vstac(( normals, normals ))
 
 # get integration pts and wts TODO generalize
-centroids = ep.Mesh.get_centroids( vertices, faces )
+centroids = ep.Mesh.get_centroids( mesh.vertices, mesh.tris )
 int_pts = np.concatenate(( centroids, centroids ))
 int_wts = np.concatenate(( areas, areas ))
 
@@ -122,6 +120,7 @@ p = np.zeros( M.shape[0], dtype = np.uint64 )
 ep.hmath.GETRF( p, M )
 ep.hmath.TRSM( "L", "L", p, M, B )
 ep.hmath.TRSM( "L", "U", p, M, B )
+sol = ep.hmath.todense( B )
 
 
 ep.Logging.stdout("Solution computed")
@@ -140,7 +139,7 @@ f = h5py.File( output+".h5", 'w' )
 current_group = f.create_group( "currents" )
 
 for j,ename in enumerate(excitations):
-	J = ( v1s.T * sol[:n_faces,j] + v2s.T * sol[n_faces:,j] ).T
+	J = ( v1s.T * sol[:mesh.num_tris,j] + v2s.T * sol[mesh.num_tris:,j] ).T
 	current_group.create_dataset( ename, data=J )
 
 
@@ -164,7 +163,7 @@ for type_string in observations:
 		ffs = this_group.create_dataset( "farfield", (obs.n_angles,4), dtype=np.complex128 )
 		ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
 		
-		obs.compute_observation( k, current_group, int_pts[:n_faces], int_wts[:n_faces], fld_type="H", out=ffs )
+		obs.compute_observation( k, current_group, int_pts[:mesh.num_tris], int_wts[:mesh.num_tris], fld_type="H", out=ffs )
 	
 
 f.close()

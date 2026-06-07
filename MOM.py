@@ -249,28 +249,51 @@ class BasisOnMesh :
 
 
 
+
+
+def get_limits( s, n ):
+    
+    if not isinstance( s, slice ):
+        raise TypeError("Filler objects can only be indexed with slices (':')")
+    
+    if s.start is not None and not -int(n) <= s.start < n :
+        raise ValueError(f"Start index {s.start} is out of bounds for axis with size {n}")
+    if s.stop is not None and not -int(n) < s.stop <= n :
+        raise ValueError(f"End index {s.stop} is out of bounds for axis with size {n}")
+    
+    begin, end, stride = s.indices(n)
+    
+    if stride != 1 :
+        raise ValueError("Filler objects do not support strided slices")
+    if begin >= end :
+        raise ValueError(f"Slice limits out of order {begin}:{end}")
+    
+    return begin,end
+    
+def parse_slice_key( key, nrows, ncols ):
+    if len(key) != 2:
+        raise ValueError(f"Incorrect number of indices for matrix: {len(key)} were indexed.")
+    
+    row_begin, row_end = get_limits( key[0], nrows )
+    col_begin, col_end = get_limits( key[1], ncols )
+    
+    return row_begin, row_end, col_begin, col_end
+
+
+
+
 class MFIEBasicMatrixFiller :
-	def __init__( self, k, basis, pts, wts, normals, row_begin=0, row_end=None, col_begin=0, col_end=None ):
+	def __init__( self, k, basis, pts, wts, normals ):
 		self.k = k
 		self.pts = pts
 		self.basis = basis
 		self.wts = wts
 		self.normals = normals
-
-		# TODO validate limits
-		# begin < end
-		# begin >= 0
-		# end <= len(pts)
 		
-		if row_end is None:
-			row_end = len(pts)
-		if col_end is None:
-			col_end = len(pts)
-		
-        self._row_begin = row_begin
-        self._row_end = row_end
-        self._col_begin = col_begin
-        self._col_end = col_end
+        self._row_begin = 0
+        self._row_end = len(pts)
+        self._col_begin = 0
+        self._col_end = len(pts)
 	
 	def evaluate( self, out=None ):
 		
@@ -289,7 +312,7 @@ class MFIEBasicMatrixFiller :
 					_, dG = ep.EM.Helmholtz_G( self.pts[global_i], self.pts[global_j], self.k, compute_dG=True )
 					src = np.cross( basis[global_j], dG ) * wts[global_j]
 					BCs = np.cross( normals[global_i], src )
-					fld = 2 * basis[global_i] @ BCs
+					fld = 2 * ( basis[global_i] @ BCs )
 					out[local_i,local_j] = fld.item()
 		
 		return out
@@ -302,41 +325,38 @@ class MFIEBasicMatrixFiller :
 	def dtype( self ):
 		return np.complex128
 	
-	def slice( self ):
-		# TODO
+	def slice( self, row_begin, row_end, col_begin, col_end ):
 		
-		return MFIEBasicMatrixFiller( self.k, self.basis, self.pts, self.wts, self.normals,
-								row_begin, row_end, col_begin, col_end )
+		new_filler = MFIEBasicMatrixFiller( self.k, self.basis, self.pts, self.wts, self.normals )
+		
+		new_filler._row_begin = self._row_begin + row_begin
+		new_filler._row_end = self._row_begin + row_end
+		new_filler._col_begin = self._col_begin + col_begin
+		new_filler._col_end = self._col_begin + col_end
+		
+		return new_filler
 	
-	def __getitem__( self ):
-		return self.slice( ... )
+	def __getitem__( self, key ):
+        (nr,nc) = self.shape()
+        row_begin, row_end, col_begin, col_end = parse_slice_key( key, nr, nc )
+        return self.slice( row_begin, row_end, col_begin, col_end )
 
 
 
 
 class MFIEBasicRHSFiller :
-	def __init__( self, k, basis, pts, wts, normals, excitations, row_begin=0, row_end=None, col_begin=0, col_end=None ):
+	def __init__( self, k, basis, pts, wts, normals, excitations ):
 		self.k = k
 		self.pts = pts
 		self.basis = basis
 		self.wts = wts
 		self.normals = normals
 		self.excitations = excitations
-
-		# TODO validate limits
-		# begin < end
-		# begin >= 0
-		# end <= len(pts)
 		
-		if row_end is None:
-			row_end = len(pts)
-		if col_end is None:
-			col_end = len(pts)
-		
-        self._row_begin = row_begin
-        self._row_end = row_end
-        self._col_begin = col_begin
-        self._col_end = col_end
+        self._row_begin = 0
+        self._row_end = len(pts)
+        self._col_begin = 0
+        self._col_end = len(excitations)
 	
 	def evaluate( self, out=None ):
 		
@@ -362,14 +382,21 @@ class MFIEBasicRHSFiller :
 	def dtype( self ):
 		return np.complex128
 	
-	def slice( self ):
-		# TODO
+	def slice( self, row_begin, row_end, col_begin, col_end ):
 		
-		return MFIEBasicRHSFiller( self.k, self.basis, self.pts, self.wts, self.normals,
-								row_begin, row_end, col_begin, col_end )
+		new_filler = MFIEBasicRHSFiller( self.k, self.basis, self.pts, self.wts, self.normals, self.excitations )
+		
+		new_filler._row_begin = self._row_begin + row_begin
+		new_filler._row_end = self._row_begin + row_end
+		new_filler._col_begin = self._col_begin + col_begin
+		new_filler._col_end = self._col_begin + col_end
+		
+		return new_filler
 	
-	def __getitem__( self ):
-		return self.slice( ... )
+	def __getitem__( self, key ):
+        (nr,nc) = self.shape()
+        row_begin, row_end, col_begin, col_end = parse_slice_key( key, nr, nc )
+        return self.slice( row_begin, row_end, col_begin, col_end )
 
 
 

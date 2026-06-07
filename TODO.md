@@ -56,6 +56,14 @@ Mesh class
 * Docstrings
 	* Inputs - need to review
 	* IPO - admissiblity evaluator
+* Slicable base class
+	* for matrices
+	* support strided access?
+	* support lists of indices?
+	* for
+		* hMatrix
+		* MFIEBasicMatrixFiller
+		* MFIEBasicRHSFiller
 * MPI support
 	* Distributed Objects and RPCs
 		* Pyro and Ray
