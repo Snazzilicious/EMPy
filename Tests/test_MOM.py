@@ -1,10 +1,10 @@
 
-import collections
 import numpy as np
 
 from .. import MOM
 from .. import Mesh
 from .. import EM
+from .. import Inputs
 
 def test_tri_quad_pts_wts():
 	
@@ -166,6 +166,72 @@ def test_MFIEBasicMatrixFiller():
 	filler_slice = filler[row_begin:row_end,col_begin:col_end]
 	filled_M_slice = filler_slice.evaluate()
 	assert np.allclose( M[row_begin:row_end,col_begin:col_end], filled_M_slice )
+
+
+def test_MFIEBasicRHSFiller():
+
+	# load test mesh
+	mesh = Mesh.load_by_extension( "meshes/Cylinder.vtk" )
+	normals, v1s,v2s, areas = Mesh.tri_basis_areas( mesh.vertices, mesh.tris )
+	centroids = Mesh.get_centroids( mesh.vertices, mesh.tris )
+	n_faces = mesh.num_tris
+
+	# set frequency
+	freq = 400e6
+	w = EM.omega_from_Hz( freq )
+	k = EM.k_from_omega( w )
+
+	# create excitations
+	excitations = [
+		Inputs.PlanewaveDescriptor( 0.0, np.pi/4, 0.0, 1.0 ),
+		Inputs.PlanewaveDescriptor( np.pi/2, np.pi/2, 1.0, 0.0 ),
+		Inputs.PlanewaveDescriptor( np.pi/4, 0.0, 1.0, 0.0 ),
+		Inputs.PlanewaveDescriptor( 0.0, np.pi/2, 0.0, 1.0 ),
+		Inputs.PlanewaveDescriptor( np.pi/2, 0.0, 1.0, 0.0 ),
+		Inputs.PlanewaveDescriptor( np.pi/4, np.pi/4, 1.0, 0.0 ),
+		Inputs.PlanewaveDescriptor( np.pi/2, np.pi/4, 0.0, 1.0 ),
+		Inputs.PlanewaveDescriptor( np.pi/4, np.pi/2, 1.0, 0.0 ),
+		Inputs.PlanewaveDescriptor( np.pi/2, np.pi/2, 1.0, 1.0 )
+	]
+	nrhs = len(excitations)
+
+	# fill the old fashion way
+	B = np.zeros( (2*n_faces,nrhs), dtype=np.complex128 )
+	for j,exc in enumerate(excitations):
+		n_cross_H = np.cross( normals, exc( centroids, k ) )
+		
+		B[:n_faces,j] = 2 * np.vecdot( v1s, n_cross_H )
+		B[n_faces:,j] = 2 * np.vecdot( v2s, n_cross_H )
+
+	# create filler object
+	basis = np.vstack(( v1s, v2s ))
+	normals = np.vstack(( normals, normals ))
+	int_pts = np.concatenate(( centroids, centroids ))
+	int_wts = np.concatenate(( areas, areas ))
+	filler = MOM.MFIEBasicRHSFiller( k, basis, int_pts, int_wts, normals, excitations )
+
+	# Test that whole matrix fills correctly
+	filled_B = filler.evaluate()
+	assert np.allclose( B, filled_B )
+
+	# test a couple slices match the old fashion fill
+	row_begin = 17
+	row_end = 23
+	col_begin = 3
+	col_end = 7
+	
+	filler_slice = filler[row_begin:row_end,col_begin:col_end]
+	filled_B_slice = filler_slice.evaluate()
+	assert np.allclose( B[row_begin:row_end,col_begin:col_end], filled_B_slice )
+	
+	row_begin = 0
+	row_end = n_faces
+	col_begin = 0
+	col_end = nrhs
+	
+	filler_slice = filler[:row_end,:col_end]
+	filled_B_slice = filler_slice.evaluate()
+	assert np.allclose( B[row_begin:row_end,col_begin:col_end], filled_B_slice )
 	
 
 

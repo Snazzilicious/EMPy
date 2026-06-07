@@ -414,7 +414,7 @@ class MFIEBasicRHSFiller :
         return new_filler
     
     def __getitem__( self, key ):
-        (nr,nc) = self.shape()
+        (nr,nc) = self.shape
         row_begin, row_end, col_begin, col_end = parse_slice_key( key, nr, nc )
         return self.slice( row_begin, row_end, col_begin, col_end )
 
