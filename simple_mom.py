@@ -1,9 +1,7 @@
 
 # TODO short term
-# complete fillers
-#	compile
 # verify fill
-#	basic admissibility, clustering*, partitioning*, ACA, fillers, hMatrix_fill
+#	basic admissibility, ACA, hMatrix_fill
 # compare to simple_mfie
 # add IPO
 # add Hybrid
