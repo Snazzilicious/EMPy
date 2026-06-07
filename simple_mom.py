@@ -98,8 +98,8 @@ if args.max_diam_over_dist is not None:
 admissibility_eval = SeparableAdmissibility( max_diam_over_dist )
 
 # get fillers TODO generalize
-impedance_filler = MFIEBasicMatrixFiller( k, int_pts, basis, int_wts, normals )
-RHS_filler = MFIEBasicRHSFiller( k, int_pts, basis, int_wts, normals, [excitations[ename] for ename in excitations] )
+impedance_filler = MFIEBasicMatrixFiller( k, basis, int_pts, int_wts, normals )
+RHS_filler = MFIEBasicRHSFiller( k, basis, int_pts, int_wts, normals, [excitations[ename] for ename in excitations] )
 
 # get hMatrix
 n_unks = len(basis)

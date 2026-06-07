@@ -1,8 +1,10 @@
 
+import collections
 import numpy as np
 
 from .. import MOM
 from .. import Mesh
+from .. import EM
 
 def test_tri_quad_pts_wts():
 	
@@ -100,12 +102,71 @@ def test_RWG():
 	assert np.allclose( tru, vals )
 
 
+def test_MFIEBasicMatrixFiller():
 
+	# load test mesh
+	mesh = Mesh.load_by_extension( "meshes/Cylinder.vtk" )
+	normals, v1s,v2s, areas = Mesh.tri_basis_areas( mesh.vertices, mesh.tris )
+	centroids = Mesh.get_centroids( mesh.vertices, mesh.tris )
+	n_faces = mesh.num_tris
 
+	# set frequency
+	freq = 400e6
+	w = EM.omega_from_Hz( freq )
+	k = EM.k_from_omega( w )
 
+	# fill the old fashion way
+	M = np.identity( 2*n_faces, dtype=np.complex128 )
+	for i in range(n_faces):
+		test_centroid = centroids[i].copy()
+		centroids[i] += 1 # to avoid divide by zero
+		_, dG = EM.Helmholtz_G( test_centroid, centroids, k, compute_dG=True )
+		centroids[i,:] = test_centroid[:]
+		dG[i,:] = 0.0
+		
+		cross1 = np.cross( normals[i], np.cross( v1s, dG ) )
+		cross2 = np.cross( normals[i], np.cross( v2s, dG ) )
+		
+		row11 = 2 * cross1.dot( v1s[i] ) * areas
+		row12 = 2 * cross2.dot( v1s[i] ) * areas
+		row21 = 2 * cross1.dot( v2s[i] ) * areas
+		row22 = 2 * cross2.dot( v2s[i] ) * areas
+		
+		M[i,:n_faces] -= row11
+		M[i,n_faces:] -= row12
+		M[i+n_faces,:n_faces] -= row21
+		M[i+n_faces,n_faces:] -= row22
 
+	# create filler object
+	basis = np.vstack(( v1s, v2s ))
+	normals = np.vstack(( normals, normals ))
+	int_pts = np.concatenate(( centroids, centroids ))
+	int_wts = np.concatenate(( areas, areas ))
+	filler = MOM.MFIEBasicMatrixFiller( k, basis, int_pts, int_wts, normals )
 
+	# Test that whole matrix fills correctly
+	filled_M = filler.evaluate()
+	assert np.allclose( M, filled_M )
 
+	# test a couple slices match the old fashion fill
+	row_begin = 17
+	row_end = 23
+	col_begin = 13
+	col_end = 19
+	
+	filler_slice = filler[row_begin:row_end,col_begin:col_end]
+	filled_M_slice = filler_slice.evaluate()
+	assert np.allclose( M[row_begin:row_end,col_begin:col_end], filled_M_slice )
+	
+	row_begin = 52
+	row_end = 59
+	col_begin = 27
+	col_end = 32
+	
+	filler_slice = filler[row_begin:row_end,col_begin:col_end]
+	filled_M_slice = filler_slice.evaluate()
+	assert np.allclose( M[row_begin:row_end,col_begin:col_end], filled_M_slice )
+	
 
 
 
