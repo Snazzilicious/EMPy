@@ -1,4 +1,20 @@
 
+# TODO short term
+# complete fillers
+#	slicing, compile
+# add new user inputs
+#	min_block_size, max_diam_over_dist
+# verify fill
+#	admissibility, clustering, partitioning, ACA, fillers, hMatrix_fill
+# compare to simple_mfie
+# add IPO
+# add Hybrid
+# TODO long term
+# generalize
+# computing J for output file
+# computing J for field calculations
+
+
 import numpy as np
 from scipy import sparse
 
@@ -15,6 +31,8 @@ ep.Logging.stdout("Beginning Full Wave MOM")
 
 
 cmdline = ep.Inputs.get_standard_arg_parser()
+cmdline.add_argument('--min_block_size', type=int, help='Minimum block size for H-Matrices')
+cmdline.add_argument('--max_diam_over_dist', type=int, help='Condition on pairs of mesh clusters to qualify as a low rank interaction')
 args = cmdline.parse_args()
 
 input_filename = args.input
@@ -46,38 +64,55 @@ for obs_type in observations:
 	for obs in observations[obs_type]:
 		for exc in obs.get_excitations():
 			excitations[ str(exc) ] = exc
-nrhs = len(excitations)
 
 
 ep.Logging.stdout("Observations and Excitations Parsed")
 
 
-# Construct impedance matrix
-# assign basis functions to mesh
-face_inds, origin_cols = ep.MOM.assign_rwgs( faces )
-n_unk = len(face_inds)
-origins, areas, edge_lengths = ep.MOM.get_rwg_parameters( vertices, faces, face_inds, origin_cols )
+# assign basis functions to mesh TODO generalize
+normals, v1s,v2s, areas = ep.Mesh.local_basis_areas( vertices, faces )
+basis = np.vstack(( v1s, v2s ))
+normals = np.vstac(( normals, normals ))
 
-# TODO get integration pts and wts
-int_pts, int_wts = ...
+# get integration pts and wts TODO generalize
+centroids = ep.Mesh.get_centroids( vertices, faces )
+int_pts = np.concatenate(( centroids, centroids ))
+int_wts = np.concatenate(( areas, areas ))
 
-# get cluster tree TODO use generic integrator with f(x) = x
-unk_centers = np.zeros(( n_unk, 3 ))
-for i in range(n_pts):
-	unk_centers += int_pts[i,:,:].T * wts[i,:]
-unk_centers = ( unk_centers.T / np.sum(wts,axis=0) ).T
+# get cluster tree
+min_block_size = user_inputs.get( "min_block_size", None )
+if args.min_block_size is not None:
+	min_block_size = args.min_block_size
+# get center of each unknown TODO generalize (should use generic integrator with f(x) = x)
+unk_centers = int_pts
 root, sorted_inds = ep.hmath.clustering.get_cluster_tree( unk_centers, min_block_size )
 
-# TODO get appropriate Admissibility evaluator
+# sort unknowns TODO generalize
+basis = basis[sorted_inds]
+normals = normals[sorted_inds]
+int_pts = int_pts[sorted_inds]
+int_wts = int_wts[sorted_inds]
 
-# TODO get filler
+# get appropriate Admissibility evaluator TODO generalize
+max_diam_over_dist = user_inputs.get( "max_diam_over_dist", None )
+if args.max_diam_over_dist is not None:
+	max_diam_over_dist = args.max_diam_over_dist
+admissibility_eval = SeparableAdmissibility( max_diam_over_dist )
+
+# get fillers TODO generalize
+impedance_filler = MFIEBasicMatrixFiller( k, int_pts, basis, int_wts, normals )
+RHS_filler = MFIEBasicRHSFiller( k, int_pts, basis, int_wts, normals, [excitations[ename] for ename in excitations] )
 
 # get hMatrix
+n_unks = len(basis)
 M = ep.hmath.hMatrix( n_unks, n_unks, min_block_size )
-ep.hmath.clustering.partition_matrix( M, root, root, admisibility_eval )
-ep.hmath.fill( M, fill_func )
+ep.hmath.clustering.partition_matrix( M, root, root, admissibility_eval )
+ep.hmath.fill( M, impedance_filler )
 
-# TODO fill RHS
+# fill RHS
+nrhs = len(excitations)
+B = ep.hmath.hMatrix( n_unks, nrhs, min_block_size )
+B.insert_dense( B.root_node(), RHS_filler.evaluate() )
 
 
 ep.Logging.stdout("Impedance matrix and RHS constructed")
@@ -129,7 +164,7 @@ for type_string in observations:
 		ffs = this_group.create_dataset( "farfield", (obs.n_angles,4), dtype=np.complex128 )
 		ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
 		
-		obs.compute_observation( k, current_group, int_pts, int_wts, fld_type="H", out=ffs )
+		obs.compute_observation( k, current_group, int_pts[:n_faces], int_wts[:n_faces], fld_type="H", out=ffs )
 	
 
 f.close()

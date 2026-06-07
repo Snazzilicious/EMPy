@@ -249,30 +249,127 @@ class BasisOnMesh :
 
 
 
-class FillerImpedanceCentroidMFIE :
-	def __init__( self, k, fld_centroids, src_centroids, fld_vs, src_vs, fld_areas, src_areas, fld_normals ):
-		pass
+class MFIEBasicMatrixFiller :
+	def __init__( self, k, basis, pts, wts, normals, row_begin=0, row_end=None, col_begin=0, col_end=None ):
+		self.k = k
+		self.pts = pts
+		self.basis = basis
+		self.wts = wts
+		self.normals = normals
+
+		# TODO validate limits
+		# begin < end
+		# begin >= 0
+		# end <= len(pts)
+		
+		if row_end is None:
+			row_end = len(pts)
+		if col_end is None:
+			col_end = len(pts)
+		
+        self._row_begin = row_begin
+        self._row_end = row_end
+        self._col_begin = col_begin
+        self._col_end = col_end
 	
-	def evaluate( self ):
-		for i in range(len(self.fld_centroids)):
-			test_centroid = fld_centroids[i].copy()
-			singular_srcs = np.where( np.linalg.norm(test_centroid-src_centroids,axis=1) < 1e-12 )[0]
-			centroids[i] += 1 # to avoid divide by zero
-			
-			_, dG = ep.EM.Helmholtz_G( test_centroid, centroids, k, compute_dG=True )
-			centroids[i,:] = test_centroid[:]
-			dG[i,:] = 0.0
-			
-			cross = np.cross( normals[i], np.cross( src_vs, dG ) )
-			
-			row = 2 * cross.dot( fld_vs[i] ) * areas
-			
-			M[i,:n_faces] -= row11
-			M[i,n_faces:] -= row12
-			M[i+n_faces,:n_faces] -= row21
-			M[i+n_faces,n_faces:] -= row22
+	def evaluate( self, out=None ):
+		
+		if out is None:
+			out = np.zeros( self.shape, dtype=self.dtype )
+		
+		for local_i,global_i in enumerate(range(self._row_begin,self._row_end)):
+			for local_j,global_j in enumerate(range(self._col_begin,self._col_end)):
+				
+				if global_i == global_j :
+					
+					out[local_i,local_j] = 1.0
+				
+				else:
+				
+					_, dG = ep.EM.Helmholtz_G( self.pts[global_i], self.pts[global_j], self.k, compute_dG=True )
+					src = np.cross( basis[global_j], dG ) * wts[global_j]
+					BCs = np.cross( normals[global_i], src )
+					fld = 2 * basis[global_i] @ BCs
+					out[local_i,local_j] = fld.item()
+		
+		return out
+	
+	@property
+    def shape( self ):
+        return ( self._row_end-self._row_begin, self._col_end-self._col_begin )
+	
+	@property
+	def dtype( self ):
+		return np.complex128
+	
+	def slice( self ):
+		# TODO
+		
+		return MFIEBasicMatrixFiller( self.k, self.basis, self.pts, self.wts, self.normals,
+								row_begin, row_end, col_begin, col_end )
+	
+	def __getitem__( self ):
+		return self.slice( ... )
 
 
+
+
+class MFIEBasicRHSFiller :
+	def __init__( self, k, basis, pts, wts, normals, excitations, row_begin=0, row_end=None, col_begin=0, col_end=None ):
+		self.k = k
+		self.pts = pts
+		self.basis = basis
+		self.wts = wts
+		self.normals = normals
+		self.excitations = excitations
+
+		# TODO validate limits
+		# begin < end
+		# begin >= 0
+		# end <= len(pts)
+		
+		if row_end is None:
+			row_end = len(pts)
+		if col_end is None:
+			col_end = len(pts)
+		
+        self._row_begin = row_begin
+        self._row_end = row_end
+        self._col_begin = col_begin
+        self._col_end = col_end
+	
+	def evaluate( self, out=None ):
+		
+		if out is None:
+			out = np.zeros( self.shape, dtype=self.dtype )
+		
+		for local_j,global_j in enumerate(range(self._col_begin,self._col_end)):
+			
+			n = self.normals[self._row_begin:self._row_end]
+			H = self.excitations[global_j]( pts[self._row_begin:self._row_end], self.k )
+			n_cross_H = np.cross( n, H )
+			fld = 2 * np.vecdot( self.basis[self._row_begin:self._row_end], n_cross_H )
+			
+			out[:,local_j] = fld
+		
+		return out
+	
+	@property
+    def shape( self ):
+        return ( self._row_end-self._row_begin, self._col_end-self._col_begin )
+	
+	@property
+	def dtype( self ):
+		return np.complex128
+	
+	def slice( self ):
+		# TODO
+		
+		return MFIEBasicRHSFiller( self.k, self.basis, self.pts, self.wts, self.normals,
+								row_begin, row_end, col_begin, col_end )
+	
+	def __getitem__( self ):
+		return self.slice( ... )
 
 
 
