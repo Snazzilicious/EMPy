@@ -23,7 +23,7 @@ Mesh class
 	update connectivity routines
 	and then MOM regions
 
-
+* Untabbify
 * V&V Tests
 	* POSBR vs IPO not matching as well as expected
 	* MFIE vs IPO plate not matching as well as expected
@@ -64,6 +64,7 @@ Mesh class
 		* hMatrix
 		* MFIEBasicMatrixFiller
 		* MFIEBasicRHSFiller
+		* NumpyWrapper
 * MPI support
 	* Distributed Objects and RPCs
 		* Pyro and Ray

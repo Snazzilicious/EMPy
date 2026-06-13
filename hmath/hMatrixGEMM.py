@@ -3,28 +3,8 @@
 import numpy as np
 
 from . import hMatrix
+from .hMatrix_fill import rSVD
 
-
-def rSVD( L, R, max_rank=None, tol=1e-5 ):
-
-	if max_rank is None:
-		max_rank = L.shape[1]
-	
-	QL, RL = np.linalg.qr( L, mode="reduced" )
-	QR, RR = np.linalg.qr( R.T, mode="reduced" )
-	
-	C = RL @ RR.T
-	u,s,vh = np.linalg.svd( C )
-	
-	new_rank = len(s)
-	new_rank -= np.searchsorted( s, tol, sorter=np.arange(len(s))[::-1], side="left" )
-	new_rank = max( new_rank, 1 )
-	new_rank = min( new_rank, max_rank )
-	
-	newL = QL @ ( u[:,:new_rank] * s[:new_rank] )
-	newR = vh[:new_rank,:] @ QR.T
-	
-	return newL, newR
 
 def dSVD( D, max_rank=None, tol=1e-5 ):
 

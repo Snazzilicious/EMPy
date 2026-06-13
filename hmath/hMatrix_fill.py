@@ -1,6 +1,7 @@
-
+import numpy as np
 from . import hMatrix
-from .hMatrix import parse_slice_key, rSVD
+from .hMatrix import parse_slice_key
+
 
 
 class NumpyWrapper :
@@ -27,13 +28,49 @@ class NumpyWrapper :
 		row_begin, row_end, col_begin, col_end = parse_slice_key( key, nr, nc )
 		return self.slice( row_begin, row_end, col_begin, col_end )
 	
-	def evaluate( self ):
-		return self._parent[ self._row_begin:self._row_end, self._col_begin:self._col_end ]
+	def __call__( self ):
+		return self._parent[ self._row_begin:self._row_end, self._col_begin:self._col_end ].copy()
 
 
 
 
 
+def rSVD( L, R, max_rank=None, tol=1e-5 ):
+
+	if max_rank is None:
+		max_rank = L.shape[1]
+	
+	QL, RL = np.linalg.qr( L, mode="reduced" )
+	QR, RR = np.linalg.qr( R.T, mode="reduced" )
+	
+	C = RL @ RR.T
+	u,s,vh = np.linalg.svd( C )
+	
+	new_rank = len(s)
+	new_rank -= np.searchsorted( s, tol, sorter=np.arange(len(s))[::-1], side="left" )
+	new_rank = max( new_rank, 1 )
+	new_rank = min( new_rank, max_rank )
+	
+	newL = QL @ ( u[:,:new_rank] * s[:new_rank] )
+	newR = vh[:new_rank,:] @ QR.T
+	
+	return newL, newR
+
+
+
+def find_pivot_candidate( array, excluded_set ):
+	abs_array = np.abs(array)
+	sorted_inds = np.argsort( abs_array )
+	cand = -1
+	max_val = -1.0
+	for j in sorted_inds[::-1]:
+		if j not in excluded_set:
+			max_val = abs_array[j]
+			cand = j
+			break
+			
+	return cand, max_val
+	
 
 def fill_ACA( A, max_rank=None, tol=1e-5 ):
 	nrows,ncols = A.shape
@@ -42,38 +79,150 @@ def fill_ACA( A, max_rank=None, tol=1e-5 ):
 		max_rank = nrows*ncols // (nrows+ncols)
 	max_rank = min( max_rank, min( nrows, ncols ) )
 	
-	row_ind = np.random.randint( 0, nrows )
-	col_ind = np.random.randint( 0, ncols )
+	# ACA+ algorithm
+	used_rows = set()
+	used_cols = set()
 	
-	row = A[row_ind,:].evaluate()
-	col = A[:,col_ind].evaluate()
+	L = None
+	R = None
 	
-	L = col / col[row_ind]
-	R = row
+	i_ref = None
+	j_ref = None
 	
-	for r in range(max_rank-1):
-		
-		if np.linalg.norm( R[r,:] ) * np.linalg.norm( L[:,r] ) < tol:
+	u_history = []
+	v_history = []
+	norm_A_sq = 0.0
+	
+	for r in range(max_rank):
+		found_pivot = False
+		max_attempts = min(100, min(nrows - len(used_rows), ncols - len(used_cols)))
+		if max_attempts <= 0:
 			break
-	
-		p = np.argsort( np.abs(R[r,:]) )
-		col_ind = p[-1] if p[-1] != col_ind else p[-2]
-		p = np.argsort( np.abs(L[:,r]) )
-		row_ind = p[-1] if p[-1] != row_ind else p[-2]
+			
+		for attempt in range(max_attempts):
+			# Ensure reference indices are valid, within range, and not already used as pivots
+			if i_ref is None or i_ref in used_rows:
+				unused_rows = [i for i in range(nrows) if i not in used_rows]
+				if not unused_rows:
+					break
+				i_ref = int(np.random.choice(unused_rows))
+				# Compute residual of reference row i_ref
+				row_res = A[i_ref : i_ref + 1, :]().reshape(-1)
+				if L is not None:
+					row_res = row_res - L[i_ref, :] @ R
+			else:
+				# Update residual of reference row i_ref
+				row_res -= L[i_ref, -1] * R[-1,:]
+				
+			if j_ref is None or j_ref in used_cols:
+				unused_cols = [j for j in range(ncols) if j not in used_cols]
+				if not unused_cols:
+					break
+				j_ref = int(np.random.choice(unused_cols))
+				# Compute residual of reference column j_ref
+				col_res = A[:, j_ref : j_ref + 1]().reshape(-1)
+				if L is not None:
+					col_res = col_res - L @ R[:, j_ref]
+			else:
+				# Update residual of reference column j_ref
+				col_res -= L[:,-1] * R[-1, j_ref]
+				
+			# Find candidate columns in the reference row (excluding already used columns)
+			col_cand, max_val_row = find_pivot_candidate( row_res, used_cols )
+			# Find candidate rows in the reference column (excluding already used rows)
+			row_cand, max_val_col = find_pivot_candidate( col_res, used_rows )
+						
+			if col_cand == -1 or row_cand == -1:
+				break
+				
+			# Compare to choose the pivot
+			if max_val_row >= max_val_col:
+				row_ind = i_ref
+				col_ind = col_cand
+				pivot_val = row_res[col_ind]
+			else:
+				row_ind = row_cand
+				col_ind = j_ref
+				pivot_val = col_res[row_ind]
+				
+			# Check if pivot is non-zero (non-trivial)
+			if abs(pivot_val) > 1e-15:
+				found_pivot = True
+				break
+			else:
+				# This reference row/column yields a tiny pivot, discard them and pick new ones
+				used_rows.add(i_ref)
+				used_cols.add(j_ref)
+				i_ref = None
+				j_ref = None
+				
+		if not found_pivot:
+			break
+			
+		# Evaluate the full row and col for the chosen pivot
+		if row_ind == i_ref:
+			row = row_res
+			i_ref = None # If we used the reference row, we need a new reference row.
+		else:
+			row = A[row_ind : row_ind + 1, :]().reshape(-1)
+			if L is not None:
+				row = row - L[row_ind, :] @ R
+				
+		if col_ind == j_ref:
+			col = col_res
+			j_ref = None # If we used the reference column, we need a new reference column.
+		else:
+			col = A[:, col_ind : col_ind + 1]().reshape(-1)
+			if L is not None:
+				col = col - L @ R[:, col_ind]
+				
+		# Mark chosen pivot row & col as used
+		used_rows.add(row_ind)
+		used_cols.add(col_ind)
 		
-		row = A[row_ind,:].evaluate()
-		col = A[:,col_ind].evaluate()
+		# Form the rank-1 update vectors
+		u = col / pivot_val
+		v = row
 		
-		row -= L[row_ind,:] @ R
-		col -= L @ R[:,col_ind]
+		update_norm = np.linalg.norm(u) * np.linalg.norm(v)
 		
-		L = np.column_stack(( L, col / col[row_ind] ))
-		R = np.vstack(( R, row ))
-	
+		# Stacking L and R
+		if L is None:
+			L = u[:, np.newaxis]
+			R = v[np.newaxis, :]
+		else:
+			L = np.column_stack((L, u))
+			R = np.vstack((R, v))
+			
+		# Update the approximation Frobenius norm squared # TODO eliminate u/v_history and use L/R instead
+		update_norm_sq = (np.linalg.norm(u) ** 2) * (np.linalg.norm(v) ** 2)
+		cross_term = 0.0
+		for j_history in range(len(u_history)):
+			uj = u_history[j_history]
+			vj = v_history[j_history]
+			dot_u = np.vdot(uj, u)
+			dot_v = np.vdot(v, vj)
+			cross_term += np.real(dot_u * dot_v)
+			
+		norm_A_sq += update_norm_sq + 2.0 * cross_term
+		u_history.append(u)
+		v_history.append(v)
+		
+		# Convergence check
+		if update_norm < tol * np.sqrt(norm_A_sq) or update_norm < tol:
+			break
+			
 	# Compress as much as possible
-	L,R = rSVD( u*s, vh, None, tol )
+	if L is None or R is None:
+		dtype = getattr(A, 'dtype', np.complex128)
+		L = np.zeros((nrows, 1), dtype=dtype)
+		R = np.zeros((1, ncols), dtype=dtype)
+	else:
+		L,R = rSVD( L, R, None, tol )
 	
 	return L,R
+
+
 
 
 def Leaf_fill( A, F ):
