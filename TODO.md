@@ -45,11 +45,10 @@ Mesh class
 	* consider kwargs for additional, basis-specific parameters
 * Hierarchical clustering
 	* will need Hybrid vis evaluator
-	* need to write ACA - Need to test
-	* Need `filler` interface
 * Remove 'Util' from module names
 * Unit tests
 	* ACA
+		* improve consistency with tolerance
 	* clustering
 		* Plain ACA
 		* IPO
@@ -75,6 +74,7 @@ Mesh class
 * Performance profiling and improvement
 	* Use out= in numpy routines
 	* lineprofiler
+	* Particularly ACA
 * Time domain method
 	* formulate admissiblity condition first
 	* then write the code
