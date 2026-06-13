@@ -145,7 +145,7 @@ def test_MFIEBasicMatrixFiller():
 	filler = MOM.MFIEBasicMatrixFiller( k, basis, int_pts, int_wts, normals )
 
 	# Test that whole matrix fills correctly
-	filled_M = filler.evaluate()
+	filled_M = filler()
 	assert np.allclose( M, filled_M )
 
 	# test a couple slices match the old fashion fill
@@ -155,7 +155,7 @@ def test_MFIEBasicMatrixFiller():
 	col_end = 19
 	
 	filler_slice = filler[row_begin:row_end,col_begin:col_end]
-	filled_M_slice = filler_slice.evaluate()
+	filled_M_slice = filler_slice()
 	assert np.allclose( M[row_begin:row_end,col_begin:col_end], filled_M_slice )
 	
 	row_begin = 52
@@ -164,7 +164,7 @@ def test_MFIEBasicMatrixFiller():
 	col_end = 32
 	
 	filler_slice = filler[row_begin:row_end,col_begin:col_end]
-	filled_M_slice = filler_slice.evaluate()
+	filled_M_slice = filler_slice()
 	assert np.allclose( M[row_begin:row_end,col_begin:col_end], filled_M_slice )
 
 
@@ -211,7 +211,7 @@ def test_MFIEBasicRHSFiller():
 	filler = MOM.MFIEBasicRHSFiller( k, basis, int_pts, int_wts, normals, excitations )
 
 	# Test that whole matrix fills correctly
-	filled_B = filler.evaluate()
+	filled_B = filler()
 	assert np.allclose( B, filled_B )
 
 	# test a couple slices match the old fashion fill
@@ -221,7 +221,7 @@ def test_MFIEBasicRHSFiller():
 	col_end = 7
 	
 	filler_slice = filler[row_begin:row_end,col_begin:col_end]
-	filled_B_slice = filler_slice.evaluate()
+	filled_B_slice = filler_slice()
 	assert np.allclose( B[row_begin:row_end,col_begin:col_end], filled_B_slice )
 	
 	row_begin = 0
@@ -230,7 +230,7 @@ def test_MFIEBasicRHSFiller():
 	col_end = nrhs
 	
 	filler_slice = filler[:row_end,:col_end]
-	filled_B_slice = filler_slice.evaluate()
+	filled_B_slice = filler_slice()
 	assert np.allclose( B[row_begin:row_end,col_begin:col_end], filled_B_slice )
 	
 

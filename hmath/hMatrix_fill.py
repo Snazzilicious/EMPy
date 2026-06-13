@@ -225,13 +225,17 @@ def fill_ACA( A, max_rank=None, tol=1e-5 ):
 
 
 
-def Leaf_fill( A, F ):
+def Leaf_fill( A, F, tol=1e-5, max_rank=None ):
 	if A.block_type() == "Dense" :
-		D = F.evaluate()
-		A.insert_dense( D )
+		D = F()
+		A.get_parent().insert_dense( D )
+		return np.prod(D.shape)
 	elif A.block_type() == "LowRank" :
-		L, R = fill_ACA( F )
-		A.insert_lowrank( L, R )
+		L, R = fill_ACA( F, tol=tol, max_rank=max_rank )
+		A.get_parent().insert_lowrank( L, R )
+		return np.prod(L.shape)+np.prod(R.shape)
+	else:
+		raise AssertionError("Non-leaf block passed to leaf fill")
 
 
 def queue_H_fill( A, F ):
@@ -249,18 +253,20 @@ def queue_H_fill( A, F ):
 	return jobs
 
 
-def hMatrix_fill( A, F ):
+def hMatrixFill( A, F, tol=1e-5, max_rank=None ):
 	
 	A = A[:,:]
 	(nrows,ncols) = A.shape
 	F = F[:nrows,:ncols]
+
+	n_elem = 0
 	
 	job_stack = [( A, F )]
 	while len(job_stack) > 0 :
 
 		a,f = job_stack.pop(0)
 		if a.shape != f.shape:
-			raise AssertionError(f"Incompatible matrix dimensions: {a.shape}, {d.shape}")
+			raise AssertionError(f"Incompatible matrix dimensions: {a.shape}, {f.shape}")
 		
 		type_a = a.block_type()
 		
@@ -270,12 +276,11 @@ def hMatrix_fill( A, F ):
 		
 		# Base case
 		elif type_a != "H" :
-			Leaf_fill( a, f )
+			n_elem += Leaf_fill( a, f )
 
 		# General case
 		else :
 			job_stack[0:0] = queue_H_fill( a, f )
 	
+	print(f"H Matrix compression: {100.0-100.0*(n_elem / (nrows*ncols)):.2f} % - {n_elem} / {(nrows*ncols)} elements")
 
-
-	

@@ -12,7 +12,6 @@
 
 
 import numpy as np
-from scipy import sparse
 
 import os
 import sys
@@ -68,7 +67,7 @@ ep.Logging.stdout("Observations and Excitations Parsed")
 # assign basis functions to mesh TODO generalize
 normals, v1s,v2s, areas = ep.Mesh.local_basis_areas( mesh.vertices, mesh.tris )
 basis = np.vstack(( v1s, v2s ))
-normals = np.vstac(( normals, normals ))
+normals = np.vstack(( normals, normals ))
 
 # get integration pts and wts TODO generalize
 centroids = ep.Mesh.get_centroids( mesh.vertices, mesh.tris )
@@ -93,11 +92,11 @@ int_wts = int_wts[sorted_inds]
 max_diam_over_dist = user_inputs.get( "max_diam_over_dist", None )
 if args.max_diam_over_dist is not None:
 	max_diam_over_dist = args.max_diam_over_dist
-admissibility_eval = SeparableAdmissibility( max_diam_over_dist )
+admissibility_eval = ep.MOM.SeparableAdmissibility( max_diam_over_dist )
 
 # get fillers TODO generalize
-impedance_filler = MFIEBasicMatrixFiller( k, basis, int_pts, int_wts, normals )
-RHS_filler = MFIEBasicRHSFiller( k, basis, int_pts, int_wts, normals, [excitations[ename] for ename in excitations] )
+impedance_filler = ep.MOM.MFIEBasicMatrixFiller( k, basis, int_pts, int_wts, normals )
+RHS_filler = ep.MOM.MFIEBasicRHSFiller( k, basis, int_pts, int_wts, normals, [excitations[ename] for ename in excitations] )
 
 # get hMatrix
 n_unks = len(basis)

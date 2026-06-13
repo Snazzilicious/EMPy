@@ -328,7 +328,7 @@ class MFIEBasicMatrixFiller :
         self._col_begin = 0
         self._col_end = len(pts)
     
-    def evaluate( self, out=None ):
+    def __call__( self, out=None ):
         
         if out is None:
             out = np.zeros( self.shape, dtype=self.dtype )
@@ -378,7 +378,7 @@ class MFIEBasicRHSFiller :
         self._col_begin = 0
         self._col_end = len(excitations)
     
-    def evaluate( self, out=None ):
+    def __call__( self, out=None ):
         
         if out is None:
             out = np.zeros( self.shape, dtype=self.dtype )
