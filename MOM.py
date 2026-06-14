@@ -285,34 +285,40 @@ from numba import njit, prange
 @njit(parallel=True)
 def fast_fill( row_begin, row_end, col_begin, col_end, k, basis, pts, wts, normals, out ):
     
-    for local_i in prange(row_end-row_begin):
-        global_i = local_i + row_begin
-        for local_j,global_j in enumerate(range(col_begin,col_end)):
-            
-            if global_i == global_j :
-                
-                out[local_i,local_j] = 1.0
-            
-            elif np.linalg.norm( pts[global_i] - pts[global_j] ) < 1e-16:
-                
-                out[local_i,local_j] = 0.0
-            
-            else:
-
-                r = pts[global_i] - pts[global_j]
-                R = np.linalg.norm( r )
-                G = -np.exp( -1j*k*R ) / ( 4*np.pi * R )
-                
-                R_inv = R**(-1)
-                dR = R_inv * r
-                P = -1j*k - R_inv
-                dG = G * P * dR
-                
-                src = np.cross( basis[global_j], dG ) * wts[global_j]
-                BCs = np.cross( normals[global_i], src )
-                basis_cmplx = basis[global_i].astype( np.complex128 )
-                out[local_i,local_j] = -2 * np.dot( basis_cmplx, BCs )
+    nrows = row_end-row_begin
+    ncols = col_end-col_begin
     
+    for i in prange(nrows*ncols):
+        local_i = i // ncols
+        local_j = i % ncols
+        
+        global_i = local_i + row_begin
+        global_j = local_j + col_begin
+            
+        if global_i == global_j :
+            
+            out[local_i,local_j] = 1.0
+        
+        elif np.linalg.norm( pts[global_i] - pts[global_j] ) < 1e-16:
+            
+            out[local_i,local_j] = 0.0
+        
+        else:
+
+            r = pts[global_i] - pts[global_j]
+            R = np.linalg.norm( r )
+            G = -np.exp( -1j*k*R ) / ( 4*np.pi * R )
+            
+            R_inv = R**(-1)
+            dR = R_inv * r
+            P = -1j*k - R_inv
+            dG = G * P * dR
+            
+            src = np.cross( basis[global_j], dG ) * wts[global_j]
+            BCs = np.cross( normals[global_i], src )
+            basis_cmplx = basis[global_i].astype( np.complex128 )
+            out[local_i,local_j] = -2 * np.dot( basis_cmplx, BCs )
+        
     return out
 
 class MFIEBasicMatrixFiller :

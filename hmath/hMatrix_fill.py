@@ -3,7 +3,6 @@ from . import hMatrix
 from .hMatrix import parse_slice_key
 
 
-
 class NumpyWrapper :
 	def __init__( self, target, row_begin=0, row_end=None, col_begin=0, col_end=None ):
 		self._parent = target
@@ -30,7 +29,6 @@ class NumpyWrapper :
 	
 	def __call__( self ):
 		return self._parent[ self._row_begin:self._row_end, self._col_begin:self._col_end ].copy()
-
 
 
 
@@ -89,8 +87,6 @@ def fill_ACA( A, max_rank=None, tol=1e-5 ):
 	i_ref = None
 	j_ref = None
 	
-	u_history = []
-	v_history = []
 	norm_A_sq = 0.0
 	
 	for r in range(max_rank):
@@ -109,7 +105,7 @@ def fill_ACA( A, max_rank=None, tol=1e-5 ):
 				# Compute residual of reference row i_ref
 				row_res = A[i_ref : i_ref + 1, :]().reshape(-1)
 				if L is not None:
-					row_res = row_res - L[i_ref, :] @ R
+					row_res -= L[i_ref, :] @ R
 			else:
 				# Update residual of reference row i_ref
 				row_res -= L[i_ref, -1] * R[-1,:]
@@ -122,7 +118,7 @@ def fill_ACA( A, max_rank=None, tol=1e-5 ):
 				# Compute residual of reference column j_ref
 				col_res = A[:, j_ref : j_ref + 1]().reshape(-1)
 				if L is not None:
-					col_res = col_res - L @ R[:, j_ref]
+					col_res -= L @ R[:, j_ref]
 			else:
 				# Update residual of reference column j_ref
 				col_res -= L[:,-1] * R[-1, j_ref]
@@ -166,7 +162,7 @@ def fill_ACA( A, max_rank=None, tol=1e-5 ):
 		else:
 			row = A[row_ind : row_ind + 1, :]().reshape(-1)
 			if L is not None:
-				row = row - L[row_ind, :] @ R
+				row -= L[row_ind, :] @ R
 				
 		if col_ind == j_ref:
 			col = col_res
@@ -174,7 +170,7 @@ def fill_ACA( A, max_rank=None, tol=1e-5 ):
 		else:
 			col = A[:, col_ind : col_ind + 1]().reshape(-1)
 			if L is not None:
-				col = col - L @ R[:, col_ind]
+				col -= L @ R[:, col_ind]
 				
 		# Mark chosen pivot row & col as used
 		used_rows.add(row_ind)
@@ -184,8 +180,6 @@ def fill_ACA( A, max_rank=None, tol=1e-5 ):
 		u = col / pivot_val
 		v = row
 		
-		update_norm = np.linalg.norm(u) * np.linalg.norm(v)
-		
 		# Stacking L and R
 		if L is None:
 			L = u[:, np.newaxis]
@@ -194,19 +188,15 @@ def fill_ACA( A, max_rank=None, tol=1e-5 ):
 			L = np.column_stack((L, u))
 			R = np.vstack((R, v))
 			
-		# Update the approximation Frobenius norm squared # TODO eliminate u/v_history and use L/R instead
-		update_norm_sq = (np.linalg.norm(u) ** 2) * (np.linalg.norm(v) ** 2)
+		# Update the approximation Frobenius norm squared
+		update_norm = np.linalg.norm(u) * np.linalg.norm(v)
 		cross_term = 0.0
-		for j_history in range(len(u_history)):
-			uj = u_history[j_history]
-			vj = v_history[j_history]
-			dot_u = np.vdot(uj, u)
-			dot_v = np.vdot(v, vj)
-			cross_term += np.real(dot_u * dot_v)
+		if L.shape[1] > 1 :
+			dot_u = np.vecmat( u, L[:,:-1] ).conjugate()
+			dot_v = np.vecmat( v, R[:-1,:].T ).conjugate()
+			cross_term = np.real( np.dot( dot_u, dot_v ) )
 			
-		norm_A_sq += update_norm_sq + 2.0 * cross_term
-		u_history.append(u)
-		v_history.append(v)
+		norm_A_sq += update_norm**2 + 2.0 * cross_term
 		
 		# Convergence check
 		if update_norm < tol * np.sqrt(norm_A_sq) or update_norm < tol:
