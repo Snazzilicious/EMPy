@@ -38,6 +38,6 @@ def test_ipo_admissibility_2():
 	
 	ipo_adm = IPO.IPO_Admissibility( centroids=centroids, normals=normals )
 	
-#	class DummyNode :
+	# TODO come up with set of points and normals so that can test block types are assigned correctly
 	
 	assert True

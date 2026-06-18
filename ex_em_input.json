@@ -1,25 +1,50 @@
 {
-	"mesh_filename" : "/home/iholloway/EMPy/Tests/meshes/Plate.vtk",
-	"frequency" : 400e6,
-	"observations" : [
+	"mesh_filename": "/home/iholloway/EMPy/Tests/meshes/Plate.vtk",
+	"frequency": 400e6,
+	"observations": [
 		{
-			"type" : "bistatic_sweep",
-			"label" : "bf1",
-			"x_angles" : [0.0, 45.0, 90.0, 135.0, 180.0],
-			"z_angles" : [90.0, 90.0, 90.0, 90.0, 90.0],
-			"angle_units" : "degrees",
-			"excitation" : {
-				"x_angle" : 0.0,
-				"z_angle" : 90.0,
-				"angle_units" : "degrees"
+			"type": "bistatic_sweep",
+			"label": "bf1",
+			"x_angles": [
+				0.0,
+				45.0,
+				90.0,
+				135.0,
+				180.0
+			],
+			"z_angles": [
+				90.0,
+				90.0,
+				90.0,
+				90.0,
+				90.0
+			],
+			"angle_units": "degrees",
+			"excitation": {
+				"x_angle": 0.0,
+				"z_angle": 90.0,
+				"angle_units": "degrees"
 			}
 		},
 		{
-			"type" : "monostatic_sweep",
-			"x_angles" : [0.0, 45.0, 90.0, 135.0, 180.0],
-			"z_angles" : [90.0, 90.0, 90.0, 90.0, 90.0],
-			"angle_units" : "degrees"
+			"type": "monostatic_sweep",
+			"x_angles": [
+				0.0,
+				45.0,
+				90.0,
+				135.0,
+				180.0
+			],
+			"z_angles": [
+				90.0,
+				90.0,
+				90.0,
+				90.0,
+				90.0
+			],
+			"angle_units": "degrees"
 		}
 	],
-	"output" : "example"
+	"min_block_size": 256,
+	"output": "example"
 }

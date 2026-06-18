@@ -53,6 +53,8 @@ def test_partition_matrix():
 	
 	M = hmath.hMatrix( n_pts, n_pts, min_block_size )
 	hmath.clustering.partition_matrix( M, root, root, hmath.clustering.SeparableAdmissibility() )
+
+	# TODO check block types to ensure they are as expected
 	
 	assert True
 	

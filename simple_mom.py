@@ -65,7 +65,7 @@ ep.Logging.stdout("Observations and Excitations Parsed")
 
 
 # assign basis functions to mesh TODO generalize
-normals, v1s,v2s, areas = ep.Mesh.local_basis_areas( mesh.vertices, mesh.tris )
+normals, v1s,v2s, areas = ep.Mesh.tri_basis_areas( mesh.vertices, mesh.tris )
 basis = np.vstack(( v1s, v2s ))
 normals = np.vstack(( normals, normals ))
 
@@ -106,13 +106,13 @@ ep.hmath.fill( M, impedance_filler )
 # fill RHS
 nrhs = len(excitations)
 B = ep.hmath.hMatrix( n_unks, nrhs, min_block_size )
-B.insert_dense( B.root_node(), RHS_filler.evaluate() )
+B.insert_dense( B.root_node(), RHS_filler() )
 
 
 ep.Logging.stdout("Impedance matrix and RHS constructed")
 
 
-p = np.zeros( M.shape[0], dtype = np.uint64 )
+p = np.zeros( M.shape()[0], dtype = np.uint64 )
 ep.hmath.GETRF( p, M )
 ep.hmath.TRSM( "L", "L", p, M, B )
 ep.hmath.TRSM( "L", "U", p, M, B )
