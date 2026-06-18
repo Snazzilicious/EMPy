@@ -74,7 +74,6 @@ Mesh class
 * Performance profiling and improvement
 	* Use out= in numpy routines
 	* lineprofiler
-	* Particularly ACA
 * Time domain method
 	* formulate admissiblity condition first
 	* then write the code

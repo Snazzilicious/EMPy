@@ -135,7 +135,9 @@ f = h5py.File( output+".h5", 'w' )
 current_group = f.create_group( "currents" )
 
 for j,ename in enumerate(excitations):
-	J = ( v1s.T * sol[:mesh.num_tris,j] + v2s.T * sol[mesh.num_tris:,j] ).T
+	tmp_J = ( basis.T * sol[:,j] ).T
+	tmp_J[sorted_inds,:] = tmp_J[:,:]
+	J = tmp_J[:mesh.num_tris] + tmp_J[mesh.num_tris:]
 	current_group.create_dataset( ename, data=J )
 
 
@@ -159,7 +161,7 @@ for type_string in observations:
 		ffs = this_group.create_dataset( "farfield", (obs.n_angles,4), dtype=np.complex128 )
 		ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
 		
-		obs.compute_observation( k, current_group, int_pts[:mesh.num_tris], int_wts[:mesh.num_tris], fld_type="H", out=ffs )
+		obs.compute_observation( k, current_group, centroids, areas, fld_type="H", out=ffs )
 	
 
 f.close()
