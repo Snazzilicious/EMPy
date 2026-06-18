@@ -32,10 +32,9 @@ for k in default_settings:
 # load mesh
 if args.mesh is not None:
 	mesh_filename = args.mesh
-vertices, faces, groups, gnames = ep.Mesh.load_by_extension( mesh_filename )
-normals, v1s,v2s, areas = ep.Mesh.local_basis_areas( vertices, faces )
-centroids = ep.Mesh.get_centroids( vertices, faces )
-n_faces = len(faces)
+mesh = ep.Mesh.load_by_extension( mesh_filename )
+normals, v1s,v2s, areas = ep.Mesh.tri_basis_areas( mesh.vertices, mesh.tris )
+centroids = ep.Mesh.get_centroids( mesh.vertices, mesh.tris )
 
 
 ep.Logging.stdout("Mesh Loaded")
