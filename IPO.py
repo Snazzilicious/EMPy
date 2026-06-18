@@ -261,18 +261,40 @@ def get_recieve_map_brute_force( centroids, normals, tol=1e-1 ):
 from .hmath.clustering import SeparableAdmissibility
 
 class IPO_Admissibility :
-    __slots__ = ["tol","low_rank_checker","centroids","normals",]
-    __defaults__ = [1e-1, None, None, None]
+    type_string = "IPO"
+    __slots__ = ["centroids","normals","tol","low_rank_checker"]
     
-    def __init__( self, **kwargs ):
-        for key,val in zip( self.__slots__, self.__defaults__ ):
-            setattr( self, key, val )
-        for key,val in kwargs.items():
-            if key in self.__slots__:
-                setattr( self, key, val )
+    def __init__( self, centroids=None, normals=None, tol=1e-1, max_diam_over_dist=1.0 ):
+        self.centroids = centroids
+        self.normals = normals
+        self.tol = tol
+        self.low_rank_checker = SeparableAdmissibility( max_diam_over_dist=max_diam_over_dist )
 
-        self.low_rank_checker = SeparableAdmissibility( **kwargs )
+    def set_geometry( self, centroids, normals ):
+        self.centroids = centroids
+        self.normals = normals
 
+    def from_dict( d ):
+        """
+        Creates and returns an instance of the class from a dictionary.
+        
+        Arguments:
+            d : dict containing valid class arguments
+        
+        Returns:
+            Instance of the class
+        """
+        argsdict = { key : d[key] for key in ["tol","max_diam_over_dist"] if key in d }
+        return IPO_Admissibility( **argsdict )
+
+    def to_dict( self ):
+        d = {
+            "type" : self.type_string,
+            "tol" : self.tol
+        }
+        if hasattr(self.low_rank_checker, "max_diam_over_dist"):
+            d["max_diam_over_dist"] = self.low_rank_checker.max_diam_over_dist
+        return d
     
     def __call__( self, rows, cols ):
         

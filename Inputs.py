@@ -1,7 +1,7 @@
 """Module for acquiring inputs from the user.
 """
 
-from pandas import value_counts
+from .hmath.clustering import DenseAdmissibility
 from argparse import ArgumentParser
 
 def parse_si_prefix(s):
@@ -985,10 +985,10 @@ def get_observations( user_inputs ):
 	return observations
 
 
-from .hmath.clustering import SeparableAdmissibility, NeverAdmissibility
+from .hmath.clustering import SeparableAdmissibility, DenseAdmissibility
 from .IPO import IPO_Admissibility
 
-valid_admissibility_types = { i.type_string : i for i in [ SeparableAdmissibility, IPO_Admissibility, NeverAdmissibility ] }
+valid_admissibility_types = { i.type_string : i for i in [ SeparableAdmissibility, IPO_Admissibility, DenseAdmissibility ] }
 
 def get_admissibility( user_inputs ):
 	"""Get the admissibility evaluator from the user inputs.
@@ -1001,7 +1001,7 @@ def get_admissibility( user_inputs ):
 	Returns
 	-------
 	admissibility_eval : Admissibility
-	    An instance of an admissible evaluator, e.g. ACA, IPO, NeverAdmissible.
+	    An instance of an admissible evaluator, e.g. ACA, IPO, Dense.
 
 	Raises
 	------

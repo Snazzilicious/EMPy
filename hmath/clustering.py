@@ -72,26 +72,49 @@ def get_cluster_labels( root, sorted_inds ):
 	return cluster_labels
 
 
-class NeverAdmissibility :
-	__slots__ = []
+class DenseAdmissibility :
+	type_string = "Dense"
 	
-	def __init__( self, **kwargs ):
+	def __init__( self ):
 		pass
+	
+	def from_dict( d ):
+		return DenseAdmissibility()
+		
+	def to_dict( self ):
+		return {
+			"type" : self.type_string
+		}
 	
 	def __call__( self, set1, set2 ):
 		return "H"
 
 class SeparableAdmissibility :
+	type_string = "ACA"
 	__slots__ = ["max_diam_over_dist"]
-	__defaults__ = [1.0]
 	
-	def __init__( self, **kwargs ):
-		for key,val in zip( self.__slots__, self.__defaults__ ):
-			setattr( self, key, val )
+	def __init__( self, max_diam_over_dist=1.0 ):
+		self.max_diam_over_dist = max_diam_over_dist
+	
+	@classmethod
+	def from_dict( cls, d ):
+		"""
+		Creates and returns an instance of the class from a dictionary.
 		
-		for key,val in kwargs.items():
-			if key in self.__slots__:
-				setattr( self, key, val )
+		Arguments:
+			d : dict containing valid class arguments
+		
+		Returns:
+			Instance of the class
+		"""
+		argsdict = { key : d[key] for key in cls.__slots__ if key in d }
+		return cls( **argsdict )
+		
+	def to_dict( self ):
+		return {
+			"type" : self.type_string,
+			"max_diam_over_dist" : self.max_diam_over_dist
+		}
 	
 	def __call__( self, set1, set2 ):
 		dist = np.linalg.norm( set1.center - set2.center ) - set1.R - set2.R

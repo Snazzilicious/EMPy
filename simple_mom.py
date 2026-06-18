@@ -90,6 +90,8 @@ int_wts = int_wts[sorted_inds]
 
 # get appropriate Admissibility evaluator
 admissibility_eval = ep.Inputs.get_admissibility( user_inputs )
+if isinstance(admissibility_eval,ep.IPO.IPO_Admissibility):
+    admissibility_eval.set_geometry(unk_centers,normals)
 
 # get fillers TODO generalize
 impedance_filler = ep.MOM.MFIEBasicMatrixFiller( k, basis, int_pts, int_wts, normals )
