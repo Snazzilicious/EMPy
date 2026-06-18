@@ -1,6 +1,7 @@
 """Module for acquiring inputs from the user.
 """
 
+from pandas import value_counts
 from argparse import ArgumentParser
 
 def parse_si_prefix(s):
@@ -984,6 +985,43 @@ def get_observations( user_inputs ):
 	return observations
 
 
+from .hmath.clustering import SeparableAdmissibility, NeverAdmissibility
+from .IPO import IPO_Admissibility
+
+valid_admissibility_types = { i.type_string : i for i in [ SeparableAdmissibility, IPO_Admissibility, NeverAdmissibility ] }
+
+def get_admissibility( user_inputs ):
+	"""Get the admissibility evaluator from the user inputs.
+
+	Parameters
+	----------
+	user_inputs : dict
+	    Dictionary returned by ``read_input_file``.
+
+	Returns
+	-------
+	admissibility_eval : Admissibility
+	    An instance of an admissible evaluator, e.g. ACA, IPO, NeverAdmissible.
+
+	Raises
+	------
+	ValueError
+	    If an unknown admissibility type is encountered.
+	"""
+	admissibility_inputs = user_inputs.get( "admissibility", {"type":"ACA","settings":{}} )
+	type_string = admissibility_inputs.get( "type", "ACA" )
+	settings_dict = admissibility_inputs.get( "settings", admissibility_inputs )
+
+	admissibility_type = valid_admissibility_types.get( type_string, None )
+	if admissibility_type is None:
+		raise ValueError(f"Unknown admissibility type: {type_string}")
+
+	admissibility_eval = admissibility_type( **settings_dict )
+
+	return admissibility_eval
+
+
+
 class InputWriter :
 	"""Builds and writes an EMPy JSON input file.
 
@@ -1013,13 +1051,13 @@ class InputWriter :
 		if mesh_filename is not None:
 			self.settings_dict["mesh_filename"] = mesh_filename
 		if freq is not None:
-			self.settings_dict["mesh_filename"] = freq
+			self.settings_dict["freq"] = freq
 		if output is not None:
-			self.settings_dict["mesh_filename"] = output
+			self.settings_dict["output"] = output
 
 		self.settings_dict["observations"] = []
 
-	def add_observation( obs ):
+	def add_observation( self, obs ):
 		"""Append an observation descriptor to the input file.
 
 		Parameters
@@ -1029,7 +1067,7 @@ class InputWriter :
 		"""
 		self.settings_dict["observations"].append( obs.to_dict() )
 
-	def write( filename ):
+	def write( self, filename ):
 		"""Serialise the accumulated settings to a JSON file.
 
 		Parameters

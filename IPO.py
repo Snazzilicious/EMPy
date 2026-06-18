@@ -261,11 +261,18 @@ def get_recieve_map_brute_force( centroids, normals, tol=1e-1 ):
 from .hmath.clustering import SeparableAdmissibility
 
 class IPO_Admissibility :
-    def __init__( self, centroids, normals, tol=1e-1, max_diam_over_dist=1.0 ):
-        self.centroids = centroids
-        self.normals = normals
-        self.tol = tol
-        self.low_rank_checker = SeparableAdmissibility( max_diam_over_dist )
+    __slots__ = ["tol","low_rank_checker","centroids","normals",]
+    __defaults__ = [1e-1, None, None, None]
+    
+    def __init__( self, **kwargs ):
+        for key,val in zip( self.__slots__, self.__defaults__ ):
+            setattr( self, key, val )
+        for key,val in kwargs.items():
+            if key in self.__slots__:
+                setattr( self, key, val )
+
+        self.low_rank_checker = SeparableAdmissibility( **kwargs )
+
     
     def __call__( self, rows, cols ):
         

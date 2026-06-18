@@ -88,11 +88,8 @@ normals = normals[sorted_inds]
 int_pts = int_pts[sorted_inds]
 int_wts = int_wts[sorted_inds]
 
-# get appropriate Admissibility evaluator TODO generalize
-max_diam_over_dist = user_inputs.get( "max_diam_over_dist", None )
-if args.max_diam_over_dist is not None:
-	max_diam_over_dist = args.max_diam_over_dist
-admissibility_eval = ep.MOM.SeparableAdmissibility( max_diam_over_dist )
+# get appropriate Admissibility evaluator
+admissibility_eval = ep.Inputs.get_admissibility( user_inputs )
 
 # get fillers TODO generalize
 impedance_filler = ep.MOM.MFIEBasicMatrixFiller( k, basis, int_pts, int_wts, normals )

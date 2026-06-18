@@ -17,7 +17,7 @@ def test_ipo_admissibility_1():
 	centroids = centroids[sorted_inds]
 	normals, _,_,_ = Mesh.tri_basis_areas( mesh.vertices, mesh.tris )
 	
-	ipo_adm = IPO.IPO_Admissibility( centroids, normals )
+	ipo_adm = IPO.IPO_Admissibility( centroids=centroids, normals=normals )
 	
 	n_pts = len(centroids)
 	M = hmath.hMatrix( n_pts, n_pts, min_block_size )
@@ -36,7 +36,7 @@ def test_ipo_admissibility_2():
 	normals[:n_pts//2,1] = 1.0
 	normals[n_pts//2:,0] = 1.0
 	
-	ipo_adm = IPO.IPO_Admissibility( centroids, normals )
+	ipo_adm = IPO.IPO_Admissibility( centroids=centroids, normals=normals )
 	
 #	class DummyNode :
 	
