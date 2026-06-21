@@ -49,9 +49,6 @@ Mesh class
 * Unit tests
 	* ACA
 		* improve consistency with tolerance
-	* clustering
-		* Plain ACA
-		* IPO
 * Docstrings
 	* Inputs - need to review
 	* IPO - admissiblity evaluator
@@ -69,6 +66,19 @@ Mesh class
 		* Pyro and Ray
 	* C/C++ compatibility
 		* requires build against Python's mpi
+	* Which DAG to use?
+		* Dask
+		* Spark
+		* home brew something
+	* Note that task dependencies are not yet honored in the DH Matrix routines.
+	* Want generic task list/graph execution routine
+	* need get task list routines for GEMM, TRSM, GETRF
+	* need hMatrix serialization routines
+* OOC support
+	* Which library to use for storage?
+		* HDF5
+	* Ideally data loading/unloading will be simple extension of generic task list execution routine
+	* Would like a caching layer
 * Pythonic installation
 	* and build
 * Performance profiling and improvement
