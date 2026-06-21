@@ -30,6 +30,27 @@ Mesh class
 	* POSBR truth comparison broken
 	* mie series expressions on wikipedia
 	* mie python
+* MPI support
+	* Distributed Objects and RPCs
+		* Pyro and Ray
+	* C/C++ compatibility
+		* requires build against Python's mpi
+	* Which DAG to use?
+		* Dask
+		* Ray
+		* Spark
+		* home brew something
+			* Simple BSP model
+			* Need to honor task dependencies
+			* Want to honor memory limits
+			* Want to honor task priorities
+	* Need "get task list" routines for GEMM, TRSM, GETRF
+	* Need hMatrix serialization routines
+* OOC support
+	* Which library to use for storage?
+		* HDF5
+	* Ideally data loading/unloading will be simple extension of generic task list execution routine
+	* Would like a caching layer
 * Basis functions
 	* create a new MOM exe
 		* Can start with just dense
@@ -61,24 +82,6 @@ Mesh class
 		* MFIEBasicMatrixFiller
 		* MFIEBasicRHSFiller
 		* NumpyWrapper
-* MPI support
-	* Distributed Objects and RPCs
-		* Pyro and Ray
-	* C/C++ compatibility
-		* requires build against Python's mpi
-	* Which DAG to use?
-		* Dask
-		* Spark
-		* home brew something
-	* Note that task dependencies are not yet honored in the DH Matrix routines.
-	* Want generic task list/graph execution routine
-	* need get task list routines for GEMM, TRSM, GETRF
-	* need hMatrix serialization routines
-* OOC support
-	* Which library to use for storage?
-		* HDF5
-	* Ideally data loading/unloading will be simple extension of generic task list execution routine
-	* Would like a caching layer
 * Pythonic installation
 	* and build
 * Performance profiling and improvement
@@ -135,10 +138,7 @@ Mesh class
 		* might be easier if have a list of tasks
 		* Ideally tracks diffs between check points
 		* Ideally transparent, e.g. a decorator
-	* Clustering
 	* Fill
-		* ACA
-			* OOC ACA
 		* Integrals
 		* Filler object interface
 
