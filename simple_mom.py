@@ -3,7 +3,6 @@
 # verify fill
 #	basic admissibility, ACA, hMatrix_fill
 # compare to simple_mfie
-# add IPO
 # add Hybrid
 # TODO long term
 # generalize

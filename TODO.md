@@ -1,27 +1,6 @@
 
-Write generic MOM
-	unk -> domains -> pts mapping
-		filler interface
-		Start with centroid method, then do RWGs
-		generic integration - offload pts and wts responsibility
-			make integrator class, i.e. slice
-			for each domain
-				get pts,wts
-				for each pt,wt
-					sum += wt * f( pt )
-			what about POSBR?
-		generic evaluation
-			make evaluator class, i.e. slice
-		Start with full dense evaluator/integrator
-			then make a slicable one and compare to full dense
-	EFIE filler
 
 See "unit tests"
-
-Mesh class
-	use getattr/setattr to reduce duplication for tris & tets
-	update connectivity routines
-	and then MOM regions
 
 * Untabbify
 * V&V Tests
@@ -52,24 +31,31 @@ Mesh class
 	* Ideally data loading/unloading will be simple extension of generic task list execution routine
 	* Would like a caching layer
 * Basis functions
-	* create a new MOM exe
-		* Can start with just dense
-		* combining ipo and hybrid (and EFIE)
-			* Freeze simple_* versions for instructional purposes (maybe move to Old/)
-			* Use hMatrix instead of dense or sparse
-			* Might want to add sparse matrices to hMatrix
+	* unk -> domains -> pts mapping
 	* Generic integrator
+		* offload pts and wts responsibility
+			* for each domain
+				* get pts,wts
+				* for each pt,wt
+					* sum += wt * f( pt )
 		* update farfield calculations
+		* what about POSBR?
+	* Generic evaluation
 	* Integrate Green's function _this is the tough one_
 		* try to only evaluate R once for each pair of points
 		* test convergence in order
 	* consider kwargs for additional, basis-specific parameters
-* Hierarchical clustering
-	* will need Hybrid vis evaluator
 * Remove 'Util' from module names
 * Unit tests
 	* ACA
 		* improve consistency with tolerance
+* Hybrid
+	* Find mom regions
+		* update routines to use graph interface
+		* User input mechanism
+	* Cluster based on mesh IDs
+	* Fill based on mesh IDs
+* EFIE filler
 * Docstrings
 	* Inputs - need to review
 	* IPO - admissiblity evaluator
@@ -79,9 +65,12 @@ Mesh class
 	* support lists of indices?
 	* for
 		* hMatrix
+		* TreeIterator
+		* Slice
 		* MFIEBasicMatrixFiller
 		* MFIEBasicRHSFiller
 		* NumpyWrapper
+		* can call .slice method
 * Pythonic installation
 	* and build
 * Performance profiling and improvement
@@ -95,19 +84,14 @@ Mesh class
 #### Modules
 * Inputs
 	* handle duplicate excitations in monostatic_sweep and trajectory
-* Mesh - done
 * EM
 	* spherical waves
 * Results
 	* make visualizations
 	* Handle multiple frequencies in output files
-* Logging - done
 * MOM
 	* Integral kernels _this is the challenge_
-	* Matrix construction
-	* RHS construction
 	* unknown -> domains -> eval pts & wts
-	* constant basis fill
 	* RWG fill
 * IPO
 	* all pairs visibility
@@ -117,6 +101,7 @@ Mesh class
 	* `const` methods in Ray interfaces
 * ReWrite Stars
 	* hMath
+		* Might want to add sparse matrices to hMatrix
 		* OOChMatrix
 			* how to construct
 			* how to slice
@@ -140,6 +125,5 @@ Mesh class
 		* Ideally transparent, e.g. a decorator
 	* Fill
 		* Integrals
-		* Filler object interface
 
 
