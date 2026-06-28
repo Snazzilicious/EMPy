@@ -2,13 +2,11 @@
 
 See "unit tests"
 # Immediate TODOs
-* hMatrixBase class
-	* consider using a graph library e.g. networkx?
 * Make IO module
 	* distributed memory, Shared file, shared disk, distributed disk
 * Routines
 	* Fill
-	* GEMM
+	* GEMM - need to arrange
 	* TRSM
 	* GETRF
 

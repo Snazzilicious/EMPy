@@ -13,6 +13,16 @@ class Slice(SliceBase):
         return hmat[self._row_begin:self._row_end,self._col_begin:self._col_end]
 
 
+# Assuming this is identical on all processes
+
+# dhMatrix stores all of its data in a key-value store
+	# should assume all operations are collective
+	# should be able to generate key names
+	# gets & puts should support multiple keys
+		# can use some sort of future mechanism to queue operations
+		# can do all of the io during the synchronize/progress call
+	# should support resizing values
+    
 class OOChMatrix(hMatrixBase):
     
     TreeIterator = TreeIteratorBase
