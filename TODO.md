@@ -1,7 +1,18 @@
 
 
 See "unit tests"
+# Immediate TODOs
+* hMatrixBase class
+	* consider using a graph library e.g. networkx?
+* Make IO module
+	* distributed memory, Shared file, shared disk, distributed disk
+* Routines
+	* Fill
+	* GEMM
+	* TRSM
+	* GETRF
 
+# Grand TODOs
 * Untabbify
 * V&V Tests
 	* POSBR vs IPO not matching as well as expected
@@ -57,6 +68,7 @@ See "unit tests"
 	* Fill based on mesh IDs
 * EFIE filler
 * Docstrings
+	* hMatrix(Base) - need to review
 	* Inputs - need to review
 	* IPO - admissiblity evaluator
 * Slicable base class

@@ -1,6 +1,6 @@
 import numpy as np
 from . import hMatrix
-from .hMatrix import parse_slice_key
+from .hMatrixBase import parse_slice_key
 
 
 class NumpyWrapper :

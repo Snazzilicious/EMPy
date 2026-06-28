@@ -17,7 +17,7 @@ class ClusterTreeNode:
 		return self.end - self.begin
 
 from sklearn.decomposition import PCA
-from .hMatrix import block_index, block_begin, block_size, num_blocks
+from .hMatrixBase import block_index, block_begin, block_size, num_blocks
 
 def get_cluster_tree( pts, min_block_size=256 ):
 
