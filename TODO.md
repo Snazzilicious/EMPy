@@ -4,6 +4,9 @@ See "unit tests"
 # Immediate TODOs
 * Make IO module
 	* distributed memory, Shared file, shared disk, distributed disk
+		* review AI sketches
+	* Docstrings
+		* use case of load into cache, then get local
 * Routines
 	* Fill
 	* GEMM - need to arrange
