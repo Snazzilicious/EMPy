@@ -5,19 +5,18 @@ from execution import execute_OOC_task_list
 class OOChMatrixGEMMTask :
     def __init__( self, alpha, A, B, C ):
         self.alpha = alpha
-        
         self.A = A
         self.B = B
         self.C = C
         
     def required_data_keys( self ):
-        return { self.A.get_data_key() : 'r', self.B.get_data_key() : 'r', self.C.get_data_key() : 'rw' }
+        return { self.A.get_leaf_data_key() : 'r', self.B.get_leaf_data_key() : 'r', self.C.get_leaf_data_key() : 'rw' }
     
     def __call__( self, data_store ):
     
-        A = self.A.get_data( data_store )
-        B = self.B.get_data( data_store )
-        C = self.C.get_data( data_store )
+        A = self.A.get_leaf_data( data_store )
+        B = self.B.get_leaf_data( data_store )
+        C = self.C.get_leaf_data( data_store )
     
         hMatrixGEMM( self.alpha, A, B, C )
 

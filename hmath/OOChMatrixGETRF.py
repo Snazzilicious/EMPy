@@ -1,62 +1,73 @@
-import numpy as np
-from .dhMatrix import (
-    dhMatrix,
-    get_node_iterator,
-    get_local_slice_or_matrix,
-)
-from .hMatrixGETRF import hMatrixGETRF as seq_hMatrixGETRF
-from .dhMatrixTRSM import dhMatrixTRSM
-from .dhMatrixGEMM import dhMatrixGEMM
 
-def dhMatrixGETRF(piv, A):
-    """Distributed parallel GETRF LU factorization of a dhMatrix in-place."""
-    comm = A.comm if hasattr(A, "comm") else A._parent_node._parent_matrix.comm
-    rank = comm.Get_rank()
+from .hMatrixGETRF import hMatrixGETRF, queue_H_GETRF
+from execution import execute_OOC_task_list
+
+
+class OOChMatrixGETRFTask :
+    def __init__( self, p, A ):
+        self.p = alpha
+        self.A = A
+        
+    def required_data_keys( self ):
+        return { self.p.get_leaf_data_key() : 'rw', self.A.get_leaf_data_key() : 'rw' }
     
-    # Ensure we get the slice/view interface
-    A_slice = A[:, :]
-    N = A_slice.shape[0]
-    if N != A_slice.shape[1]:
-        raise ValueError(f"Cannot factor non-square sub-matrix {A_slice.shape}")
-        
-    node = get_node_iterator(A_slice)
-    dhmat = node._parent_matrix
-    btype = dhmat.block_type(node)
+    def __call__( self, data_store ):
     
-    # Base case: Leaf node of distributed hierarchy
-    if btype == "Leaf":
-        owner = dhmat.owner(node)
-        if rank == owner:
-            local_slice = get_local_slice_or_matrix(dhmat, A_slice)
-            # Call sequential LU factorization locally
-            seq_hMatrixGETRF(piv[:N], local_slice)
-            
-        # Broadcast pivot information from the owner rank to all ranks
-        comm.Bcast(piv[:N], root=owner)
-        
-    elif btype == "H":
-        # General case: recurse down the H-node structure
-        diag_bounds = A_slice.get_row_bounds()
-        
-        for diag_begin, diag_end in zip(diag_bounds[:-1], diag_bounds[1:]):
-            p = piv[diag_begin:diag_end]
-            a = A_slice[diag_begin:diag_end, diag_begin:diag_end]
-            
-            # 1. Factor diagonal block
-            dhMatrixGETRF(p, a)
-            
-            if diag_end != diag_bounds[-1]:
-                b = A_slice[diag_begin:diag_end, diag_end:]
-                c = A_slice[diag_end:, diag_begin:diag_end]
-                d = A_slice[diag_end:, diag_end:]
-                
-                # 2. Parallel solves
-                dhMatrixTRSM("L", "L", p, a, b)
-                dhMatrixTRSM("R", "U", p, a, c)
-                
-                # 3. Parallel trailing update
-                dhMatrixGEMM(-1.0, c, b, d)
-    else:
-        raise ValueError("Cannot factor Zero or LowRank block on diagonal")
-        
-    comm.Barrier()
+    	p_hmat = self.p.get_leaf_data( data_store )
+    	p = p_hmat.get_dense_data()
+    	
+        A = self.A.get_leaf_data( data_store )
+    
+        hMatrixGETRF( p, A )
+	
+
+
+def OOChMatrixGETRF( piv, A ):
+
+	A = A[:,:]
+	
+	N = A.shape[0]
+	if N != A.shape[1] :
+		raise ValueError(f"Cannot factor non-square hMatrix {A.shape}")
+	if len(piv) < N:
+		raise ValueError("piv not long enough {len(piv)}")
+
+    tasks=[]
+
+	job_stack = [ ( "GETRF", piv[:N], A ) ]
+	while len(job_stack) > 0 :
+		
+		job = job_stack.pop(0)
+		
+		if job[0] == "TRSM_GEMM" :
+			# TODO get these tasks lists
+			p,a,b,c,d = job[1:]
+			hMatrixTRSM( "L", "L", p, a, b )
+			hMatrixTRSM( "R", "U", p, a, c )
+			hMatrixGEMM( -1.0, c, b, d )
+		
+		else:
+			p,a = job[1:]
+			type_a = a.block_type()
+			
+			n = a.shape[0]
+			if n != a.shape[1] :
+				raise AssertionError("Non-square block on diagonal")
+			if n != len(p) :
+				raise AssertionError("pivot array length mismatch")
+			
+			# Base case
+			if type_a == "Leaf" :
+				tasks.append( [OOChMatrixGETRFTask( p, a )] )
+						
+			# Invalid case
+			elif type_a == "Zero" :
+				raise ValueError("Rank-deficient diagonal block in GETRF")
+			
+			# General case
+			else:
+				job_stack[0:0] = queue_H_GETRF( p, a )
+    
+    arranged_tasks = arrange_OOC_GETRF_tasklist( tasks, data_store )
+    execute_OOC_task_list( arranged_tasks, data_store )
+

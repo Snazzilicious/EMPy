@@ -7,6 +7,9 @@ See "unit tests"
 		* review AI sketches
 	* Docstrings
 		* use case of load into cache, then get local
+* Execution module
+	* move task arrangement here
+	* can do essentially sequential execution
 * Routines
 	* Fill
 	* GEMM - need to arrange
@@ -59,6 +62,12 @@ See "unit tests"
 	* consider kwargs for additional, basis-specific parameters
 * Remove 'Util' from module names
 * Unit tests
+	* data stores
+	* OOChMatrix
+		* fill
+		* GEMM
+		* TRSM
+		* GETRF
 	* ACA
 		* improve consistency with tolerance
 * Hybrid
