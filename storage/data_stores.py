@@ -19,10 +19,7 @@ class DataStoreBase :
         self._capacity = capacity
         self._map_to_data = ... # This is the main question. Review all backends
         
-    def generate_key():
-        return new, unused key
-    
-    def get_local( self, key ):
+    def get_loaded( self, key ):
         entry = self._cache[key]
         self._cache.move_to_end(key)
         return entry.value
@@ -36,27 +33,36 @@ class DataStoreBase :
         for key in keys:
             if key in self._cache:
                 self._cache.move_to_end(key)
-                if 'w' in keys[key]:
-                    self._cache[key].dirty = True
             else:
                 misses.append(key)
         
         # evict as needed
         self.evict( max(0, len(self._cache)+len(misses)-self._capacity) )
         
+        # abstract out the load
+        
         # obtain remaining objects
         # need to add to cache
-        self._cache[ k ] = self.CacheEntry( d, 'w' in keys[k] )
+        self._cache[ k ] = self.CacheEntry( d, False )
         # may raise key error
         # must service requests from other processes
         
         # doesn't return anything
     
-    def collective_put_many( self, keys, vals ):
-        # ensure keys are unique
+    def collective_put_many( self, keys_vals ):
+        # ensure keys are unique (cannot put from multiple procs simultaneously)
+        allgather( keys )
+        ...
+        
+        # should assume every 'put' is dirty, and do away with dirty check in load
+        
+        # should put in cache ..., but that will break evict
         
         # find which keys are already in here
-        # see if the value is the same size ...
+        # see if the value is the same size (if that matters)
+        #	handle it if that matters
+        
+        # abstract out the put
         
         # Map data to where it will go
         
@@ -72,12 +78,13 @@ class DataStoreBase :
             if lru_entry.dirty:
                 to_write[ lru_key ] = lru_entry.value
         
-        self.collective_put_many( to_write )
+        self.collective_put_many( to_write ) # XXX this needs to call the actual put, not the cached one
         
         
     def flush_cache( self ):
         # write out all dirty elements in cache
         self.evict( len(self._cache) )
+        self._derived_collective_put_many( { k : self._cache[k].value for k in self._cache if self._cache[k].dirty } )
     
 
     def owner_process( key ):
@@ -85,6 +92,11 @@ class DataStoreBase :
         return None # e.g. shared disk
         
 
+class DataStoreDistributedMemory :
+
+class DataStoreMPIIO : # set a max object size
+
+class DataStoreHDF5 :
 
         
         
