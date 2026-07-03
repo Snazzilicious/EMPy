@@ -1,6 +1,9 @@
 
-import mpi4py
+from abc import abstractmethod
+from mpi4py import MPI
 from collections import namedtuple, OrderedDict
+import pickle
+import h5py
 
 
 # attended SC23,25 and am evaluating IO systems for an application upgrade
@@ -13,11 +16,9 @@ from collections import namedtuple, OrderedDict
 class DataStoreBase :
     CacheEntry = namedtuple('Entry',['value','dirty'])
 
-    def __init__( self, mpi_comm, capacity=5 ):
-        self.comm = mpi_comm
+    def __init__( self, capacity=5 ):
         self._cache = OrderedDict()
         self._capacity = capacity
-        self._map_to_data = ... # This is the main question. Review all backends
         
     def get_loaded( self, key ):
         entry = self._cache[key]
@@ -29,47 +30,61 @@ class DataStoreBase :
             raise ValueError(f"Cannot cache {len(keys)} objects with capacity limit of {self._capacity}")
         
         # find any keys in cache
-        misses = []
+        misses = set()
         for key in keys:
             if key in self._cache:
                 self._cache.move_to_end(key)
             else:
-                misses.append(key)
+                misses.add(key)
         
         # evict as needed
         self.evict( max(0, len(self._cache)+len(misses)-self._capacity) )
+
+        # Load the missing objects
+        # may throw exception if load fails ( e.g. key not found)
+        loaded = self._load_implementation( misses )
+        for (k, v) in loaded.items():
+            self._cache[ k ] = self.CacheEntry( v, False )
         
-        # abstract out the load
-        
-        # obtain remaining objects
-        # need to add to cache
-        self._cache[ k ] = self.CacheEntry( d, False )
+    @abstractmethod
+    def _load_implementation( self, keys ):
         # may raise key error
         # must service requests from other processes
+        pass
         
-        # doesn't return anything
-    
+
     def collective_put_many( self, keys_vals ):
-        # ensure keys are unique (cannot put from multiple procs simultaneously)
-        allgather( keys )
-        ...
-        
-        # should assume every 'put' is dirty, and do away with dirty check in load
-        
-        # should put in cache ..., but that will break evict
-        
         # find which keys are already in here
+        not_in_cache = []
+        for key, v in keys_vals.items():
+            if key in self._cache:
+                # assume every 'put' is dirty
+                self._cache[key] = self.CacheEntry( v, True )
+                self._cache.move_to_end(key)
+            else:
+                not_in_cache.append(key)
+
+        to_cache_begin = max(0, len(not_in_cache)-self._capacity)
+        to_cache_end = len(not_in_cache)
+        to_put_begin = 0
+        to_put_end = to_cache_begin
+
+        # cache elements -capacity:None
+        self.evict( max( 0, len(self._cache)+len(not_in_cache)-self._capacity) )
+        keys_to_cache = not_in_cache[to_cache_begin:to_cache_end]
+        self._cache.update({ k : self.CacheEntry( keys_vals[k], True ) for k in keys_to_cache })
+        
+        # put elements 0:-capacity
+        keys_to_put = not_in_cache[to_put_begin:to_put_end]
+        self._put_implementation( { k : keys_vals[k] for k in keys_to_put } )
+
+    @abstractmethod
+    def _put_implementation( self, keys_vals ):
+        # may  ensure keys are unique (cannot put from multiple procs simultaneously)
+        # must service requests from other processes
         # see if the value is the same size (if that matters)
         #	handle it if that matters
-        
-        # abstract out the put
-        
-        # Map data to where it will go
-        
-        # put it
-        
-        # doesn't return anything
-    
+        pass
     
     def evict( self, n ):
         to_write = {}
@@ -78,25 +93,204 @@ class DataStoreBase :
             if lru_entry.dirty:
                 to_write[ lru_key ] = lru_entry.value
         
-        self.collective_put_many( to_write ) # XXX this needs to call the actual put, not the cached one
-        
+        self._put_implementation( to_write )
         
     def flush_cache( self ):
         # write out all dirty elements in cache
-        self.evict( len(self._cache) )
-        self._derived_collective_put_many( { k : self._cache[k].value for k in self._cache if self._cache[k].dirty } )
+        self._put_implementation( { k : e.value for k, e in self._cache.items() if e.dirty } )
     
-
-    def owner_process( key ):
-        return owner_rank
-        return None # e.g. shared disk
+    def clear_cache( self ):
+        self.evict( len(self._cache) )
         
 
 class DataStoreDistributedMemory :
+    pass
 
-class DataStoreMPIIO : # set a max object size
+class DataStoreMPIIO(DataStoreBase) :
+    """
+    Storage backend using MPI-IO for parallel file I/O.
+    All processes write to a single shared file using MPI collective I/O operations.
+    Excellent for large-scale parallel applications with very large data.
+    """
+    
+    def __init__(self, file_path: str, comm, max_object_size=1e9, capacity=5):
+        """
+        Initialize MPI-IO data store.
+        
+        Args:
+            file_path: Path to the shared MPI file
+            comm: MPI communicator (required)
+            max_object_size: Maximum size of an object (default: 1e9 bytes)
+            capacity: Maximum number of objects to cache (default: 5)
+        """
+        super().__init__(capacity)
+        
+        self.comm = comm
+        self.file_path = file_path
+        self.max_object_size = max_object_size
+        
+        # Metadata: key -> (offset, size) mapping
+        self.next_offset = 0
+        self.offsets = {}
+        
+        # Open or create the MPI file
+        amode = MPI.MODE_CREATE | MPI.MODE_RDWR
+        self.mpi_file = MPI.File.Open(comm, file_path, amode)
+    
 
-class DataStoreHDF5 :
+    def _load_implementation( self, keys: set ):
+        num_collective_reads = self.comm.allreduce( len(keys), op=MPI.MAX )
+        num_adtl_reads = num_collective_reads - len(keys)
+
+        # get from disk
+        loaded = {}
+        for key in keys:
+            offset, size = self.offsets[key]
+            data = bytearray(size)
+            self.mpi_file.Read_at_all(offset, data)
+            loaded[key] = pickle.loads(bytes(data))
+        
+        # help get from disk
+        for _ in range(num_adtl_reads):
+            data = bytearray(0)
+            self.mpi_file.Read_at_all(0, data)
+        
+        return loaded
+
+
+    def _put_implementation( self, keys_vals ):
+        # get all keys from all processes
+        all_keys = self.comm.allgather( [k for k in keys_vals] )
+        all_keys = [ k for l in all_keys for k in l ]
+        # throw an error if any key appears on multiple processes
+        if len(set(all_keys)) != len(all_keys):
+            raise ValueError("Duplicate keys found in collective put")
+        
+        # sort into new and old keys
+        prexisting_keys = []
+        new_keys = []
+        for key in all_keys:
+            if key in self.offsets:
+                prexisting_keys.append(key)
+            else:
+                new_keys.append(key)
+        
+        # make new offset entries for new keys, leave size unknown for now
+        for k in new_keys:
+            self.offsets[k] = (self.next_offset, None)
+            self.next_offset += self.max_object_size
+        
+        num_collective_writes = len(all_keys)
+        num_adtl_writes = num_collective_writes - len(keys_vals)
+
+        # write my keys
+        new_sizes={}
+        for k in keys_vals:
+            data = pickle.dumps(keys_vals[k])
+
+            if len(data) > self.max_object_size:
+                raise ValueError(f"Object {k} is too large (len {len(data)}, max {self.max_object_size})")
+            
+            new_sizes[k] = len(data)
+            offset, size = self.offsets[k]
+            self.mpi_file.Write_at_all(offset, data)
+        
+        # help with other processes
+        for _ in range(num_adtl_writes):
+            data = bytearray(0)
+            self.mpi_file.Write_at_all(0, data)
+
+        # after writes, sync sizes for all keys (new and old) on all processes
+        all_new_sizes = self.comm.allgather( new_sizes )
+        for l in all_new_sizes:
+            for k, s in l.items():
+                self.offsets[k] = (self.offsets[k][0], s)
+
+
+    def close(self):
+        """Close the MPI file."""
+        self.mpi_file.Close()
+
+
+
+class DataStoreHDF5(DataStoreBase) :
+    def __init__(self, file_path: str, comm, capacity=5):
+        """
+        Initialize HDF5 data store.
+        
+        Args:
+            file_path: Path to the shared HDF5 file
+            comm: MPI communicator (required)
+            capacity: Maximum number of objects to cache (default: 5)
+        """
+        super().__init__(capacity)
+        
+        self.comm = comm
+        self.file_path = file_path
+
+        self.h5file = h5py.File(file_path, 'w', driver='mpio', comm=comm)
+        self.dset_group = self.h5file.create_group('data')
+    
+
+    def _get_dataset_name(self, key: str) -> str:
+        """Generate HDF5 dataset path for a key."""
+        # Sanitize key for HDF5 path
+        safe_key = key.replace('/', '_')
+        return safe_key
+
+    
+    def _load_implementation( self, keys ):
+        loaded = {}
+        for key in keys:
+            dataset_name = self._get_dataset_name(key)
+            data = self.dset_group[dataset_name][:]
+            loaded[key] = pickle.loads(data.tobytes())
+        return loaded
+
+
+    def _put_implementation( self, keys_vals ):
+        
+        num_collective_writes = self.comm.allreduce( len(keys_vals), op=MPI.MAX )
+
+        key_list = list(keys_vals.keys())
+        for i in range(num_collective_writes):
+            if i < len(key_list):
+                k = key_list[i]
+                v = keys_vals[k]
+                data=pickle.dumps(v)
+                len_data = len(data)
+            else:
+                k = None
+                data = None
+                len_data = -1
+
+            all_ops = self.comm.allgather( (k, len_data) )
+
+            # update dataset shapes and existence
+            for op_rank, (key, size) in enumerate(all_ops):
+                if size == -1:
+                    continue
+
+                if key in keys_vals and op_rank != self.comm.rank:
+                    raise ValueError(f"key {key} appears in multiple processes {op_rank} and {self.comm.rank}")
+
+                dset_name = self._get_dataset_name(key)
+                if dset_name in self.dset_group:
+                    dset = self.dset_group[dset_name]
+                    if size != dset.shape[0]:
+                        dset.resize(size, axis=0)
+                else:
+                    dset = self.dset_group.create_dataset(dset_name, shape=(size,), maxshape=(None,), compression="gzip", compression_opts=4)
+            
+            # write the data if applicable
+            if data is not None:
+                dset[:] = data
+
+
+    def close(self):
+        """Close the HDF5 file."""
+        self.h5file.close()
+
 
         
         
