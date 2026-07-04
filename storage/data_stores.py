@@ -211,7 +211,6 @@ class DataStoreDistributedMemory(DataStoreBase) :
         all_requests = [ r for l in all_requests for r in l ]
         
         # TODO sort all_requests to minimize blocking
-        print(self.comm.rank,all_requests)
         
         recvd_keys = set()
         for k, sender, recver in all_requests:
@@ -225,7 +224,6 @@ class DataStoreDistributedMemory(DataStoreBase) :
                 recvd_keys.add(k)
                 self.local_storage[k] = self.comm.recv( source=sender )
         
-        print(self.comm.rank,recvd_keys)
 
 
 
