@@ -126,8 +126,8 @@ class DataStoreBase :
         self._put_implementation( { k : e.value for k, e in self._cache.items() if e.dirty } )
         
         # mark clean
-        for e in self._cache.values():
-            e.dirty = False
+        for k,e in self._cache.items():
+            self._cache[k] = self.CacheEntry( e.value, False )
     
     def clear_cache( self ):
         """
