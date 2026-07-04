@@ -4,6 +4,7 @@ from mpi4py import MPI
 from collections import namedtuple, OrderedDict
 import pickle
 import h5py
+import shelve
 
 
 # attended SC23,25 and am evaluating IO systems for an application upgrade
@@ -14,6 +15,9 @@ import h5py
 # There may be some overlap in which objects are needed by the various processes.
 
 class DataStoreBase :
+    """
+    Base class for data stores.
+    """
     CacheEntry = namedtuple('Entry',['value','dirty'])
 
     def __init__( self, capacity=5 ):
@@ -21,11 +25,20 @@ class DataStoreBase :
         self._capacity = capacity
         
     def get_loaded( self, key ):
+        """
+        Retrieve a loaded key from the cache.
+        Raises KeyError if key is not in cache.
+        This is not a collective operation - can be called by any process at any time.
+        """
         entry = self._cache[key]
         self._cache.move_to_end(key)
         return entry.value
 
     def collective_load_many( self, keys ):
+        """
+	    Load multiple keys into the cache. Values can be accessed via get_loaded().
+		This is a collective operation that must be called by all processes.
+	    """
         if len(keys) > self._capacity:
             raise ValueError(f"Cannot cache {len(keys)} objects with capacity limit of {self._capacity}")
         
@@ -54,6 +67,11 @@ class DataStoreBase :
         
 
     def collective_put_many( self, keys_vals ):
+        """
+        Store multiple key-value pairs.
+        This is a collective operation that must be called by all processes.
+        Keys must be unique across all processes.
+        """
         # find which keys are already in here
         not_in_cache = []
         for key, v in keys_vals.items():
@@ -87,6 +105,11 @@ class DataStoreBase :
         pass
     
     def evict( self, n ):
+        """
+        Evict n keys from the cache.
+        If the key is dirty, it will be written to disk.
+        This is a collective operation - must be called by all processes.
+        """
         to_write = {}
         for _ in range( min(n,len(self._cache)) ):
             lru_key, lru_entry = self._cache.popitem(last=False)
@@ -96,10 +119,21 @@ class DataStoreBase :
         self._put_implementation( to_write )
         
     def flush_cache( self ):
-        # write out all dirty elements in cache
+        """
+        Write out all dirty elements in cache.
+        This is a collective operation - must be called by all processes.
+        """
         self._put_implementation( { k : e.value for k, e in self._cache.items() if e.dirty } )
+        
+        # mark clean
+        for e in self._cache.values():
+            e.dirty = False
     
     def clear_cache( self ):
+        """
+        Clear all data from cache.
+        This is a collective operation - must be called by all processes.
+        """
         self.evict( len(self._cache) )
         
 
@@ -131,13 +165,16 @@ class DataStoreDistributedMemory(DataStoreBase) :
     
 
     def _load_implementation( self, keys: set ):
-        
+        """
+        Internal implementation of loading keys.
+        This is a collective operation - must be called by all processes.
+        """
         loaded = {}
         requests = []
         for k in keys:
         	owner = self._get_owner_rank( k )
         	if owner == self.comm.rank :
-        		loaded[k] = self.local_data[k]
+        		loaded[k] = self.local_storage[k]
         	else:
         		requests.append( (k, owner, self.comm.rank) )
         
@@ -149,19 +186,23 @@ class DataStoreDistributedMemory(DataStoreBase) :
         for k, sender, recver in all_requests:
         	if self.comm.rank == sender :
         		self.comm.send( self.local_storage[k], recver )
-        	elif self.comm.rank == recver
-        		loaded[k] = self.comm.send( source=sender )
+        	elif self.comm.rank == recver:
+        		loaded[k] = self.comm.recv( source=sender )
         
         return loaded
     
 
     def _put_implementation( self, keys_vals ):
+        """
+        Internal implementation of putting keys.
+        This is a collective operation - must be called by all processes.
+        """
         
         requests = []
         for k, v in keys_vals.items():
         	owner = self._get_owner_rank( k )
         	if owner == self.comm.rank :
-        		self.local_data[k] = v
+        		self.local_storage[k] = v
         	else:
         		requests.append( (k, self.comm.rank, owner) )
         
@@ -170,18 +211,32 @@ class DataStoreDistributedMemory(DataStoreBase) :
         
         # TODO sort all_requests to minimize blocking
         
-        recvd_keys = []
+        recvd_keys = set()
         for k, sender, recver in all_requests:
         
         	if k in recvd_keys:
-        		raise ValueError(f"key {key} appears in multiple processes")
-        	recvd_keys.append(k)
+        		raise ValueError(f"key {k} appears in multiple processes")
+        	recvd_keys.add(k)
         
         	if self.comm.rank == sender :
         		self.comm.send( keys_vals[k], recver )
-        	elif self.comm.rank == recver
-        		self.local_storage[k] = self.comm.send( source=sender )
-        
+        	elif self.comm.rank == recver:
+        		self.local_storage[k] = self.comm.recv( source=sender )
+
+
+
+class DataStoreDistributedDisk(DataStoreDistributedMemory) :
+    def __init__( self, filename, comm, capacity=5):
+        super().__init__(comm=comm, capacity=capacity)
+        self.local_storage = shelve.open( filename, protocol=pickle.HIGHEST_PROTOCOL )
+
+    def close( self ):
+        """
+        Close the data store.
+        This is a collective operation - must be called by all processes.
+        """
+        self.local_storage.close()
+
 
 
 class DataStoreMPIIO(DataStoreBase) :
@@ -217,6 +272,10 @@ class DataStoreMPIIO(DataStoreBase) :
     
 
     def _load_implementation( self, keys: set ):
+        """
+        Internal implementation of loading keys.
+        This is a collective operation - must be called by all processes.
+        """
         num_collective_reads = self.comm.allreduce( len(keys), op=MPI.MAX )
         num_adtl_reads = num_collective_reads - len(keys)
 
@@ -237,6 +296,10 @@ class DataStoreMPIIO(DataStoreBase) :
 
 
     def _put_implementation( self, keys_vals ):
+        """
+        Internal implementation of putting keys.
+        This is a collective operation - must be called by all processes.
+        """
         # get all keys from all processes
         all_keys = self.comm.allgather( [k for k in keys_vals] )
         all_keys = [ k for l in all_keys for k in l ]
@@ -318,6 +381,10 @@ class DataStoreHDF5(DataStoreBase) :
 
     
     def _load_implementation( self, keys : set ):
+        """
+        Internal implementation of loading keys.
+        This is a collective operation - must be called by all processes.
+        """
         loaded = {}
         for key in keys:
             dataset_name = self._get_dataset_name(key)
@@ -327,7 +394,10 @@ class DataStoreHDF5(DataStoreBase) :
 
 
     def _put_implementation( self, keys_vals ):
-        
+        """
+        Internal implementation of putting keys.
+        This is a collective operation - must be called by all processes.
+        """
         num_collective_writes = self.comm.allreduce( len(keys_vals), op=MPI.MAX )
 
         key_list = list(keys_vals.keys())
@@ -344,7 +414,7 @@ class DataStoreHDF5(DataStoreBase) :
 
             all_ops = self.comm.allgather( (k, len_data) )
 
-            # update dataset shapes and existence
+            # update all dataset shapes and existence
             for op_rank, (key, size) in enumerate(all_ops):
                 if size == -1:
                     continue
@@ -362,6 +432,8 @@ class DataStoreHDF5(DataStoreBase) :
             
             # write the data if applicable
             if data is not None:
+                dset_name = self._get_dataset_name(k)
+                dset = self.dset_group[dset_name]
                 dset[:] = data
 
 

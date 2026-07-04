@@ -3,10 +3,7 @@
 See "unit tests"
 # Immediate TODOs
 * Make IO module
-	* distributed memory, Shared file, shared disk, distributed disk
-		* review AI sketches
-	* Docstrings
-		* use case of load into cache, then get local
+	* unit tests
 * Execution module
 	* move task arrangement here
 	* can do essentially sequential execution
@@ -24,27 +21,23 @@ See "unit tests"
 	* POSBR truth comparison broken
 	* mie series expressions on wikipedia
 	* mie python
-* MPI support
-	* Distributed Objects and RPCs
-		* Pyro and Ray
+* MPI & OOC support
+	* Warning: Disconnected Cache & Storage in DataStoreDistributedMemory
+		* When a process requests a key owned by another process, the owner serves the request in _load_implementation by fetching directly from its local storage:
+			`self.comm.send( self.local_storage[k], recver )`
+		* However, if the owner process itself recently modified k via collective_put_many, the updated value resides in the owner's cache (self._cache) as a dirty entry and has not yet been flushed to self.local_storage. The requester will therefore receive stale data or encounter a KeyError.
+		* Need to make sure that all processes have the latest values in local storage, not just in cache. A potential fix is to flush all dirty entries to local storage before sending them to other processes. This could be done in _load_implementation by adding a loop that iterates over all keys in the cache and flushes any dirty entries to local storage.
+	* Warning: Memory Exhaustion with Pickling 10s of GB
+		* All three backends serialize and deserialize Python objects using pickle.dumps and pickle.loads. For the developer's target workload of objects sized 10s of GB, running pickle.dumps on a 20+ GB object requires allocating another contiguous 20 GB block of system memory to hold the serialized bytes object. This will trigger massive memory overhead, thrashing, and likely Out-Of-Memory (OOM) failures.
+		* Fix: Pickle Protocol 5 Out-of-Band Buffers
+			* If the objects are heterogeneous Python structures (e.g., nested dicts/classes holding large arrays) and you must use pickle, you should use Pickle Protocol 5 (introduced in Python 3.8), which supports out-of-band serialization of buffers.
+			* The Fix: Extract the large memory buffers (like NumPy arrays) out-of-band during the pickling process to prevent them from being copied into the main pickle byte stream.
+			* May need 'big' versions of send/recv
+	* Future feature: Reusable/persistant data stores
+		* Add 'mode' argument to constructors to open file as 'append' or 'read'
+		* Add ability to save and reload object and its metadata
 	* C/C++ compatibility
 		* requires build against Python's mpi
-	* Which DAG to use?
-		* Dask
-		* Ray
-		* Spark
-		* home brew something
-			* Simple BSP model
-			* Need to honor task dependencies
-			* Want to honor memory limits
-			* Want to honor task priorities
-	* Need "get task list" routines for GEMM, TRSM, GETRF
-	* Need hMatrix serialization routines
-* OOC support
-	* Which library to use for storage?
-		* HDF5
-	* Ideally data loading/unloading will be simple extension of generic task list execution routine
-	* Would like a caching layer
 * Basis functions
 	* unk -> domains -> pts mapping
 	* Generic integrator
