@@ -5,6 +5,7 @@ from collections import namedtuple, OrderedDict
 import pickle
 import h5py
 import shelve
+import hashlib
 
 
 # attended SC23,25 and am evaluating IO systems for an application upgrade
@@ -36,9 +37,9 @@ class DataStoreBase :
 
     def collective_load_many( self, keys ):
         """
-	    Load multiple keys into the cache. Values can be accessed via get_loaded().
-		This is a collective operation that must be called by all processes.
-	    """
+        Load multiple keys into the cache. Values can be accessed via get_loaded().
+        This is a collective operation that must be called by all processes.
+        """
         if len(keys) > self._capacity:
             raise ValueError(f"Cannot cache {len(keys)} objects with capacity limit of {self._capacity}")
         
@@ -101,7 +102,7 @@ class DataStoreBase :
         # may  ensure keys are unique (cannot put from multiple procs simultaneously)
         # must service requests from other processes
         # see if the value is the same size (if that matters)
-        #	handle it if that matters
+        #    handle it if that matters
         pass
     
     def evict( self, n ):
@@ -158,9 +159,9 @@ class DataStoreDistributedMemory(DataStoreBase) :
         self.local_storage = {}
         
         
-    def _get_owner_rank(self, key) -> int:
+    def _get_owner_rank(self, key: str) -> int:
         """Determine which process owns a given key using consistent hashing."""
-        key_hash = hash(key)
+        key_hash = int(hashlib.md5(key.encode()).hexdigest(), 16)
         return key_hash % self.comm.size
     
 
@@ -172,11 +173,11 @@ class DataStoreDistributedMemory(DataStoreBase) :
         loaded = {}
         requests = []
         for k in keys:
-        	owner = self._get_owner_rank( k )
-        	if owner == self.comm.rank :
-        		loaded[k] = self.local_storage[k]
-        	else:
-        		requests.append( (k, owner, self.comm.rank) )
+            owner = self._get_owner_rank( k )
+            if owner == self.comm.rank :
+                loaded[k] = self.local_storage[k]
+            else:
+                requests.append( (k, owner, self.comm.rank) )
         
         all_requests = self.comm.allgather( requests )
         all_requests = [ r for l in all_requests for r in l ]
@@ -184,10 +185,10 @@ class DataStoreDistributedMemory(DataStoreBase) :
         # TODO sort all_requests to minimize blocking
         
         for k, sender, recver in all_requests:
-        	if self.comm.rank == sender :
-        		self.comm.send( self.local_storage[k], recver )
-        	elif self.comm.rank == recver:
-        		loaded[k] = self.comm.recv( source=sender )
+            if self.comm.rank == sender :
+                self.comm.send( self.local_storage[k], recver )
+            elif self.comm.rank == recver:
+                loaded[k] = self.comm.recv( source=sender )
         
         return loaded
     
@@ -200,28 +201,31 @@ class DataStoreDistributedMemory(DataStoreBase) :
         
         requests = []
         for k, v in keys_vals.items():
-        	owner = self._get_owner_rank( k )
-        	if owner == self.comm.rank :
-        		self.local_storage[k] = v
-        	else:
-        		requests.append( (k, self.comm.rank, owner) )
+            owner = self._get_owner_rank( k )
+            if owner == self.comm.rank :
+                self.local_storage[k] = v
+            else:
+                requests.append( (k, self.comm.rank, owner) )
         
         all_requests = self.comm.allgather( requests )
         all_requests = [ r for l in all_requests for r in l ]
         
         # TODO sort all_requests to minimize blocking
+        print(self.comm.rank,all_requests)
         
         recvd_keys = set()
         for k, sender, recver in all_requests:
         
-        	if k in recvd_keys:
-        		raise ValueError(f"key {k} appears in multiple processes")
-        	recvd_keys.add(k)
+            if self.comm.rank == sender :
+                self.comm.send( keys_vals[k], recver )
+            elif self.comm.rank == recver:
+                # check for duplicates
+                if k in recvd_keys:
+                    raise ValueError(f"key {k} appears in multiple processes")
+                recvd_keys.add(k)
+                self.local_storage[k] = self.comm.recv( source=sender )
         
-        	if self.comm.rank == sender :
-        		self.comm.send( keys_vals[k], recver )
-        	elif self.comm.rank == recver:
-        		self.local_storage[k] = self.comm.recv( source=sender )
+        print(self.comm.rank,recvd_keys)
 
 
 

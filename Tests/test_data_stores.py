@@ -174,6 +174,7 @@ def test_duplicate_put_error():
     # All processes try to put the same key collectively
     with pytest.raises(ValueError, match="appears in multiple processes"):
         store.collective_put_many({"shared_key": comm.rank})
+        store.flush_cache()
 
 
 # XXX this functionality has not yet been implemented
@@ -322,7 +323,7 @@ def test_max_object_size_enforced():
     
     # Put an object that exceeds max_object_size limit
     with pytest.raises(ValueError, match="too large"):
-        store.collective_put_many({"large_key": "x" * 100})
+        store.collective_put_many({f"large_key_{my_rank}": "x" * 100})
         store.flush_cache()
         
     store.close()

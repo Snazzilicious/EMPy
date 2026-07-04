@@ -3,7 +3,16 @@
 See "unit tests"
 # Immediate TODOs
 * Make IO module
+	* possibly duplicate key check should be at outer layer...
 	* unit tests
+		* ensure all have all functionality tested
+		* try more cycles of puts and gets
+		* try more disparate numbers of keys on each proc
+		* cache size is 0
+		* organize tests into groups
+			* no mpi
+			* mpi 1 or more procs
+			* mpi 2 or more procs
 * Execution module
 	* move task arrangement here
 	* can do essentially sequential execution
