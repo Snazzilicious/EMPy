@@ -103,8 +103,86 @@ class DataStoreBase :
         self.evict( len(self._cache) )
         
 
-class DataStoreDistributedMemory :
-    pass
+class DataStoreDistributedMemory(DataStoreBase) :
+    """
+    Storage backend using distributed memory with cross-process communication.
+    Each process maintains its own local storage, but can access data from
+    other processes via MPI communication. Keys are distributed across processes
+    using consistent hashing.
+    """
+    
+    def __init__(self, comm, capacity=5):
+        """
+        Initialize distributed memory backend.
+        
+        Args:
+            comm: MPI communicator (required for cross-process access)
+            num_processes: Total number of processes
+        """
+        super().__init__(capacity)
+        self.comm = comm
+        self.local_storage = {}
+        
+        
+    def _get_owner_rank(self, key) -> int:
+        """Determine which process owns a given key using consistent hashing."""
+        key_hash = hash(key)
+        return key_hash % self.comm.size
+    
+
+    def _load_implementation( self, keys: set ):
+        
+        loaded = {}
+        requests = []
+        for k in keys:
+        	owner = self._get_owner_rank( k )
+        	if owner == self.comm.rank :
+        		loaded[k] = self.local_data[k]
+        	else:
+        		requests.append( (k, owner, self.comm.rank) )
+        
+        all_requests = self.comm.allgather( requests )
+        all_requests = [ r for l in all_requests for r in l ]
+        
+        # TODO sort all_requests to minimize blocking
+        
+        for k, sender, recver in all_requests:
+        	if self.comm.rank == sender :
+        		self.comm.send( self.local_storage[k], recver )
+        	elif self.comm.rank == recver
+        		loaded[k] = self.comm.send( source=sender )
+        
+        return loaded
+    
+
+    def _put_implementation( self, keys_vals ):
+        
+        requests = []
+        for k, v in keys_vals.items():
+        	owner = self._get_owner_rank( k )
+        	if owner == self.comm.rank :
+        		self.local_data[k] = v
+        	else:
+        		requests.append( (k, self.comm.rank, owner) )
+        
+        all_requests = self.comm.allgather( requests )
+        all_requests = [ r for l in all_requests for r in l ]
+        
+        # TODO sort all_requests to minimize blocking
+        
+        recvd_keys = []
+        for k, sender, recver in all_requests:
+        
+        	if k in recvd_keys:
+        		raise ValueError(f"key {key} appears in multiple processes")
+        	recvd_keys.append(k)
+        
+        	if self.comm.rank == sender :
+        		self.comm.send( keys_vals[k], recver )
+        	elif self.comm.rank == recver
+        		self.local_storage[k] = self.comm.send( source=sender )
+        
+
 
 class DataStoreMPIIO(DataStoreBase) :
     """
@@ -239,7 +317,7 @@ class DataStoreHDF5(DataStoreBase) :
         return safe_key
 
     
-    def _load_implementation( self, keys ):
+    def _load_implementation( self, keys : set ):
         loaded = {}
         for key in keys:
             dataset_name = self._get_dataset_name(key)
