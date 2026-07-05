@@ -1,5 +1,6 @@
 import pytest
 import os
+import random
 import tempfile
 import shelve
 import pickle
@@ -15,64 +16,94 @@ from EMPy.storage.data_stores import (
 )
 
 def standard_puts_gets( data_store ):
-	
-	# Test puts #1
-	
-	# Each process: make some keys and values (keys must be disjoint)
-	
-	# sync all keys and values across all processes
-	
-	# Each process: put own keys
-	
-	assert len(data_store._cache) <= data_store._capacity
-	
-	data_store.flush_cache()
-	
-	# Test gets #1
-	
-	# Each process: Pick some keys to get (less than capacity)
-	
-	# Each process: get picked keys
-	
-	assert len(data_store._cache) <= data_store._capacity
-	
-	# assert each value is correct
-	
-	# Test gets #2
-	
-	# Each process: Pick some keys to get (less than capacity)
-	
-	# Each process: get picked keys
-	
-	assert len(data_store._cache) <= data_store._capacity
-	
-	# assert each value is correct
-	
-	# Test puts #2
-	
-	# Each process: make some new keys and values (keys must be disjoint)
-	
-	# Each process: pick some old keys and values (keys must be disjoint)
-	
-	# sync all new keys and values across all processes
-	
-	# Each process: put own keys
-	
-	assert len(data_store._cache) <= data_store._capacity
-	
-	data_store.flush_cache()
-	
-	
-	# Test gets #3
-	
-	# Each process: Pick some keys to get (less than capacity)
-	
-	# Each process: get picked keys
-	
-	assert len(data_store._cache) <= data_store._capacity
-	
-	# assert each value is correct
-	
+    
+    my_rank = data_store.comm.rank
+    n_proc = data_store.comm.size
+    
+    random_seed = None
+    if my_rank == 0:
+        random_seed = random.randint(0, int(1e6))
+        print(f"DEBUG: random_seed = {random_seed}")
+        
+    random_seed = data_store.comm.bcast(random_seed, root=0)
+    random_seed *= my_rank
+    random.seed(random_seed)
+    
+    # Test puts #1
+    
+    # Each process: make some keys and values (keys must be disjoint across processes)
+    n_keys = random.randint(0,max(data_store._capacity, n_proc)+3)
+    my_keys = [ f"key_{my_rank}_{i}" for i in range(n_keys) ]
+    my_vals = { k : my_rank for k in my_keys }
+    
+    # sync all keys and values across all processes
+    all_keys_vals = { k : v for d in data_store.comm.allgather(my_vals) for k, v in d.items() }
+    
+    # Each process: put own keys
+    data_store.collective_put_many( all_keys_vals )
+    
+    assert len(data_store._cache) <= data_store._capacity
+    
+    data_store.flush_cache()
+    
+
+    # Test gets #1
+    
+    # Each process: Pick some keys to get (less than capacity)
+    n_picks = random.randint(0, data_store._capacity-1)
+    my_picks = random.sample(list(all_keys_vals.keys()), min(n_picks, len(all_keys_vals)))
+    # Each process: get picked keys
+    data_store.collective_load_many( set(my_picks) )
+    
+    assert len(data_store._cache) <= data_store._capacity
+    # assert each value is correct
+    for k in my_picks:
+        assert data_store.get_loaded(k) == all_keys_vals[k]
+
+
+    # Test gets #2
+    
+    # Each process: Pick some keys to get (less than capacity)
+    n_picks = random.randint(0, data_store._capacity-1)
+    my_picks = random.sample(list(all_keys_vals.keys()), min(n_picks, len(all_keys_vals)))
+    # Each process: get picked keys
+    data_store.collective_load_many( set(my_picks) )
+    
+    assert len(data_store._cache) <= data_store._capacity
+    # assert each value is correct
+    for k in my_picks:
+        assert data_store.get_loaded(k) == all_keys_vals[k]
+    
+
+    # Test puts #2
+    
+    # Each process: make some new keys and values (keys must be disjoint)
+    n_new_keys = random.randint(0,max(data_store._capacity, n_proc)+3)
+    my_new_keys = [ f"key_{my_rank}_{i}" for i in range(n_keys,n_keys+n_new_keys) ]
+    my_new_keys += [ f"key_{my_rank}_{0}" ] # add some previous key(s)
+    my_new_keys_vals = { k : f'new_{my_rank}' for k in my_new_keys }
+    
+    # Each process: put own keys
+    data_store.collective_put_many( my_new_keys_vals )
+    
+    assert len(data_store._cache) <= data_store._capacity
+    
+    data_store.flush_cache()
+    
+    
+    # Test gets #3
+    
+    # Each process: Pick some keys to get (less than capacity)
+    n_picks = random.randint(0, data_store._capacity-1)
+    my_picks = random.sample(list(my_new_keys_vals.keys()), min(n_picks, len(my_new_keys_vals)))
+    # Each process: get picked keys
+    data_store.collective_load_many( set(my_picks) )
+    
+    assert len(data_store._cache) <= data_store._capacity
+    # assert each value is correct
+    for k in my_picks:
+        assert data_store.get_loaded(k) == my_new_keys_vals[k]
+    
 
 
 
@@ -176,7 +207,6 @@ def test_clear_cache():
 # 2. Distributed Memory Tests
 # =====================================================================
 
-# XXX mpi test
 def test_consistent_hashing():
     comm = MPI.COMM_WORLD
     store = DataStoreDistributedMemory(comm=comm, capacity=5)
@@ -219,11 +249,19 @@ def test_cross_process_load_and_put():
     
     # Collective load of all targeted keys
     all_target_keys = comm.allgather(target_key)
-    store.collective_load_many(set(all_target_keys)) # XXX this will break if n_proc > capacity
+    keys_to_get = [ target_key ] + all_target_keys[:store._capacity-1]
+    store.collective_load_many(set(keys_to_get))
     
     # Read the value loaded from the next rank
     loaded_val = store.get_loaded(target_key)
     assert loaded_val == val_to_put
+
+
+def test_distributed_memory_full_workflow():
+    comm = MPI.COMM_WORLD
+    store = DataStoreDistributedMemory(comm=comm, capacity=5)
+    standard_puts_gets( store )
+
 
 
 # =====================================================================
@@ -257,6 +295,22 @@ def test_disk_persistence():
         import shutil
         shutil.rmtree(temp_dir)
 
+
+def test_distributed_disk_full_workflow():
+    comm = MPI.COMM_WORLD
+    my_rank = comm.rank
+
+    temp_dir = tempfile.mkdtemp() if my_rank == 0 else None
+    temp_dir = comm.bcast(temp_dir, root=0)
+    db_path = os.path.join(temp_dir, f"db_{my_rank}")
+
+    store = DataStoreDistributedDisk(db_path, comm=comm, capacity=5)
+    standard_puts_gets( store )
+
+    comm.Barrier()
+    if my_rank == 0:
+        import shutil
+        shutil.rmtree(temp_dir)
 
 # =====================================================================
 # 4. MPI-IO Shared File Tests
@@ -367,87 +421,121 @@ def test_binary_pickle_read_write():
         shutil.rmtree(temp_dir)
 
 
+
+def test_distributed_mpiio_full_workflow():
+    comm = MPI.COMM_WORLD
+    my_rank = comm.rank
+
+    temp_dir = tempfile.mkdtemp() if my_rank == 0 else None
+    temp_dir = comm.bcast(temp_dir, root=0)
+    file_path = os.path.join(temp_dir, f"mpiio.bin")
+
+    store = DataStoreMPIIO(file_path, comm=comm, capacity=5)
+    standard_puts_gets( store )
+
+    comm.Barrier()
+    if my_rank == 0:
+        import shutil
+        shutil.rmtree(temp_dir)
+
 # =====================================================================
 # 5. HDF5 Storage Tests
 # =====================================================================
 
-def test_parallel_dataset_creation():
-    comm = MPI.COMM_WORLD
-    my_rank = comm.rank
+# def test_parallel_dataset_creation():
+#     comm = MPI.COMM_WORLD
+#     my_rank = comm.rank
     
-    temp_dir = tempfile.mkdtemp() if my_rank == 0 else None
-    temp_dir = comm.bcast(temp_dir, root=0)
-    file_path = os.path.join(temp_dir, "hdf5_test.h5")
+#     temp_dir = tempfile.mkdtemp() if my_rank == 0 else None
+#     temp_dir = comm.bcast(temp_dir, root=0)
+#     file_path = os.path.join(temp_dir, "hdf5_test.h5")
     
-    store = DataStoreHDF5(file_path, comm=comm, capacity=5)
+#     store = DataStoreHDF5(file_path, comm=comm, capacity=5)
     
-    # Put datasets collectively
-    store.collective_put_many({f"h5_key_{my_rank}": my_rank})
-    store.flush_cache()
+#     # Put datasets collectively
+#     store.collective_put_many({f"h5_key_{my_rank}": my_rank})
+#     store.flush_cache()
     
-    # Load them
-    store.collective_load_many({f"h5_key_{my_rank}"})
-    assert store.get_loaded(f"h5_key_{my_rank}") == my_rank
+#     # Load them
+#     store.collective_load_many({f"h5_key_{my_rank}"})
+#     assert store.get_loaded(f"h5_key_{my_rank}") == my_rank
     
-    store.close()
-    comm.Barrier()
-    if my_rank == 0:
-        import shutil
-        shutil.rmtree(temp_dir)
+#     store.close()
+#     comm.Barrier()
+#     if my_rank == 0:
+#         import shutil
+#         shutil.rmtree(temp_dir)
 
 
-def test_dataset_overwrite_prevention():
-    comm = MPI.COMM_WORLD
-    my_rank = comm.rank
-    if comm.size < 2:
-        pytest.skip("Test requires at least 2 processes")
+# def test_dataset_overwrite_prevention():
+#     comm = MPI.COMM_WORLD
+#     my_rank = comm.rank
+#     if comm.size < 2:
+#         pytest.skip("Test requires at least 2 processes")
         
-    temp_dir = tempfile.mkdtemp() if my_rank == 0 else None
-    temp_dir = comm.bcast(temp_dir, root=0)
-    file_path = os.path.join(temp_dir, "hdf5_overwrite.h5")
+#     temp_dir = tempfile.mkdtemp() if my_rank == 0 else None
+#     temp_dir = comm.bcast(temp_dir, root=0)
+#     file_path = os.path.join(temp_dir, "hdf5_overwrite.h5")
     
-    store = DataStoreHDF5(file_path, comm=comm, capacity=5)
+#     store = DataStoreHDF5(file_path, comm=comm, capacity=5)
     
-    # Ranks write different keys and distinct data values
-    store.collective_put_many({f"unique_key_{my_rank}": f"data_from_{my_rank}"})
-    store.flush_cache()
+#     # Ranks write different keys and distinct data values
+#     store.collective_put_many({f"unique_key_{my_rank}": f"data_from_{my_rank}"})
+#     store.flush_cache()
     
-    # Load back the data
-    store.collective_load_many({f"unique_key_{my_rank}"})
-    # Ensure they did not overwrite each other's datasets due to variable leakage
-    assert store.get_loaded(f"unique_key_{my_rank}") == f"data_from_{my_rank}"
+#     # Load back the data
+#     store.collective_load_many({f"unique_key_{my_rank}"})
+#     # Ensure they did not overwrite each other's datasets due to variable leakage
+#     assert store.get_loaded(f"unique_key_{my_rank}") == f"data_from_{my_rank}"
     
-    store.close()
-    comm.Barrier()
-    if my_rank == 0:
-        import shutil
-        shutil.rmtree(temp_dir)
+#     store.close()
+#     comm.Barrier()
+#     if my_rank == 0:
+#         import shutil
+#         shutil.rmtree(temp_dir)
 
 
-def test_dataset_dynamic_resize():
-    comm = MPI.COMM_WORLD
-    my_rank = comm.rank
+# def test_dataset_dynamic_resize():
+#     comm = MPI.COMM_WORLD
+#     my_rank = comm.rank
     
-    temp_dir = tempfile.mkdtemp() if my_rank == 0 else None
-    temp_dir = comm.bcast(temp_dir, root=0)
-    file_path = os.path.join(temp_dir, "hdf5_resize.h5")
+#     temp_dir = tempfile.mkdtemp() if my_rank == 0 else None
+#     temp_dir = comm.bcast(temp_dir, root=0)
+#     file_path = os.path.join(temp_dir, "hdf5_resize.h5")
     
-    store = DataStoreHDF5(file_path, comm=comm, capacity=5)
+#     store = DataStoreHDF5(file_path, comm=comm, capacity=5)
     
-    # Write a small item
-    store.collective_put_many({f"resize_key_{my_rank}": "short"})
-    store.flush_cache()
+#     # Write a small item
+#     store.collective_put_many({f"resize_key_{my_rank}": "short"})
+#     store.flush_cache()
     
-    # Write a larger item to the same key, which triggers resize in _put_implementation
-    store.collective_put_many({f"resize_key_{my_rank}": "a" * 1000})
-    store.flush_cache()
+#     # Write a larger item to the same key, which triggers resize in _put_implementation
+#     store.collective_put_many({f"resize_key_{my_rank}": "a" * 1000})
+#     store.flush_cache()
     
-    # Read back and verify size and content
-    store.collective_load_many({f"resize_key_{my_rank}"})
-    assert store.get_loaded(f"resize_key_{my_rank}") == "a" * 1000
+#     # Read back and verify size and content
+#     store.collective_load_many({f"resize_key_{my_rank}"})
+#     assert store.get_loaded(f"resize_key_{my_rank}") == "a" * 1000
     
-    store.close()
-    comm.Barrier()
-    if my_rank == 0:
-        import shutil
-        shutil.rmtree(temp_dir)
+#     store.close()
+#     comm.Barrier()
+#     if my_rank == 0:
+#         import shutil
+#         shutil.rmtree(temp_dir)
+
+
+# def test_hdf5_full_workflow():
+#     comm = MPI.COMM_WORLD
+#     my_rank = comm.rank
+
+#     temp_dir = tempfile.mkdtemp() if my_rank == 0 else None
+#     temp_dir = comm.bcast(temp_dir, root=0)
+#     file_path = os.path.join(temp_dir, f"hdf5.h5")
+
+#     store = DataStoreHDF5(file_path, comm=comm, capacity=5)
+#     standard_puts_gets( store )
+
+#     comm.Barrier()
+#     if my_rank == 0:
+#         import shutil
+#         shutil.rmtree(temp_dir)

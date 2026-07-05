@@ -306,8 +306,8 @@ class DataStoreMPIIO(DataStoreBase) :
         # make new offset entries for new keys, leave size unknown for now
         for key in all_keys:
             if not key in self.offsets:
-        		self.offsets[k] = (self.next_offset, None)
-            	self.next_offset += self.max_object_size
+                self.offsets[key] = (self.next_offset, None)
+                self.next_offset += self.max_object_size
         
         # write my keys
         new_sizes={}
