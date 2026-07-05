@@ -125,7 +125,6 @@ class DataStoreBase :
         This is a collective operation - must be called by all processes.
         """
         self._put_implementation( { k : e.value for k, e in self._cache.items() if e.dirty } )
-        
         # mark clean
         for k,e in self._cache.items():
             self._cache[k] = self.CacheEntry( e.value, False )
@@ -212,16 +211,10 @@ class DataStoreDistributedMemory(DataStoreBase) :
         
         # TODO sort all_requests to minimize blocking
         
-        recvd_keys = set()
         for k, sender, recver in all_requests:
-        
             if self.comm.rank == sender :
                 self.comm.send( keys_vals[k], recver )
             elif self.comm.rank == recver:
-                # check for duplicates
-                if k in recvd_keys:
-                    raise ValueError(f"key {k} appears in multiple processes")
-                recvd_keys.add(k)
                 self.local_storage[k] = self.comm.recv( source=sender )
         
 
@@ -304,28 +297,18 @@ class DataStoreMPIIO(DataStoreBase) :
         """
         # get all keys from all processes
         all_keys = self.comm.allgather( [k for k in keys_vals] )
-        all_keys = [ k for l in all_keys for k in l ]
-        # throw an error if any key appears on multiple processes
-        if len(set(all_keys)) != len(all_keys):
-            raise ValueError("Duplicate keys found in collective put")
         
-        # sort into new and old keys
-        prexisting_keys = []
-        new_keys = []
-        for key in all_keys:
-            if key in self.offsets:
-                prexisting_keys.append(key)
-            else:
-                new_keys.append(key)
+        num_collective_writes = max([ len(l) for l in all_keys ])
+        num_adtl_writes = num_collective_writes - len(keys_vals)
+        
+        all_keys = [ k for l in all_keys for k in l ]
         
         # make new offset entries for new keys, leave size unknown for now
-        for k in new_keys:
-            self.offsets[k] = (self.next_offset, None)
-            self.next_offset += self.max_object_size
+        for key in all_keys:
+            if not key in self.offsets:
+        		self.offsets[k] = (self.next_offset, None)
+            	self.next_offset += self.max_object_size
         
-        num_collective_writes = len(all_keys)
-        num_adtl_writes = num_collective_writes - len(keys_vals)
-
         # write my keys
         new_sizes={}
         for k in keys_vals:
@@ -420,9 +403,6 @@ class DataStoreHDF5(DataStoreBase) :
             for op_rank, (key, size) in enumerate(all_ops):
                 if size == -1:
                     continue
-
-                if key in keys_vals and op_rank != self.comm.rank:
-                    raise ValueError(f"key {key} appears in multiple processes {op_rank} and {self.comm.rank}")
 
                 dset_name = self._get_dataset_name(key)
                 if dset_name in self.dset_group:
