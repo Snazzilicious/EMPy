@@ -2,16 +2,6 @@
 
 See "unit tests"
 # Immediate TODOs
-* Make IO module
-	* unit tests
-		* ensure all have all functionality tested
-		* try more cycles of puts and gets
-		* try more disparate numbers of keys on each proc
-		* cache size is 0
-		* organize tests into groups
-			* no mpi
-			* mpi 1 or more procs
-			* mpi 2 or more procs
 * Execution module
 	* move task arrangement here
 	* can do essentially sequential execution
@@ -64,7 +54,6 @@ See "unit tests"
 	* consider kwargs for additional, basis-specific parameters
 * Remove 'Util' from module names
 * Unit tests
-	* data stores
 	* OOChMatrix
 		* fill
 		* GEMM
@@ -123,6 +112,9 @@ See "unit tests"
 * POSBR
 	* `const` iterators
 	* `const` methods in Ray interfaces
+* data_stores
+	* DAOS based store
+	* Pickle Protcol 5
 * ReWrite Stars
 	* hMath
 		* Might want to add sparse matrices to hMatrix
