@@ -3,7 +3,6 @@
 See "unit tests"
 # Immediate TODOs
 * Make IO module
-	* possibly duplicate key check should be at outer layer...
 	* unit tests
 		* ensure all have all functionality tested
 		* try more cycles of puts and gets
@@ -41,6 +40,7 @@ See "unit tests"
 		* Fix: Pickle Protocol 5 Out-of-Band Buffers
 			* If the objects are heterogeneous Python structures (e.g., nested dicts/classes holding large arrays) and you must use pickle, you should use Pickle Protocol 5 (introduced in Python 3.8), which supports out-of-band serialization of buffers.
 			* The Fix: Extract the large memory buffers (like NumPy arrays) out-of-band during the pickling process to prevent them from being copied into the main pickle byte stream.
+			* should then manually copy to persistant io buffer
 			* May need 'big' versions of send/recv
 	* Future feature: Reusable/persistant data stores
 		* Add 'mode' argument to constructors to open file as 'append' or 'read'

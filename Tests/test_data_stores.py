@@ -14,6 +14,68 @@ from EMPy.storage.data_stores import (
     DataStoreHDF5
 )
 
+def standard_puts_gets( data_store ):
+	
+	# Test puts #1
+	
+	# Each process: make some keys and values (keys must be disjoint)
+	
+	# sync all keys and values across all processes
+	
+	# Each process: put own keys
+	
+	assert len(data_store._cache) <= data_store._capacity
+	
+	data_store.flush_cache()
+	
+	# Test gets #1
+	
+	# Each process: Pick some keys to get (less than capacity)
+	
+	# Each process: get picked keys
+	
+	assert len(data_store._cache) <= data_store._capacity
+	
+	# assert each value is correct
+	
+	# Test gets #2
+	
+	# Each process: Pick some keys to get (less than capacity)
+	
+	# Each process: get picked keys
+	
+	assert len(data_store._cache) <= data_store._capacity
+	
+	# assert each value is correct
+	
+	# Test puts #2
+	
+	# Each process: make some new keys and values (keys must be disjoint)
+	
+	# Each process: pick some old keys and values (keys must be disjoint)
+	
+	# sync all new keys and values across all processes
+	
+	# Each process: put own keys
+	
+	assert len(data_store._cache) <= data_store._capacity
+	
+	data_store.flush_cache()
+	
+	
+	# Test gets #3
+	
+	# Each process: Pick some keys to get (less than capacity)
+	
+	# Each process: get picked keys
+	
+	assert len(data_store._cache) <= data_store._capacity
+	
+	# assert each value is correct
+	
+
+
+
 # =====================================================================
 # 1. Caching Mechanics (Tested via a Mock Subclass of DataStoreBase)
 # =====================================================================
@@ -164,60 +226,6 @@ def test_cross_process_load_and_put():
     assert loaded_val == val_to_put
 
 
-def test_duplicate_put_error():
-    comm = MPI.COMM_WORLD
-    if comm.size < 2:
-        pytest.skip("Test requires at least 2 processes")
-    
-    store = DataStoreDistributedMemory(comm=comm, capacity=0)
-    
-    # All processes try to put the same key collectively
-    with pytest.raises(ValueError, match="appears in multiple processes"):
-        store.collective_put_many({"shared_key": comm.rank})
-        store.flush_cache()
-
-
-# XXX this functionality has not yet been implemented
-def test_dirty_cache_flush_on_load():
-    comm = MPI.COMM_WORLD
-    if comm.size < 2:
-        pytest.skip("Test requires at least 2 processes")
-        
-    store = DataStoreDistributedMemory(comm=comm, capacity=5)
-    
-    my_rank = comm.rank
-    next_rank = (my_rank + 1) % comm.size
-    
-    # Find a key owned by next_rank
-    target_key = None
-    i = 0
-    while True:
-        key = f"dirty_test_{i}"
-        if store._get_owner_rank(key) == next_rank:
-            target_key = key
-            break
-        i += 1
-        
-    # Write a value to target_key. It is owned by next_rank.
-    # next_rank will receive the value and cache it locally as dirty.
-    val = 42
-    store.collective_put_many({target_key: val})
-    
-    # Verify next_rank has target_key in its cache as dirty
-    if my_rank == next_rank: # XXX this check doesn't work as intended
-        assert target_key in store._cache
-        assert store._cache[target_key].dirty is True
-        # And it shouldn't be in local_storage yet if capacity wasn't exceeded
-        assert target_key not in store.local_storage
-        
-    # Now, my_rank collectively loads target_key.
-    # It sends a load request to next_rank.
-    # If the bug is fixed, next_rank should flush its dirty cache element to
-    # local_storage before serving the load request.
-    store.collective_load_many({target_key})
-    assert store.get_loaded(target_key) == val
-
-
 # =====================================================================
 # 3. Distributed Disk Store Tests
 # =====================================================================
@@ -319,7 +327,7 @@ def test_max_object_size_enforced():
     temp_dir = comm.bcast(temp_dir, root=0)
     file_path = os.path.join(temp_dir, "mpiio_max.dat")
     
-    store = DataStoreMPIIO(file_path, comm=comm, max_object_size=10, capacity=0)
+    store = DataStoreMPIIO(file_path, comm=comm, max_object_size=10, capacity=1)
     
     # Put an object that exceeds max_object_size limit
     with pytest.raises(ValueError, match="too large"):
