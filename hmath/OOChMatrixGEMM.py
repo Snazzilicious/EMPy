@@ -10,7 +10,7 @@ class OOChMatrixGEMMTask :
         self.C = C
         
     def required_data_keys( self ):
-        return { self.A.get_leaf_data_key() : 'r', self.B.get_leaf_data_key() : 'r', self.C.get_leaf_data_key() : 'rw' }
+        return set([ self.A.get_leaf_data_key(), self.B.get_leaf_data_key(), self.C.get_leaf_data_key() ])
     
     def __call__( self, data_store ):
     
@@ -19,6 +19,9 @@ class OOChMatrixGEMMTask :
         C = self.C.get_leaf_data( data_store )
     
         hMatrixGEMM( self.alpha, A, B, C )
+        
+        return { self.C.get_leaf_data_key() : C }
+
 
 # can run this on master then broadcast task list to run - have to match iterators up to hMatrix
 # or run on all processes identically

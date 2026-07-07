@@ -14,10 +14,14 @@ def execute_OOC_task_list( task_graph, data_store ):
 			data_store.collective_load_many( data_needs )
 			
 			# do operation
-			task( data_store )
+			data_to_put = task( data_store )
+			
+			# put modified operands
+			data_store.collective_put_many( data_to_put )
 		
 		for _ in range(len(my_tasks),n_tasks):
-			# help get all operands
+			# help get and put all operands
 			data_store.collective_load_many( {} )
+			data_store.collective_put_many( {} )
 
-	data_store.clear() # XXX
+		data_store.flush_cache()

@@ -12,7 +12,7 @@ class OOChMatrixTRSMTask :
         self.B = B
         
     def required_data_keys( self ):
-        return { self.p.get_leaf_data_key() : 'r', self.A.get_leaf_data_key() : 'r', self.B.get_leaf_data_key() : 'rw' }
+        return set([ self.p.get_leaf_data_key(), self.A.get_leaf_data_key(), self.B.get_leaf_data_key() ])
     
     def __call__( self, data_store ):
     
@@ -22,7 +22,10 @@ class OOChMatrixTRSMTask :
         A = self.A.get_leaf_data( data_store )
         B = self.B.get_leaf_data( data_store )
     
-        hMatrixGEMM( self.alpha, A, B, C )
+        hMatrixTRSM( self.side, self.uplo, p, A, B )
+        
+        return { self.B.get_leaf_data_key() : B }
+
 
 
 def OOChMatrixTRSM( side, uplo, piv, A, B ):

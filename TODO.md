@@ -5,11 +5,29 @@ See "unit tests"
 * Execution module
 	* move task arrangement here
 	* can do essentially sequential execution
+	* Tests
 * Routines
 	* Fill
-	* GEMM - need to arrange
+		* update compression printout
+		* add arrange
+		* pass through settings arguments
+		* Tests
+	* GEMM
+		* add arrange
+		* separate out task queueing
+		* Include execution when task list gets too big
+		* pass through settings arguments
+		* Tests
 	* TRSM
+		* add arrange
+		* separate out task queueing
+		* Include execution when task list gets too big
+		* pass through settings arguments
+		* Tests
 	* GETRF
+		* add arrange
+		* pass through settings arguments
+		* Tests
 
 # Grand TODOs
 * Untabbify
@@ -32,6 +50,7 @@ See "unit tests"
 			* The Fix: Extract the large memory buffers (like NumPy arrays) out-of-band during the pickling process to prevent them from being copied into the main pickle byte stream.
 			* should then manually copy to persistant io buffer
 			* May need 'big' versions of send/recv
+		* Try: wrapping a persistant buffer in a BytesIO object to dump/load to/from without reallocating.
 	* Future feature: Reusable/persistant data stores
 		* Add 'mode' argument to constructors to open file as 'append' or 'read'
 		* Add ability to save and reload object and its metadata

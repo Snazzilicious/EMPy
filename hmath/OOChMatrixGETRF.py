@@ -9,7 +9,7 @@ class OOChMatrixGETRFTask :
         self.A = A
         
     def required_data_keys( self ):
-        return { self.p.get_leaf_data_key() : 'rw', self.A.get_leaf_data_key() : 'rw' }
+        return set([ self.p.get_leaf_data_key(), self.A.get_leaf_data_key() ])
     
     def __call__( self, data_store ):
     
@@ -19,6 +19,9 @@ class OOChMatrixGETRFTask :
         A = self.A.get_leaf_data( data_store )
     
         hMatrixGETRF( p, A )
+        
+        return { self.p.get_leaf_data_key() : p_hmat, self.A.get_leaf_data_key() : A }
+
 	
 
 
