@@ -78,6 +78,6 @@ def OOChMatrixGEMM( alpha, A, B, C, data_store, max_rank=None, tol=1e-5, max_tas
 
 
 def arrange_OOC_GEMM_tasklist( tasks, data_store ):
-	# 1 sort by node of C
-	# 2 organize by owner of node of C
+    # 1 sort by node of C
+    # 2 organize by owner of node of C
     
