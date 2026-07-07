@@ -89,6 +89,7 @@ See "unit tests"
 * EFIE filler
 * Docstrings
 	* hMatrix(Base) - need to review
+		* OOChMatrix workflow w/ data_store
 	* Inputs - need to review
 	* IPO - admissiblity evaluator
 * Slicable base class

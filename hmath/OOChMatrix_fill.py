@@ -11,7 +11,7 @@ class OOChMatrixFillTask :
         self.F = F
         
     def required_data_keys( self ):
-        return { self.A.get_leaf_data_key() : 'w' }
+        return set([ self.A.get_leaf_data_key() ])
     
     def __call__( self, data_store ):
     
@@ -20,7 +20,7 @@ class OOChMatrixFillTask :
     
         hMatrixFill( A, self.F )
         
-        return A
+        return { self.A.get_leaf_data_key() : A }
 
 
 
