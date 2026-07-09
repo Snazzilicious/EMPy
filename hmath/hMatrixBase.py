@@ -139,29 +139,19 @@ class HBlock:
 
 
 
-class TreeIteratorBase:
-    """A handle representing a specific block in the H-matrix tree.
+class BlockViewBase:
+    """A view representing a specific block (HBlock) in the H-matrix tree.
 
-    Wraps an :class:`HBlock` and a reference to the owning matrix so that
-    method calls can be forwarded. Any attribute not directly defined here
-    is transparently forwarded to the parent matrix with ``self`` passed as
-    the first argument.
-
-    Parameters
-    ----------
-    parent_matrix : hMatrixBase subclass
-        The matrix that owns this node.
-    block : HBlock
-        The block this iterator points to.
+    Binds the HBlock to its parent matrix context so that data and tree
+    operations can be resolved correctly.
     """
-
     def __init__( self, parent_matrix, block ):
         self._parent_matrix = parent_matrix
         self._block = block
 
     @property
     def shape( self ):
-        return self._parent_matrix.shape( self )
+        return self._block.shape
 
     @property
     def dtype( self ):
@@ -170,37 +160,68 @@ class TreeIteratorBase:
     def min_block_size( self ):
         return self._parent_matrix.min_block_size()
 
+    def block_type( self ):
+        return self._block.btype
+
+    def get_row_bounds( self ):
+        return self._parent_matrix.get_row_bounds( self )
+
+    def get_col_bounds( self ):
+        return self._parent_matrix.get_col_bounds( self )
+
+    def slice( self, row_begin, row_end, col_begin, col_end ):
+        return self._parent_matrix.slice( self, row_begin, row_end, col_begin, col_end )
+
+    def partition( self, row_parts, col_parts ):
+        self._parent_matrix.partition( self, row_parts, col_parts )
+
+    def children_shape( self ):
+        return self._parent_matrix.children_shape( self )
+
+    def get_child( self, i, j ):
+        return self._parent_matrix.get_child( self, i, j )
+
+    def insert_dense( self, D=None ):
+        self._parent_matrix.insert_dense( self, D )
+
+    def insert_lowrank( self, L=None, R=None ):
+        self._parent_matrix.insert_lowrank( self, L, R )
+
+    def get_dense_data( self ):
+        return self._parent_matrix.get_dense_data( self )
+
+    def get_lowrank_data( self ):
+        return self._parent_matrix.get_lowrank_data( self )
+
+    def rank( self ):
+        return self._parent_matrix.rank( self )
+
+    def insert_leaf_key( self, key=None ):
+        self._parent_matrix.insert_leaf_key( self, key )
+
+    def get_leaf_data_key( self ):
+        return self._parent_matrix.get_leaf_data_key( self )
+
+    def get_leaf_data( self, data_store ):
+        return self._parent_matrix.get_leaf_data( self, data_store )
+
     def __getitem__( self, key ):
         (nr,nc) = self.shape
         row_begin, row_end, col_begin, col_end = parse_slice_key( key, nr, nc )
         return self.slice( row_begin, row_end, col_begin, col_end )
 
-    # pass self to corresponding method of _parent_matrix
-    def __getattr__( self, attr ):
-        return lambda *args, **kwargs : getattr( self._parent_matrix, attr )( self, *args, **kwargs )
+
+# Maintain TreeIteratorBase as an alias for compatibility and subclass bindings
+TreeIteratorBase = BlockViewBase
 
 
 
 class SliceBase:
-    """A sub-matrix view of a hierarchical node.
+    """A sub-matrix view of a hierarchical block or another slice.
 
-    This class represents a sliced region (sub-matrix) of a parent hierarchical
-    node (either a `TreeIterator` or another `Slice`). It provides the same
-    interface as a standard H-matrix node, including shape, dtype, block type,
-    and boundary/slicing methods, mapping them to coordinates relative to the slice.
-
-    Parameters
-    ----------
-    parent_node : TreeIterator
-        The parent node from which this sub-matrix is sliced.
-    row_begin : int
-        The starting row index of this slice relative to the parent.
-    row_end : int
-        The ending row index of this slice relative to the parent.
-    col_begin : int
-        The starting column index of this slice relative to the parent.
-    col_end : int
-        The ending column index of this slice relative to the parent.
+    Provides a read-only subset view. Delegated operations like shape,
+    bounds, and slicing are mapped relative to the slice. Mutation methods
+    are deliberately not defined to fail cleanly via AttributeError.
     """
     def __init__( self, parent_node, row_begin, row_end, col_begin, col_end ):
         self._parent_node = parent_node
@@ -214,11 +235,20 @@ class SliceBase:
 
     @property
     def shape( self ):
-        return ( self._row_end-self._row_begin, self._col_end-self._col_begin )
+        return ( self._row_end - self._row_begin, self._col_end - self._col_begin )
 
     @property
     def dtype( self ):
         return self._parent_node.dtype
+
+    def min_block_size( self ):
+        return self._parent_node.min_block_size()
+
+    def block_type( self ):
+        return self._parent_node.block_type()
+
+    def rank( self ):
+        return self._parent_node.rank()
 
     def get_row_bounds( self ):
         parent_bounds = self._parent_node.get_row_bounds()
@@ -230,11 +260,6 @@ class SliceBase:
         bounds = np.array( [self._col_begin] + [i for i in parent_bounds if self._col_begin < i < self._col_end] + [self._col_end], dtype=np.uint64 )
         return bounds - self._col_begin
 
-    def __getitem__( self, key ):
-        (nr,nc) = self.shape
-        row_begin, row_end, col_begin, col_end = parse_slice_key( key, nr, nc )
-        return self.slice( row_begin, row_end, col_begin, col_end )
-
     def slice( self, row_begin, row_end, col_begin, col_end ):
         row_begin += self._row_begin
         row_end += self._row_begin
@@ -242,17 +267,10 @@ class SliceBase:
         col_end += self._col_begin
         return self._parent_node.slice( row_begin, row_end, col_begin, col_end )
 
-    _prohibited_attributes = [
-        "partition",
-        "children_shape",
-        "get_child"
-    ]
-
-    # pass self to corresponding method of _parent_node
-    def __getattr__( self, attr ):
-        if attr in self._prohibited_attributes:
-            raise AttributeError(f"Cannot access attribute '{attr}' from a Slice object.")
-        return lambda *args, **kwargs : getattr( self._parent_node, attr )( *args, **kwargs )
+    def __getitem__( self, key ):
+        (nr,nc) = self.shape
+        row_begin, row_end, col_begin, col_end = parse_slice_key( key, nr, nc )
+        return self.slice( row_begin, row_end, col_begin, col_end )
 
 
 

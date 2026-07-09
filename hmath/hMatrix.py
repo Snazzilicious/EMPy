@@ -26,29 +26,9 @@ class Slice(SliceBase) :
 
     This class represents a sliced region (sub-matrix) of a parent hierarchical
     node (either a `TreeIterator` or another `Slice`). It provides the same
-    interface as a standard H-matrix node, including shape, dtype, block type,
-    and boundary/slicing methods, mapping them to coordinates relative to the slice.
-
-    Parameters
-    ----------
-    parent_matrix : TreeIterator or Slice
-        The parent node or slice from which this sub-matrix is sliced.
-    row_begin : int
-        The starting row index of this slice relative to the parent.
-    row_end : int
-        The ending row index of this slice relative to the parent.
-    col_begin : int
-        The starting column index of this slice relative to the parent.
-    col_end : int
-        The ending column index of this slice relative to the parent.
+    interface as a standard H-matrix node, mapping them to coordinates relative
+    to the slice.
     """
-
-    # insert_dense / insert_lowrank mutate the tree and must not be
-    # called on a view — use node.get_parent().insert_* instead.
-    _prohibited_attributes = SliceBase._prohibited_attributes + [
-        "insert_dense",
-        "insert_lowrank",
-    ]
 
     def get_dense_data( self ):
         D = self._parent_node.get_dense_data()

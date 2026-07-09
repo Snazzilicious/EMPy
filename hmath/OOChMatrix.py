@@ -6,12 +6,7 @@ class Slice(SliceBase):
     """A sub-matrix view of an OOChMatrix node.
 
     Extends :class:`~hMatrixBase.SliceBase` to add OOC-aware leaf data retrieval.
-    Mutation methods (``insert_leaf_key``) are prohibited on slices.
     """
-
-    _prohibited_attributes = SliceBase._prohibited_attributes + [
-        "insert_leaf_key",
-    ]
 
     def get_leaf_data( self, data_store ):
         hmat = self._parent_node.get_leaf_data( data_store )
