@@ -415,29 +415,6 @@ def test_hMatrixGETRF_1():
 	assert np.allclose( tru_dense_x, dense_x )
 
 
-def test_slice_prohibited_methods():
-	A = hmath.hMatrix(20, 20, 5)
-	s = A[0:10, 0:10]
-	
-	prohibited = [
-		"partition",
-		"children_shape",
-		"get_child",
-		"insert_matrix",
-		"insert_dense",
-		"insert_lowrank",
-		"remove_matrix"
-	]
-	
-	for attr in prohibited:
-		with pytest.raises(AttributeError, match=f"Cannot access attribute '{attr}' from a Slice object."):
-			getattr(s, attr)
-
-	# Test that allowed attributes/methods do not raise AttributeError
-	assert s.shape == (10, 10)
-	assert s.dtype == A.dtype
-	assert s.get_parent() is not None
-	assert callable(s.get_dense_data)
 
 
 

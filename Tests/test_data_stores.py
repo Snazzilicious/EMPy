@@ -19,6 +19,7 @@ def standard_puts_gets( data_store ):
     
     my_rank = data_store.comm.rank
     n_proc = data_store.comm.size
+    capacity = data_store._capacity
     
     random_seed = None
     if my_rank == 0:
@@ -28,81 +29,74 @@ def standard_puts_gets( data_store ):
     random_seed = data_store.comm.bcast(random_seed, root=0)
     random_seed *= my_rank
     random.seed(random_seed)
+
+    # Make master list of keys and vals
+    n_keys = (capacity+2)*n_proc + n_proc//2
+    all_keys_vals = { str(i) : i for i in range(n_keys) }
+    
     
     # Test puts #1
-    
-    # Each process: make some keys and values (keys must be disjoint across processes)
-    n_keys = random.randint(0,max(data_store._capacity, n_proc)+3)
-    my_keys = [ f"key_{my_rank}_{i}" for i in range(n_keys) ]
-    my_vals = { k : my_rank for k in my_keys }
-    
-    # sync all keys and values across all processes
-    all_keys_vals = { k : v for d in data_store.comm.allgather(my_vals) for k, v in d.items() }
-    
     # Each process: put own keys
-    data_store.collective_put_many( all_keys_vals )
-    
-    assert len(data_store._cache) <= data_store._capacity
-    
+    my_keys_vals = { str(i) : all_keys_vals[str(i)] for i in range(my_rank,n_keys,n_proc) }
+    data_store.collective_put_many( my_keys_vals )
+    assert len(data_store._cache) <= capacity
     data_store.flush_cache()
     
 
     # Test gets #1
     
-    # Each process: Pick some keys to get (less than capacity)
-    n_picks = random.randint(0, data_store._capacity-1)
-    my_picks = random.sample(list(all_keys_vals.keys()), min(n_picks, len(all_keys_vals)))
     # Each process: get picked keys
-    data_store.collective_load_many( set(my_picks) )
+    my_keys = [ str(i) for i in range( my_rank*capacity, (my_rank+1)*capacity ) ]
+    data_store.collective_load_many( set(my_keys) )
     
-    assert len(data_store._cache) <= data_store._capacity
+    assert len(data_store._cache) <= capacity
     # assert each value is correct
-    for k in my_picks:
+    for k in my_keys:
         assert data_store.get_loaded(k) == all_keys_vals[k]
 
 
     # Test gets #2
     
-    # Each process: Pick some keys to get (less than capacity)
-    n_picks = random.randint(0, data_store._capacity-1)
-    my_picks = random.sample(list(all_keys_vals.keys()), min(n_picks, len(all_keys_vals)))
     # Each process: get picked keys
-    data_store.collective_load_many( set(my_picks) )
+    my_keys = [ str(i) for i in range( min( my_rank, capacity ) ) ]
+    data_store.collective_load_many( set(my_keys) )
     
-    assert len(data_store._cache) <= data_store._capacity
+    assert len(data_store._cache) <= capacity
     # assert each value is correct
-    for k in my_picks:
+    for k in my_keys:
         assert data_store.get_loaded(k) == all_keys_vals[k]
     
 
     # Test puts #2
-    
-    # Each process: make some new keys and values (keys must be disjoint)
-    n_new_keys = random.randint(0,max(data_store._capacity, n_proc)+3)
-    my_new_keys = [ f"key_{my_rank}_{i}" for i in range(n_keys,n_keys+n_new_keys) ]
-    my_new_keys += [ f"key_{my_rank}_{0}" ] # add some previous key(s)
-    my_new_keys_vals = { k : f'new_{my_rank}' for k in my_new_keys }
-    
+
+    # Update some keys' values and add new key-val pairs
+    n_adtl_keys = 2*n_proc
+    all_keys_vals.update({ str(i) : i+10 for i in range(n_keys//2,n_keys) })
+    all_keys_vals.update({ str(i) : i+10 for i in range(n_keys,n_keys+2*n_proc) })
+    n_keys += n_adtl_keys
+
+
     # Each process: put own keys
+    n_my_keys = ( n_keys // n_proc ) + int( my_rank < ( n_keys % n_proc ) )
+    my_first_key = my_rank * ( n_keys // n_proc ) + min( my_rank, ( n_keys % n_proc ) )
+    my_end_key = my_first_key + n_my_keys
+    my_new_keys_vals = { str(i) : all_keys_vals[str(i)] for i in range(my_first_key,my_end_key) }
+
     data_store.collective_put_many( my_new_keys_vals )
-    
     assert len(data_store._cache) <= data_store._capacity
-    
     data_store.flush_cache()
     
     
     # Test gets #3
     
-    # Each process: Pick some keys to get (less than capacity)
-    n_picks = random.randint(0, data_store._capacity-1)
-    my_picks = random.sample(list(my_new_keys_vals.keys()), min(n_picks, len(my_new_keys_vals)))
     # Each process: get picked keys
-    data_store.collective_load_many( set(my_picks) )
+    my_keys = [ str(i) for i in range( my_rank+1, n_keys, (n_keys // capacity)+1 ) ]
+    data_store.collective_load_many( set(my_keys) )
     
-    assert len(data_store._cache) <= data_store._capacity
+    assert len(data_store._cache) <= capacity
     # assert each value is correct
-    for k in my_picks:
-        assert data_store.get_loaded(k) == my_new_keys_vals[k]
+    for k in my_keys:
+        assert data_store.get_loaded(k) == all_keys_vals[k]
     
 
 
@@ -113,7 +107,7 @@ def standard_puts_gets( data_store ):
 
 class MockLocalStore(DataStoreBase):
     def __init__(self, capacity=5):
-        super().__init__(capacity)
+        super().__init__(capacity=capacity)
         self.storage = {}
 
     def _load_implementation(self, keys):
@@ -156,6 +150,10 @@ def test_lru_eviction_order():
 
 
 def test_dirty_tracking_on_put():
+    comm = MPI.COMM_WORLD
+    if comm.size > 1:
+        pytest.skip("Test only runs with 1 process")
+
     store = MockLocalStore(capacity=3)
     # Put 'a' and 'b'. They should be in cache and marked dirty.
     store.collective_put_many({"a": 10, "b": 20})
@@ -176,6 +174,9 @@ def test_dirty_tracking_on_put():
 
 
 def test_flush_cache():
+    comm = MPI.COMM_WORLD
+    if comm.size > 1:
+        pytest.skip("Test only runs with 1 process")
     store = MockLocalStore(capacity=3)
     store.collective_put_many({"a": 100, "b": 200})
     
@@ -192,6 +193,9 @@ def test_flush_cache():
 
 
 def test_clear_cache():
+    comm = MPI.COMM_WORLD
+    if comm.size > 1:
+        pytest.skip("Test only runs with 1 process")
     store = MockLocalStore(capacity=3)
     store.collective_put_many({"a": 1000, "b": 2000})
     
@@ -214,7 +218,7 @@ def test_consistent_hashing():
     # Consistent hashing should yield the same owner rank for all processes
     keys = ["key_one", "key_two", "key_three", "another_key", "test_key"]
     for key in keys:
-        owner_from_current_rank = store._get_owner_rank(key)
+        owner_from_current_rank = store.owner_rank(key)
         # Allgather to ensure all processes got the same result
         owners = comm.allgather(owner_from_current_rank)
         assert len(set(owners)) == 1
@@ -237,7 +241,7 @@ def test_cross_process_load_and_put():
     i = 0
     while True:
         key = f"key_{i}"
-        if store._get_owner_rank(key) == next_rank:
+        if store.owner_rank(key) == next_rank:
             target_key = key
             break
         i += 1
@@ -437,6 +441,43 @@ def test_distributed_mpiio_full_workflow():
     if my_rank == 0:
         import shutil
         shutil.rmtree(temp_dir)
+
+
+def test_try_to_bypass_cache():
+    comm = MPI.COMM_WORLD
+    my_rank = comm.rank
+    if comm.size < 2:
+        pytest.skip("Test requires at least 2 processes")
+
+    temp_dir = tempfile.mkdtemp() if my_rank == 0 else None
+    temp_dir = comm.bcast(temp_dir, root=0)
+    file_path = os.path.join(temp_dir, f"mpiio.bin")
+
+    store = DataStoreMPIIO(file_path, comm=comm, capacity=5)
+    
+    if my_rank == 0:
+        store.collective_put_many( { "key" : 1 } )
+    else:
+        store.collective_put_many({})
+    store.flush_cache()
+
+    
+    if my_rank == 1:
+        store.collective_put_many( { "key" : 2 } )
+    else:
+        store.collective_put_many({})
+    store.flush_cache()
+
+    store.collective_load_many( ["key"] )
+
+    assert store.get_loaded( "key" ) == 2
+
+    comm.Barrier()
+    if my_rank == 0:
+        import shutil
+        shutil.rmtree(temp_dir)
+
+
 
 # =====================================================================
 # 5. HDF5 Storage Tests

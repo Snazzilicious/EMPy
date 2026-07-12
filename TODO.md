@@ -2,15 +2,8 @@
 
 See "unit tests"
 # Immediate TODOs
-* Execution module
-	* move task arrangement here
-	* can do essentially sequential execution
-	* Tests
 * Routines
 	* Fill
-		* update compression printout
-		* add arrange
-		* pass through settings arguments
 		* Tests
 	* GEMM
 		* add arrange
@@ -28,6 +21,7 @@ See "unit tests"
 		* add arrange
 		* pass through settings arguments
 		* Tests
+	* Review unified execution framework
 
 # Grand TODOs
 * Untabbify
@@ -73,6 +67,11 @@ See "unit tests"
 	* consider kwargs for additional, basis-specific parameters
 * Remove 'Util' from module names
 * Unit tests
+	* Clean up MPI
+		* only print results on master somehow?
+		* Mark / skip tests based on # of MPI
+			* skip MFIE fill test
+		* Want to be able to run all "MPI" tests with one command
 	* OOChMatrix
 		* fill
 		* GEMM
@@ -92,6 +91,15 @@ See "unit tests"
 		* OOChMatrix workflow w/ data_store
 	* Inputs - need to review
 	* IPO - admissiblity evaluator
+* hmath improvements
+	* Generic traversal algorithms
+	* Use visitor model for single-tree traversals
+		* Clustering
+		* Fill
+	* move subtree methods to hMatrix
+		* extract subtree
+		* estimate subtree size
+	* Use manual stack or true recursion consistently
 * Slicable base class
 	* for matrices
 	* support strided access?

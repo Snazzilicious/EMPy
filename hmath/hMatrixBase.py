@@ -65,8 +65,7 @@ class TreeIteratorBase :
 
     This class serves as a pointer to a specific node within the H-matrix tree.
     It contains a reference to the parent `hMatrix` and the index of the node.
-    Any calls to methods not directly defined on `TreeIterator` are forwarded
-    automatically to the parent `hMatrix`, passing the iterator as the first argument.
+    Provides explicit delegation methods to the parent hMatrix.
 
     Parameters
     ----------
@@ -75,6 +74,8 @@ class TreeIteratorBase :
     node_index : int
         The internal index of the node within the parent matrix's tree structure.
     """
+    __slots__ = ['_parent_matrix', '_node_index']
+    
     def __init__( self, parent_matrix, node_index ):
         self._parent_matrix = parent_matrix
         self._node_index = node_index
@@ -94,10 +95,28 @@ class TreeIteratorBase :
         (nr,nc) = self.shape
         row_begin, row_end, col_begin, col_end = parse_slice_key( key, nr, nc )
         return self.slice( row_begin, row_end, col_begin, col_end )
-
-    # pass self to corresponding method of _parent_matrix
-    def __getattr__( self, attr ):
-        return lambda *args, **kwargs : getattr( self._parent_matrix, attr )( self, *args, **kwargs )
+    
+    # Explicit delegation methods
+    def block_type( self ):
+        return self._parent_matrix.block_type( self )
+    
+    def partition( self, row_parts, col_parts ):
+        return self._parent_matrix.partition( self, row_parts, col_parts )
+    
+    def children_shape( self ):
+        return self._parent_matrix.children_shape( self )
+    
+    def get_child( self, i, j ):
+        return self._parent_matrix.get_child( self, i, j )
+    
+    def get_row_bounds( self ):
+        return self._parent_matrix.get_row_bounds( self )
+    
+    def get_col_bounds( self ):
+        return self._parent_matrix.get_col_bounds( self )
+    
+    def slice( self, row_begin, row_end, col_begin, col_end ):
+        return self._parent_matrix.slice( self, row_begin, row_end, col_begin, col_end )
 
 
 
@@ -122,6 +141,8 @@ class SliceBase :
     col_end : int
         The ending column index of this slice relative to the parent.
     """
+    __slots__ = ['_parent_node', '_row_begin', '_row_end', '_col_begin', '_col_end']
+    
     def __init__( self, parent_node, row_begin, row_end, col_begin, col_end ):
         self._parent_node = parent_node
         self._row_begin = row_begin
@@ -139,6 +160,12 @@ class SliceBase :
     @property
     def dtype( self ):
         return self._parent_node.dtype
+    
+    def min_block_size( self ):
+        return self._parent_node.min_block_size()
+    
+    def block_type( self ):
+        return self._parent_node.block_type()
     
     def get_row_bounds( self ):
         parent_bounds = self._parent_node.get_row_bounds()
@@ -161,18 +188,6 @@ class SliceBase :
         col_begin += self._col_begin
         col_end += self._col_begin
         return self._parent_node.slice( row_begin, row_end, col_begin, col_end )
-    
-    _prohibited_attributes = [
-        "partition",
-        "children_shape",
-        "get_child"
-    ]
-
-    # pass self to corresponding method of _parent_node
-    def __getattr__( self, attr ):
-        if attr in self._prohibited_attributes:
-            raise AttributeError(f"Cannot access attribute '{attr}' from a Slice object.")
-        return lambda *args, **kwargs : getattr( self._parent_node, attr )( *args, **kwargs )
 
 
 
@@ -200,6 +215,9 @@ class hMatrixBase:
         self._connectivity = [None]
         self._types = ["Zero"]
         self._shapes = [ (n_rows,n_cols) ]
+
+        self._objects = []
+        self._free_object_inds=[]
     
     """Instance methods
     """
@@ -462,6 +480,26 @@ class hMatrixBase:
                 node = self.get_child( node, row_block, col_block )
             
         return self.Slice( node, row_begin, row_end, col_begin, col_end )
+
+
+    """ Payload managment
+    """
+    def _insert_object( self, obj ):
+        
+        if len(self._free_object_inds) > 0 :
+            ind = self._free_object_inds.pop(0)
+            self._objects[ind] = obj
+        else:
+            ind = len(self._objects)
+            self._objects.append(obj)
+        return ind
+    
+    def _remove_object( self, ind ):
+        self._objects[ind] = None
+        self._free_object_inds.append(ind)
+    
+    def _get_object( self, ind ):
+        return self._objects[ind]
 
 
 

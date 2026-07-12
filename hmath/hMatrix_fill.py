@@ -272,5 +272,5 @@ def hMatrixFill( A, F, tol=1e-5, max_rank=None ):
         else :
             job_stack[0:0] = queue_H_fill( a, f )
     
-    print(f"H Matrix compression: {100.0-100.0*(n_elem / (nrows*ncols)):.2f} % - {n_elem} / {(nrows*ncols)} elements")
+    return n_elem
 
