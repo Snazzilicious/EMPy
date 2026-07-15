@@ -61,7 +61,10 @@ def OOChMatrixTRSM( side, uplo, piv, A, B ):
         job = job_stack.pop(0)
         
         if job[0] == "GEMM" :
-            # TODO
+            # TODO Need to append GEMM tasks to this task list
+            # May need to update OOChMatrixGEMM to allow this
+            # Consider if `tasks` being constructed uniquely per-process
+            # makes this easier
             a,b,c = job[1:]
             hMatrixGEMM( -1.0, a, b, c )
         
@@ -94,7 +97,10 @@ def OOChMatrixTRSM( side, uplo, piv, A, B ):
             else:
                 job_stack[0:0] = queue_H_TRSM( side, uplo, p, a, b )
     
+    # TODO arrange tasks so each process has a unique task graph
+    # Ideally minimize cache misses
     arranged_tasks = arrange_OOC_TRSM_tasklist( tasks, data_store )
+    
     execute_OOC_task_list( arranged_tasks, data_store )
 
 

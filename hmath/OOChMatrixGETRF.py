@@ -43,7 +43,7 @@ def OOChMatrixGETRF( piv, A ):
         job = job_stack.pop(0)
         
         if job[0] == "TRSM_GEMM" :
-            # TODO get these tasks lists
+            # TODO get these tasks lists some how
             p,a,b,c,d = job[1:]
             hMatrixTRSM( "L", "L", p, a, b )
             hMatrixTRSM( "R", "U", p, a, c )
@@ -71,6 +71,9 @@ def OOChMatrixGETRF( piv, A ):
             else:
                 job_stack[0:0] = queue_H_GETRF( p, a )
     
+    # TODO arrange tasks so each process has a unique task graph
+    # Ideally minimize cache misses
     arranged_tasks = arrange_OOC_GETRF_tasklist( tasks, data_store )
+    
     execute_OOC_task_list( arranged_tasks, data_store )
 

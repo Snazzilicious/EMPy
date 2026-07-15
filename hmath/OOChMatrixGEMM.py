@@ -73,7 +73,12 @@ def OOChMatrixGEMM( alpha, A, B, C, data_store, max_rank=None, tol=1e-5, max_tas
         else :
             job_stack[0:0] = queue_H_GEMM( a, b, c )
     
+    # TODO arrange tasks so each process has a unique task graph
+    # Ideally minimize cache misses
+    # Consider `tasks` being constructed by each process so 
+    # it doesn't need to be arranged/distributed here
     arranged_tasks = arrange_OOC_GEMM_tasklist( tasks, data_store )
+
     execute_OOC_task_list( arranged_tasks, data_store )
 
 
