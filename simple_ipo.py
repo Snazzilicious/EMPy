@@ -135,6 +135,8 @@ for type_string in observations:
 			xzxz_angles = np.vstack([ [x,z,x,z] for x,z in obs.angles ])
 		elif type_string == ep.Inputs.BistaticDescriptor.type_string:
 			xzxz_angles = np.vstack([ [ *(obs.incident_angles), x,z ] for x,z in obs.angles ])
++		elif type_string == ep.Inputs.TrajectoryDescriptor.type_string:
++			xzxz_angles = obs.angles
 		
 		angles_group = this_group.create_dataset( "angles", data=xzxz_angles )
 		angles_group.attrs["labels"] = np.bytes_("(x_angle_in, z_angle_in, x_angle_out, z_angle_out) in radians")
