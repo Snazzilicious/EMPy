@@ -290,7 +290,14 @@ class MonostaticDescriptor :
 		self.angles=xz_angles
 
 		excs = self.get_excitations()
-		self.exc_inds= { str(e) : i for i,e in enumerate(excs) }
+		
+		# Map each unique excitation to a list of its indices
+		self.exc_inds = {}
+		for i, e in enumerate(excs):
+			e_str = str(e)
+			if e_str not in self.exc_inds:
+				self.exc_inds[e_str] = []
+			self.exc_inds[e_str].append(i)
 
 
 	def to_dict( self ):
@@ -408,17 +415,17 @@ class MonostaticDescriptor :
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 
-		i = self.exc_inds[exc_str]
-		i_ang = i//2
-		i_coord = i%2
+		for i in self.exc_inds[exc_str]:
+			i_ang = i//2
+			i_coord = i%2
 
-		obs_x_ang, obs_z_ang = self.angles[ i_ang, : ]
-		obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
-		tmp_ff = fld_evaluator( obs_dir, k, J, pts, wts )
-		ff_x, ff_z = EM.projected_farfield( self.angles[i_ang,:].reshape((1,2)), tmp_ff.reshape((1,3)) )
+			obs_x_ang, obs_z_ang = self.angles[ i_ang, : ]
+			obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
+			tmp_ff = fld_evaluator( obs_dir, k, J, pts, wts )
+			ff_x, ff_z = EM.projected_farfield( self.angles[i_ang,:].reshape((1,2)), tmp_ff.reshape((1,3)) )
 
-		out[ i_ang, 2*i_coord + 0 ] += ff_x
-		out[ i_ang, 2*i_coord + 1 ] += ff_z
+			out[ i_ang, 2*i_coord + 0 ] += ff_x
+			out[ i_ang, 2*i_coord + 1 ] += ff_z
 
 		return out
 
@@ -746,7 +753,14 @@ class TrajectoryDescriptor :
 		self.angles=xzxz_angles
 
 		excs = self.get_excitations()
-		self.exc_inds= { str(e) : i for i,e in enumerate(excs) }
+		
+		# Map each unique excitation to a list of its indices
+		self.exc_inds = {}
+		for i, e in enumerate(excs):
+			e_str = str(e)
+			if e_str not in self.exc_inds:
+				self.exc_inds[e_str] = []
+			self.exc_inds[e_str].append(i)
 
 
 	def to_dict( self ):
@@ -766,8 +780,8 @@ class TrajectoryDescriptor :
 			"label" : self.label,
 			"in_x_angles" : list( np.rad2deg( self.angles[:,0] ) ),
 			"in_z_angles" : list( np.rad2deg( self.angles[:,1] ) ),
-			"out_x_angles" : list( np.rad2deg( self.angles[:,0] ) ),
-			"out_z_angles" : list( np.rad2deg( self.angles[:,1] ) ),
+			"out_x_angles" : list( np.rad2deg( self.angles[:,2] ) ),
+			"out_z_angles" : list( np.rad2deg( self.angles[:,3] ) ),
 			"angle_units" : "degrees"
 		}
 
@@ -882,17 +896,17 @@ class TrajectoryDescriptor :
 		if out is None:
 			out = np.zeros( (self.n_angles,4), dtype=np.complex128 )
 
-		i = self.exc_inds[exc_str]
-		i_ang = i//2
-		i_coord = i%2
+		for i in self.exc_inds[exc_str] :
+			i_ang = i//2
+			i_coord = i%2
 
-		obs_x_ang, obs_z_ang = self.angles[ i_ang, 2: ]
-		obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
-		tmp_ff = fld_evaluator( obs_dir, k, J, pts, wts )
-		ff_x, ff_z = EM.projected_farfield( self.angles[i_ang,:].reshape((1,2)), tmp_ff.reshape((1,3)) )
+			obs_x_ang, obs_z_ang = self.angles[ i_ang, 2: ]
+			obs_dir = Geometry.x_angle_z_angle_to_dir( obs_x_ang, obs_z_ang )
+			tmp_ff = fld_evaluator( obs_dir, k, J, pts, wts )
+			ff_x, ff_z = EM.projected_farfield( self.angles[i_ang,2:].reshape((1,2)), tmp_ff.reshape((1,3)) )
 
-		out[ i_ang, 2*i_coord + 0 ] += ff_x
-		out[ i_ang, 2*i_coord + 1 ] += ff_z
+			out[ i_ang, 2*i_coord + 0 ] += ff_x
+			out[ i_ang, 2*i_coord + 1 ] += ff_z
 
 		return out
 
@@ -933,7 +947,7 @@ def get_case_settings( user_inputs ):
 	return mesh_filename, freq, output
 
 
-valid_observation_types = { i.type_string : i for i in [ MonostaticDescriptor, BistaticDescriptor, SuperpositionDescriptor ] }
+valid_observation_types = { i.type_string : i for i in [ MonostaticDescriptor, BistaticDescriptor, TrajectoryDescriptor ] }
 
 def get_observations( user_inputs ):
 	"""Parse and instantiate all observation descriptors from an input dictionary.
