@@ -24,7 +24,7 @@ mesh_filename, freq, output = ep.Inputs.get_case_settings( user_inputs )
 
 # load mesh
 if args.mesh is not None:
-	mesh_filename = args.mesh
+    mesh_filename = args.mesh
 mesh = ep.Mesh.load_by_extension( mesh_filename )
 normals, v1s,v2s, areas = ep.Mesh.tri_basis_areas( mesh.vertices, mesh.tris )
 centroids = ep.Mesh.get_centroids( mesh.vertices, mesh.tris )
@@ -36,7 +36,7 @@ ep.Logging.stdout("Mesh Loaded")
 
 # Excitation params
 if args.frequency is not None:
-	freq = args.frequency
+    freq = args.frequency
 w = ep.EM.omega_from_Hz( freq )
 k = ep.EM.k_from_omega( w )
 
@@ -45,9 +45,9 @@ observations = ep.Inputs.get_observations( user_inputs )
 # Get unique excitations
 excitations={}
 for obs_type in observations:
-	for obs in observations[obs_type]:
-		for exc in obs.get_excitations():
-			excitations[ str(exc) ] = exc
+    for obs in observations[obs_type]:
+        for exc in obs.get_excitations():
+            excitations[ str(exc) ] = exc
 nrhs = len(excitations)
 
 
@@ -57,32 +57,32 @@ ep.Logging.stdout("Observations and Excitations Parsed")
 # construct impedance matrix
 M = np.identity( 2*n_faces, dtype=np.complex128 )
 for i in range(n_faces):
-	test_centroid = centroids[i].copy()
-	centroids[i] += 1 # to avoid divide by zero
-	_, dG = ep.EM.Helmholtz_G( test_centroid, centroids, k, compute_dG=True )
-	centroids[i,:] = test_centroid[:]
-	dG[i,:] = 0.0
-	
-	cross1 = np.cross( normals[i], np.cross( v1s, dG ) )
-	cross2 = np.cross( normals[i], np.cross( v2s, dG ) )
-	
-	row11 = 2 * cross1.dot( v1s[i] ) * areas
-	row12 = 2 * cross2.dot( v1s[i] ) * areas
-	row21 = 2 * cross1.dot( v2s[i] ) * areas
-	row22 = 2 * cross2.dot( v2s[i] ) * areas
-	
-	M[i,:n_faces] -= row11
-	M[i,n_faces:] -= row12
-	M[i+n_faces,:n_faces] -= row21
-	M[i+n_faces,n_faces:] -= row22
+    test_centroid = centroids[i].copy()
+    centroids[i] += 1 # to avoid divide by zero
+    _, dG = ep.EM.Helmholtz_G( test_centroid, centroids, k, compute_dG=True )
+    centroids[i,:] = test_centroid[:]
+    dG[i,:] = 0.0
+    
+    cross1 = np.cross( normals[i], np.cross( v1s, dG ) )
+    cross2 = np.cross( normals[i], np.cross( v2s, dG ) )
+    
+    row11 = 2 * cross1.dot( v1s[i] ) * areas
+    row12 = 2 * cross2.dot( v1s[i] ) * areas
+    row21 = 2 * cross1.dot( v2s[i] ) * areas
+    row22 = 2 * cross2.dot( v2s[i] ) * areas
+    
+    M[i,:n_faces] -= row11
+    M[i,n_faces:] -= row12
+    M[i+n_faces,:n_faces] -= row21
+    M[i+n_faces,n_faces:] -= row22
 
 # construct RHS
 b = np.zeros( (2*n_faces,nrhs), dtype=np.complex128 )
 for j,ename in enumerate(excitations):
-	n_cross_H = np.cross( normals, excitations[ename]( centroids, k ) )
-	
-	b[:n_faces,j] = 2 * np.vecdot( v1s, n_cross_H )
-	b[n_faces:,j] = 2 * np.vecdot( v2s, n_cross_H )
+    n_cross_H = np.cross( normals, excitations[ename]( centroids, k ) )
+    
+    b[:n_faces,j] = 2 * np.vecdot( v1s, n_cross_H )
+    b[n_faces:,j] = 2 * np.vecdot( v2s, n_cross_H )
 
 
 ep.Logging.stdout("Impedance matrix and RHS constructed")
@@ -97,19 +97,19 @@ ep.Logging.stdout("Solution computed")
 
 # Save currents to file
 if args.output is not None:
-	output = args.output
+    output = args.output
 
 from pathlib import Path
 if output is None:
-	output = "mfie_{0:s}_{1:.0f}Hz".format( Path(mesh_filename).stem, freq )
+    output = "mfie_{0:s}_{1:.0f}Hz".format( Path(mesh_filename).stem, freq )
 
 f = h5py.File( output+".h5", 'w' )
 
 current_group = f.create_group( "currents" )
 
 for j,ename in enumerate(excitations):
-	J = ( v1s.T * sol[:n_faces,j] + v2s.T * sol[n_faces:,j] ).T
-	current_group.create_dataset( ename, data=J )
+    J = ( v1s.T * sol[:n_faces,j] + v2s.T * sol[n_faces:,j] ).T
+    current_group.create_dataset( ename, data=J )
 
 
 ep.Logging.stdout("Solution saved")
@@ -117,23 +117,25 @@ ep.Logging.stdout("Solution saved")
 
 # Compute observables
 for type_string in observations:
-	type_group = f.create_group( type_string )
-	for obs in observations[ type_string ]:
-		this_group = type_group.create_group( obs.label )
-		
-		if type_string == ep.Inputs.MonostaticDescriptor.type_string:
-			xzxz_angles = np.vstack([ [x,z,x,z] for x,z in obs.angles ])
-		elif type_string == ep.Inputs.BistaticDescriptor.type_string:
-			xzxz_angles = np.vstack([ [ *(obs.incident_angles), x,z ] for x,z in obs.angles ])
-		
-		angles_group = this_group.create_dataset( "angles", data=xzxz_angles )
-		angles_group.attrs["labels"] = np.bytes_("(x_angle_in, z_angle_in, x_angle_out, z_angle_out) in radians")
-		
-		ffs = this_group.create_dataset( "farfield", (obs.n_angles,4), dtype=np.complex128 )
-		ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
-		
-		obs.compute_observation( k, current_group, centroids, areas, fld_type="H", out=ffs )
-		
+    type_group = f.create_group( type_string )
+    for obs in observations[ type_string ]:
+        this_group = type_group.create_group( obs.label )
+        
+        if type_string == ep.Inputs.MonostaticDescriptor.type_string:
+            xzxz_angles = np.vstack([ [x,z,x,z] for x,z in obs.angles ])
+        elif type_string == ep.Inputs.BistaticDescriptor.type_string:
+            xzxz_angles = np.vstack([ [ *(obs.incident_angles), x,z ] for x,z in obs.angles ])
+        elif type_string == ep.Inputs.TrajectoryDescriptor.type_string:
+            xzxz_angles = obs.angles
+        
+        angles_group = this_group.create_dataset( "angles", data=xzxz_angles )
+        angles_group.attrs["labels"] = np.bytes_("(x_angle_in, z_angle_in, x_angle_out, z_angle_out) in radians")
+        
+        ffs = this_group.create_dataset( "farfield", (obs.n_angles,4), dtype=np.complex128 )
+        ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
+        
+        obs.compute_observation( k, current_group, centroids, areas, fld_type="H", out=ffs )
+        
 
 
 f.close()
