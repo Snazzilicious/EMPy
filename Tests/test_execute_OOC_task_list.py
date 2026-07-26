@@ -21,7 +21,7 @@ To run these tests with MPI:
 
 import pytest
 from mpi4py import MPI
-from EMPy.execution.mpi_execution import execute_OOC_task_list
+from EMPy.execution import execute_OOC_task_list
 
 
 class MockTask:
