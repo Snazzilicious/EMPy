@@ -21,7 +21,8 @@ class DataStoreBase :
     """
     CacheEntry = namedtuple('Entry',['value','dirty'])
 
-    def __init__( self, capacity=5 ):
+    def __init__( self, comm=MPI.COMM_WORLD, capacity=5 ):
+        self.comm = comm
         self._cache = OrderedDict()
         self._capacity = capacity
         
@@ -40,6 +41,7 @@ class DataStoreBase :
         Load multiple keys into the cache. Values can be accessed via get_loaded().
         This is a collective operation that must be called by all processes.
         """
+
         if len(keys) > self._capacity:
             raise ValueError(f"Cannot cache {len(keys)} objects with capacity limit of {self._capacity}")
         
@@ -73,6 +75,27 @@ class DataStoreBase :
         This is a collective operation that must be called by all processes.
         Keys must be unique across all processes.
         """
+        # get all keys from all processes
+        all_keys = self.comm.allgather( [k for k in keys_vals] )
+        
+        # make sure each key shows up on at most 1 process
+        for i in range(self.comm.size):
+            if i == self.comm.rank:
+                continue
+            for k in all_keys[i]:
+                if k in keys_vals:
+                    raise ValueError(f"Key '{k}' shows up on multiple processes, {i} and {self.comm.rank}")
+
+                # eliminate any stale cached copies of newly put data
+                if k in self._cache:
+                    entry = self._cache[k]
+                    if entry.dirty:
+                        raise ValueError(f"Value for key '{k}' on process {self.comm.rank} not flushed before overwrite on process {i}")
+                    else:
+                        self._cache.move_to_end(k)
+                        self._cache.popitem(last=True)
+
+
         # find which keys are already in here
         not_in_cache = []
         for key, v in keys_vals.items():
@@ -135,6 +158,9 @@ class DataStoreBase :
         This is a collective operation - must be called by all processes.
         """
         self.evict( len(self._cache) )
+    
+    def owner_rank(self, key: str):
+        return None
         
 
 class DataStoreDistributedMemory(DataStoreBase) :
@@ -153,12 +179,11 @@ class DataStoreDistributedMemory(DataStoreBase) :
             comm: MPI communicator (required for cross-process access)
             num_processes: Total number of processes
         """
-        super().__init__(capacity)
-        self.comm = comm
+        super().__init__(comm,capacity)
         self.local_storage = {}
         
         
-    def _get_owner_rank(self, key: str) -> int:
+    def owner_rank(self, key: str) -> int:
         """Determine which process owns a given key using consistent hashing."""
         key_hash = int(hashlib.md5(key.encode()).hexdigest(), 16)
         return key_hash % self.comm.size
@@ -172,7 +197,7 @@ class DataStoreDistributedMemory(DataStoreBase) :
         loaded = {}
         requests = []
         for k in keys:
-            owner = self._get_owner_rank( k )
+            owner = self.owner_rank( k )
             if owner == self.comm.rank :
                 loaded[k] = self.local_storage[k]
             else:
@@ -200,7 +225,7 @@ class DataStoreDistributedMemory(DataStoreBase) :
         
         requests = []
         for k, v in keys_vals.items():
-            owner = self._get_owner_rank( k )
+            owner = self.owner_rank( k )
             if owner == self.comm.rank :
                 self.local_storage[k] = v
             else:
@@ -251,9 +276,8 @@ class DataStoreMPIIO(DataStoreBase) :
             max_object_size: Maximum size of an object (default: 1e9 bytes)
             capacity: Maximum number of objects to cache (default: 5)
         """
-        super().__init__(capacity)
+        super().__init__(comm,capacity)
         
-        self.comm = comm
         self.file_path = file_path
         self.max_object_size = max_object_size
         
@@ -349,9 +373,8 @@ class DataStoreHDF5(DataStoreBase) :
             comm: MPI communicator (required)
             capacity: Maximum number of objects to cache (default: 5)
         """
-        super().__init__(capacity)
+        super().__init__(comm,capacity)
         
-        self.comm = comm
         self.file_path = file_path
 
         self.h5file = h5py.File(file_path, 'w', driver='mpio', comm=comm)
