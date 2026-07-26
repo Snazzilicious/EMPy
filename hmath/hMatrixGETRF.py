@@ -39,7 +39,7 @@ def queue_H_GETRF( piv, A ):
     return jobs
 
 
-def hMatrixGETRF( piv, A ):
+def hMatrixGETRF( piv, A, max_rank=None, tol=1e-5 ):
 
     A = A[:,:]
     
@@ -59,9 +59,9 @@ def hMatrixGETRF( piv, A ):
         if job[0] == "TRSM_GEMM" :
         
             p,a,b,c,d = job[1:]
-            hMatrixTRSM( "L", "L", p, a, b )
-            hMatrixTRSM( "R", "U", p, a, c )
-            hMatrixGEMM( -1.0, c, b, d )
+            hMatrixTRSM( "L", "L", p, a, b, max_rank, tol )
+            hMatrixTRSM( "R", "U", p, a, c, max_rank, tol )
+            hMatrixGEMM( -1.0, c, b, d, max_rank, tol )
         
         else:
             p,a = job[1:]
@@ -80,7 +80,7 @@ def hMatrixGETRF( piv, A ):
                 
                 else : # Block is bigger than min_block_size and must be subdivided
                     wrapper = wrap_partition_dense( n, min_block_size, a )
-                    hMatrixGETRF( p, wrapper )
+                    hMatrixGETRF( p, wrapper, max_rank, tol )
                         
             # Invalid case
             elif type_a == "Zero" or type_a == "LowRank" :

@@ -1,15 +1,18 @@
 
-from .hMatrixGEMM import hMatrixTRSM, queue_H_TRSM
-from execution import execute_OOC_task_list
+from .OOChMatrixGEMM import get_arranged_OOChMatrixGEMM_task_list, get_task_owner
+from .hMatrixTRSM import hMatrixTRSM, queue_H_TRSM
+from EMPy.execution import execute_OOC_task_list
 
 
 class OOChMatrixTRSMTask :
-    def __init__( self, side, uplo, piv, A, B ):
+    def __init__( self, side, uplo, piv, A, B, max_rank=None, tol=1e-5 ):
         self.side = side
         self.uplo = uplo
         self.p = piv
         self.A = A
         self.B = B
+        self.max_rank = max_rank
+        self.tol = tol
         
     def required_data_keys( self ):
         return set([ self.p.get_leaf_data_key(), self.A.get_leaf_data_key(), self.B.get_leaf_data_key() ])
@@ -22,13 +25,13 @@ class OOChMatrixTRSMTask :
         A = self.A.get_leaf_data( data_store )
         B = self.B.get_leaf_data( data_store )
     
-        hMatrixTRSM( self.side, self.uplo, p, A, B )
+        hMatrixTRSM( self.side, self.uplo, p, A, B, self.max_rank, self.tol )
         
         return { self.B.get_leaf_data_key() : B }
 
 
 
-def OOChMatrixTRSM( side, uplo, piv, A, B ):
+def OOChMatrixTRSM( side, uplo, piv, A, B, data_store, max_rank=None, tol=1e-5 ):
 
     A = A[:,:]
     B = B[:,:]
@@ -54,6 +57,13 @@ def OOChMatrixTRSM( side, uplo, piv, A, B ):
     if ( side == "L" and B.shape[1] == 0 ) or ( side == "R" and B.shape[0] == 0 ):
         return
     
+    arranged_tasks = get_arranged_OOChMatrixTRSM_task_list()
+    
+    execute_OOC_task_list( arranged_tasks, data_store )
+
+
+def get_arranged_OOChMatrixTRSM_task_list(side, uplo, piv, A, B, data_store, max_rank=None, tol=1e-5):
+    arranged_tasks=[[]]
     
     job_stack = [ ( "TRSM", piv[:], A, B ) ]
     while len(job_stack) > 0 :
@@ -61,9 +71,10 @@ def OOChMatrixTRSM( side, uplo, piv, A, B ):
         job = job_stack.pop(0)
         
         if job[0] == "GEMM" :
-            # TODO
             a,b,c = job[1:]
-            hMatrixGEMM( -1.0, a, b, c )
+            gemm_task_graph = get_arranged_OOChMatrixGEMM_task_list( -1.0, a, b, c, max_rank, tol )
+            arranged_tasks.extend(gemm_task_graph)
+            arranged_tasks.append([])
         
         else:
             p,a,b = job[1:]
@@ -83,8 +94,9 @@ def OOChMatrixTRSM( side, uplo, piv, A, B ):
                 continue
             
             # Base case
-            if type_a == "H" and type_b != "H":
-                tasks.append([ OOChMatrixTRSMTask( side, uplo, p, a, b ) ])
+            if type_a != "H" and type_b != "H":
+                if get_task_owner( b.get_leaf_data_key(), data_store ) ==  data_store.comm.rank:
+                    arranged_tasks[-1].append( OOChMatrixTRSMTask( side, uplo, p, a, b, max_rank, tol ) )
                         
             # Invalid case
             elif type_a == "Zero" :
@@ -94,7 +106,5 @@ def OOChMatrixTRSM( side, uplo, piv, A, B ):
             else:
                 job_stack[0:0] = queue_H_TRSM( side, uplo, p, a, b )
     
-    arranged_tasks = arrange_OOC_TRSM_tasklist( tasks, data_store )
-    execute_OOC_task_list( arranged_tasks, data_store )
-
+    return arranged_tasks
 

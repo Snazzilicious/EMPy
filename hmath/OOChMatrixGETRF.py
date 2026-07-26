@@ -1,12 +1,16 @@
 
+from .OOChMatrixGEMM import get_arranged_OOChMatrixGEMM_task_list, get_task_owner
+from .OOChMatrixTRSM import get_arranged_OOChMatrixTRSM_task_list
 from .hMatrixGETRF import hMatrixGETRF, queue_H_GETRF
 from execution import execute_OOC_task_list
 
 
 class OOChMatrixGETRFTask :
-    def __init__( self, p, A ):
-        self.p = alpha
+    def __init__( self, p, A, max_rank=None, tol=1e-5 ):
+        self.p = p
         self.A = A
+        self.max_rank = max_rank
+        self.tol = tol
         
     def required_data_keys( self ):
         return set([ self.p.get_leaf_data_key(), self.A.get_leaf_data_key() ])
@@ -18,14 +22,14 @@ class OOChMatrixGETRFTask :
         
         A = self.A.get_leaf_data( data_store )
     
-        hMatrixGETRF( p, A )
+        hMatrixGETRF( p, A, self.max_rank, self.tol )
         
         return { self.p.get_leaf_data_key() : p_hmat, self.A.get_leaf_data_key() : A }
 
     
 
 
-def OOChMatrixGETRF( piv, A ):
+def OOChMatrixGETRF( piv, A, data_store, max_rank=None, tol=1e-5 ):
 
     A = A[:,:]
     
@@ -33,9 +37,9 @@ def OOChMatrixGETRF( piv, A ):
     if N != A.shape[1] :
         raise ValueError(f"Cannot factor non-square hMatrix {A.shape}")
     if len(piv) < N:
-        raise ValueError("piv not long enough {len(piv)}")
+        raise ValueError(f"piv not long enough {len(piv)}")
 
-    tasks=[]
+    arranged_tasks=[]
 
     job_stack = [ ( "GETRF", piv[:N], A ) ]
     while len(job_stack) > 0 :
@@ -43,11 +47,14 @@ def OOChMatrixGETRF( piv, A ):
         job = job_stack.pop(0)
         
         if job[0] == "TRSM_GEMM" :
-            # TODO get these tasks lists
             p,a,b,c,d = job[1:]
-            hMatrixTRSM( "L", "L", p, a, b )
-            hMatrixTRSM( "R", "U", p, a, c )
-            hMatrixGEMM( -1.0, c, b, d )
+            L_solve_task_graph = get_arranged_OOChMatrixTRSM_task_list( "L", "L", p, a, b, max_rank, tol )
+            U_solve_task_graph = get_arranged_OOChMatrixTRSM_task_list( "R", "U", p, a, c, max_rank, tol )
+            Schur_task_graph = get_arranged_OOChMatrixGEMM_task_list( -1.0, c, b, d, max_rank, tol )
+
+            arranged_tasks.extend( L_solve_task_graph )
+            arranged_tasks.extend( U_solve_task_graph )
+            arranged_tasks.extend( Schur_task_graph )
         
         else:
             p,a = job[1:]
@@ -61,7 +68,10 @@ def OOChMatrixGETRF( piv, A ):
             
             # Base case
             if type_a == "Leaf" :
-                tasks.append( [OOChMatrixGETRFTask( p, a )] )
+                if get_task_owner( a.get_leaf_data_key(), data_store ) == data_store.comm.rank:
+                    arranged_tasks.append( [OOChMatrixGETRFTask( p, a, max_rank, tol )] )
+                else:
+                    arranged_tasks.append([])
                         
             # Invalid case
             elif type_a == "Zero" :
@@ -71,6 +81,5 @@ def OOChMatrixGETRF( piv, A ):
             else:
                 job_stack[0:0] = queue_H_GETRF( p, a )
     
-    arranged_tasks = arrange_OOC_GETRF_tasklist( tasks, data_store )
     execute_OOC_task_list( arranged_tasks, data_store )
 

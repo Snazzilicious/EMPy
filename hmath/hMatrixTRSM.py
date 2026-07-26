@@ -157,7 +157,7 @@ def queue_H_TRSM( side, uplo, piv, A, B ):
         
 
 
-def hMatrixTRSM( side, uplo, piv, A, B ):
+def hMatrixTRSM( side, uplo, piv, A, B, max_rank=None, tol=1e-5 ):
 
     A = A[:,:]
     B = B[:,:]
@@ -193,7 +193,7 @@ def hMatrixTRSM( side, uplo, piv, A, B ):
         
         if job[0] == "GEMM" :
             a,b,c = job[1:]
-            hMatrixGEMM( -1.0, a, b, c )
+            hMatrixGEMM( -1.0, a, b, c, max_rank, tol )
         
         else:
             p,a,b = job[1:]
@@ -219,7 +219,7 @@ def hMatrixTRSM( side, uplo, piv, A, B ):
                 
                 else : # Block is bigger than min_block_size and must be subdivided
                     wrapper = wrap_partition_dense( n, min_block_size, a )
-                    hMatrixTRSM( side, uplo, p, wrapper, b )
+                    hMatrixTRSM( side, uplo, p, wrapper, b, max_rank, tol )
                         
             # Invalid case
             elif type_a == "Zero" or type_a == "LowRank" :
