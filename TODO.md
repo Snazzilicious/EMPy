@@ -6,22 +6,15 @@ See "unit tests"
 	* Fill
 		* Tests
 	* GEMM
-		* add arrange
-		* separate out task queueing
-		* Include execution when task list gets too big
-		* pass through settings arguments
 		* Tests
 	* TRSM
-		* add arrange
-		* separate out task queueing
-		* Include execution when task list gets too big
-		* pass through settings arguments
 		* Tests
 	* GETRF
-		* add arrange
-		* pass through settings arguments
 		* Tests
-	* Review unified execution framework
+	* Review unified execution framework - may be a bust
+	* Move consistent hashing to module
+	* Limit task graph size
+	* Smarter graph construction
 
 # Grand TODOs
 * Untabbify
@@ -32,7 +25,7 @@ See "unit tests"
 	* mie series expressions on wikipedia
 	* mie python
 * MPI & OOC support
-	* Warning: Disconnected Cache & Storage in DataStoreDistributedMemory
+	* Warning: Disconnected Cache & Storage in DataStoreDistributedMemory - fixed
 		* When a process requests a key owned by another process, the owner serves the request in _load_implementation by fetching directly from its local storage:
 			`self.comm.send( self.local_storage[k], recver )`
 		* However, if the owner process itself recently modified k via collective_put_many, the updated value resides in the owner's cache (self._cache) as a dirty entry and has not yet been flushed to self.local_storage. The requester will therefore receive stale data or encounter a KeyError.
