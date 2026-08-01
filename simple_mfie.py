@@ -129,10 +129,10 @@ for type_string in observations:
             xzxz_angles = obs.angles
         
         angles_group = this_group.create_dataset( "angles", data=xzxz_angles )
-        angles_group.attrs["labels"] = np.bytes_("(x_angle_in, z_angle_in, x_angle_out, z_angle_out) in radians")
+        angles_group.attrs["labels"] = "(x_angle_in, z_angle_in, x_angle_out, z_angle_out) in radians"
         
         ffs = this_group.create_dataset( "farfield", (obs.n_angles,4), dtype=np.complex128 )
-        ffs.attrs["labels"] = np.bytes_("in|out: xx, xz, zx, zz")
+        ffs.attrs["labels"] = "in|out: xx, xz, zx, zz"
         
         obs.compute_observation( k, current_group, centroids, areas, fld_type="H", out=ffs )
         
