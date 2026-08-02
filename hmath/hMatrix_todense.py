@@ -25,11 +25,14 @@ def queue_H_todense( A, D ):
     return jobs
 
 
-def hMatrix_todense( A ):
+def hMatrix_todense( A, D=None ):
     
     A = A[:,:]
     
-    D = np.zeros( A.shape, dtype=A.dtype )
+    if D is None:
+        D = np.zeros( A.shape, dtype=A.dtype )
+    else:
+        D = D[:,:]
     
     job_stack = [( A, D )]
     while len(job_stack) > 0 :
