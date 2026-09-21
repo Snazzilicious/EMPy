@@ -290,10 +290,9 @@ class IPO_Admissibility :
     def to_dict( self ):
         d = {
             "type" : self.type_string,
-            "tol" : self.tol
+            "tol" : self.tol,
+            "max_diam_over_dist" = self.low_rank_checker.max_diam_over_dist
         }
-        if hasattr(self.low_rank_checker, "max_diam_over_dist"):
-            d["max_diam_over_dist"] = self.low_rank_checker.max_diam_over_dist
         return d
     
     def __call__( self, rows, cols ):
@@ -327,6 +326,51 @@ class IPO_Admissibility :
             return "Zero"
         else:
             return "H"
+
+
+
+class HybridAdmissibility :
+    type_string = "Hybrid"
+    __slots__ = ["ipo_admissibility", "fullwave_unks"]
+    
+    def __init__( self, fullwave_unks=[], centroids=None, normals=None, tol=1e-1, max_diam_over_dist=1.0 ):
+        
+        self.ipo_admissibility = IPO_Admissibility( centroids, normals, tol, max_diam_over_dist )
+        self.fullwave_unks = list(fullwave_unks)
+
+    def set_geometry( self, centroids, normals ):
+        self.ipo_admissibility.set_geometry( centroids, normals )
+
+    def from_dict( d ):
+        """
+        Creates and returns an instance of the class from a dictionary.
+        
+        Arguments:
+            d : dict containing valid class arguments
+        
+        Returns:
+            Instance of the class
+        """
+        argsdict = { key : d[key] for key in ["tol","max_diam_over_dist"] if key in d }
+        return HybridAdmissibility( **argsdict )
+
+    def to_dict( self ):
+        d = {
+            "type" : self.type_string,
+            "tol" : self.ipo_admissibility.tol,
+            "max_diam_over_dist" : self.ipo_admissibility.low_rank_checker.max_diam_over_dist
+        }
+        return d
+    
+    def __call__( self, rows, cols ):
+
+        rows_fullwave = np.any(np.isin( np.arange(rows.begin,rows.end), self.fullwave_unks ))
+        cols_fullwave = np.any(np.isin( np.arange(cols.begin,cols.end), self.fullwave_unks ))
+
+        if rows_fullwave or cols_fullwave:
+            return self.ipo_admissibility.low_rank_checker( rows, cols )
+        else:
+            return self.ipo_admissibility( rows, cols )
 
 
 
