@@ -1127,6 +1127,73 @@ We then perform the Fast Marching method again for the reflected field.
 We finally radiate the original volume, reflected volume, and PEC surface currents to the farfield.
 
 
+\section{Scattered field sampling}
+
+In this section we establish sampling resolution necessaary to capture the scattered field.
+The scattering problem with an incident plane wave is formulated as
+\begin{equation}
+	\vec{P}_{\text{inc}}e^{-i\vec{k}_{\text{inc}}\cdot\vec{x}}
+	= \int_\Omega K[\vec{J}(x')](x,x') \,dx'.
+\end{equation}
+We proceed by projecting the problem onto a finite dimensional space with $\vec{J}(x) = I_n\vec{f}_n(x)$.
+\begin{equation}
+	\int_\Omega \vec{f}_m(x)\cdot\vec{P}_{\text{inc}}e^{-i\vec{k}_{\text{inc}}\cdot\vec{x}} \,dx
+	= \int_\Omega \vec{f}_m(x)\cdot \int_\Omega K[\vec{f}_n(x')](x,x') \,dx' \,dx \,I_n.
+\end{equation}
+Let
+\begin{equation}
+	Z_{mn} = \int_\Omega \vec{f}_m(x)\cdot \int_\Omega K[\vec{f}_n(x')](x,x') \,dx' \,dx
+\end{equation}
+and
+\begin{equation}
+	A = Z^{-1}.
+\end{equation}
+Then
+\begin{equation}
+	I_m = A_{mn} \int_\Omega \vec{f}_n(x)\cdot\vec{P}_{\text{inc}}e^{-i\vec{k}_{\text{inc}}\cdot\vec{x}} \,dx.
+\end{equation}
+
+A scattered field component is given by
+\begin{equation}
+	E_{\text{ff}}(k_{\text{ff}}) \propto
+	\int_\Omega e^{i\vec{k}_{\text{ff}}\cdot\vec{x}}\vec{P}_{\text{ff}}\cdot\vec{J}(x) \,dx.
+\end{equation}
+Substituting the expression for $\vec{J}(x)$ and the solution for $I_m$ in gives
+\begin{equation}
+	E_{\text{ff}}(k_{\text{ff}},k_{\text{inc}}) \propto
+	A_{mn}
+	\int_\Omega e^{i\vec{k}_{\text{ff}}\cdot\vec{x}}\vec{P}_{\text{ff}}\cdot\vec{f}_m(x) \,dx
+	\int_\Omega e^{-i\vec{k}_{\text{inc}}\cdot\vec{y}}\vec{P}_{\text{inc}}\cdot\vec{f}_n(y) \,dy.
+\end{equation}
+This can be rearranged to look like the first expression as
+\begin{equation}
+	E_{\text{ff}}(k_{\text{inc}}) \propto
+	\int_\Omega e^{i\vec{k}_{\text{inc}}\cdot\vec{x}}\vec{P}_{\text{inc}}\cdot\vec{J}^*(y) \,dy,
+\end{equation}
+with
+\begin{equation}
+	\vec{J}^*(y)
+	=
+	I^*_n\vec{f}_n(y)
+\end{equation}
+and
+\begin{equation}
+	I^*_n
+	=
+	A_{mn}
+	\int_\Omega e^{i\vec{k}_{\text{ff}}\cdot\vec{x}}\vec{P}_{\text{ff}}\cdot\vec{f}_m(x) \,dx.
+\end{equation}
+
+Eli claims that for fixed excitation, We can sample the scattered field with $\delta\theta=\frac{\lambda}{2D}$,
+where $D$ is the extent of the scatterer.
+Since the problems are structurally identical,
+for fixed viewing angle we should be able to sample the field as a function of incident angle with the same resolution.
+This does not necessaarily mean a monostatic sweep can be sampled with the same resolution to meet the Nyquist limit,
+however it does suggest that no more excitations need to be modeled.
+
+
+
+
 \end{document}
 
 %@article{Arnoldus:06,
