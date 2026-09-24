@@ -1188,9 +1188,37 @@ Eli claims that for fixed excitation, We can sample the scattered field with $\d
 where $D$ is the extent of the scatterer.
 Since the problems are structurally identical,
 for fixed viewing angle we should be able to sample the field as a function of incident angle with the same resolution.
-This does not necessaarily mean a monostatic sweep can be sampled with the same resolution to meet the Nyquist limit,
+This does not necessarily mean a monostatic sweep can be sampled with the same resolution to meet the Nyquist limit,
 however it does suggest that no more excitations need to be modeled.
 
+To attempt to expose monostatic sampling, write
+\begin{equation}
+	E_{\text{ff}}(k_{\text{ff}},k_{\text{inc}}) \propto
+	\int_\Omega \int_\Omega
+	e^{i\vec{k}_{\text{ff}}\cdot\vec{x}}
+	e^{-i\vec{k}_{\text{inc}}\cdot\vec{y}}
+	A_{mn}
+	\vec{P}_{\text{ff}}\cdot\vec{f}_m(x)
+	\vec{P}_{\text{inc}}\cdot\vec{f}_n(y)
+	\,dx \,dy.
+\end{equation}
+Which can be redefined as
+\begin{equation}
+	E_{\text{ff}}(k) \propto
+	\int_{\Omega\times\Omega}
+	e^{i\vec{k}\cdot\vec{s}}
+	K(s)
+	\,ds.
+\end{equation}
+with $k = (k_{\text{ff}},k_{\text{inc}})$ and $s=(x,-y)$, and
+$K(s) = A_{mn}\vec{P}_{\text{ff}}\cdot\vec{f}_m(x)\vec{P}_{\text{inc}}\cdot\vec{f}_n(y)$.
+This is a fourier transformation of the new $K$ function in 6 dimensions.
+We are interested in $\abs{k} = \sqrt{2}\frac{2\pi}{\lambda}$
+and have the new spatial extent $\Delta s=\sqrt{2}D$.
+This implies the new sampling resolution of $\delta\theta=\frac{\lambda}{4D}$.
+For a monostatic sweep, it would appear that sampling should be twice as fine as for bistatic.
+However, A monostatic sweep does no sample the entirety of fourier space with $\abs{k} = \sqrt{2}\frac{2\pi}{\lambda}$,
+so this may be excessively fine.
 
 
 
