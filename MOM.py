@@ -249,37 +249,7 @@ class BasisOnMesh :
         return result.T
 
 
-
-
-
-def get_limits( s, n ):
-    
-    if not isinstance( s, slice ):
-        raise TypeError("Filler objects can only be indexed with slices (':')")
-    
-    if s.start is not None and not -int(n) <= s.start < n :
-        raise ValueError(f"Start index {s.start} is out of bounds for axis with size {n}")
-    if s.stop is not None and not -int(n) < s.stop <= n :
-        raise ValueError(f"End index {s.stop} is out of bounds for axis with size {n}")
-    
-    begin, end, stride = s.indices(n)
-    
-    if stride != 1 :
-        raise ValueError("Filler objects do not support strided slices")
-    if begin >= end :
-        raise ValueError(f"Slice limits out of order {begin}:{end}")
-    
-    return begin,end
-    
-def parse_slice_key( key, nrows, ncols ):
-    if len(key) != 2:
-        raise ValueError(f"Incorrect number of indices for matrix: {len(key)} were indexed.")
-    
-    row_begin, row_end = get_limits( key[0], nrows )
-    col_begin, col_end = get_limits( key[1], ncols )
-    
-    return row_begin, row_end, col_begin, col_end
-
+from .hmath import hMatrixFillerBase
 from numba import njit, prange
 
 @njit(parallel=True)
@@ -321,18 +291,15 @@ def fast_fill( row_begin, row_end, col_begin, col_end, k, basis, pts, wts, norma
         
     return out
 
-class MFIEBasicMatrixFiller :
+class MFIEBasicMatrixFiller(hMatrixFillerBase) :
     def __init__( self, k, basis, pts, wts, normals ):
         self.k = k
         self.pts = pts
         self.basis = basis
         self.wts = wts
         self.normals = normals
-        
-        self._row_begin = 0
-        self._row_end = len(pts)
-        self._col_begin = 0
-        self._col_end = len(pts)
+
+        super().__init__( len(pts), len(pts), np.complex128 )
     
     def __call__( self, out=None ):
         
@@ -342,35 +309,11 @@ class MFIEBasicMatrixFiller :
         fast_fill( self._row_begin, self._row_end, self._col_begin, self._col_end, self.k, self.basis, self.pts, self.wts, self.normals, out )
         
         return out
-    
-    @property
-    def shape( self ):
-        return ( self._row_end-self._row_begin, self._col_end-self._col_begin )
-    
-    @property
-    def dtype( self ):
-        return np.complex128
-    
-    def slice( self, row_begin, row_end, col_begin, col_end ):
-        
-        new_filler = MFIEBasicMatrixFiller( self.k, self.basis, self.pts, self.wts, self.normals )
-        
-        new_filler._row_begin = self._row_begin + row_begin
-        new_filler._row_end = self._row_begin + row_end
-        new_filler._col_begin = self._col_begin + col_begin
-        new_filler._col_end = self._col_begin + col_end
-        
-        return new_filler
-    
-    def __getitem__( self, key ):
-        (nr,nc) = self.shape
-        row_begin, row_end, col_begin, col_end = parse_slice_key( key, nr, nc )
-        return self.slice( row_begin, row_end, col_begin, col_end )
 
 
 
 
-class MFIEBasicRHSFiller :
+class MFIEBasicRHSFiller(hMatrixFillerBase) :
     def __init__( self, k, basis, pts, wts, normals, excitations ):
         self.k = k
         self.pts = pts
@@ -379,10 +322,7 @@ class MFIEBasicRHSFiller :
         self.normals = normals
         self.excitations = excitations
         
-        self._row_begin = 0
-        self._row_end = len(pts)
-        self._col_begin = 0
-        self._col_end = len(excitations)
+        super().__init__( len(pts), len(excitations), np.complex128 )
     
     def __call__( self, out=None ):
         
@@ -399,30 +339,6 @@ class MFIEBasicRHSFiller :
             out[:,local_j] = fld
         
         return out
-    
-    @property
-    def shape( self ):
-        return ( self._row_end-self._row_begin, self._col_end-self._col_begin )
-    
-    @property
-    def dtype( self ):
-        return np.complex128
-    
-    def slice( self, row_begin, row_end, col_begin, col_end ):
-        
-        new_filler = MFIEBasicRHSFiller( self.k, self.basis, self.pts, self.wts, self.normals, self.excitations )
-        
-        new_filler._row_begin = self._row_begin + row_begin
-        new_filler._row_end = self._row_begin + row_end
-        new_filler._col_begin = self._col_begin + col_begin
-        new_filler._col_end = self._col_begin + col_end
-        
-        return new_filler
-    
-    def __getitem__( self, key ):
-        (nr,nc) = self.shape
-        row_begin, row_end, col_begin, col_end = parse_slice_key( key, nr, nc )
-        return self.slice( row_begin, row_end, col_begin, col_end )
 
 
 
