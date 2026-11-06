@@ -50,6 +50,9 @@ def get_limits( s, n ):
     return begin,end
     
 def parse_slice_key( key, nrows, ncols ):
+    if isinstance( key, slice ):
+        key = (key,slice(None))
+    
     if len(key) != 2:
         raise ValueError(f"Incorrect number of indices for matrix: {len(key)} were indexed.")
     
@@ -83,6 +86,9 @@ class TreeIteratorBase :
     @property
     def shape( self ):
         return self._parent_matrix.shape( self )
+    
+    def __len__(self):
+        return self.shape[0]
     
     @property
     def dtype( self ):
@@ -157,6 +163,9 @@ class SliceBase :
     def shape( self ):
         return ( self._row_end-self._row_begin, self._col_end-self._col_begin )
     
+    def __len__(self):
+        return self.shape[0]
+    
     @property
     def dtype( self ):
         return self._parent_node.dtype
@@ -226,6 +235,9 @@ class hMatrixBase:
             return self.shape( self.root_node() )
         else:
             return self._shapes[ node._node_index ]
+    
+    def __len__(self):
+        return self.shape()[0]
 
     @property
     def dtype( self ):
